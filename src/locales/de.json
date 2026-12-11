@@ -704,6 +704,7 @@
     "back": "Zurück",
     "errorGeneric": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
     "errorRateLimit": "Der KI-Dienst ist vorübergehend überlastet — bitte versuchen Sie es in einem Moment erneut.",
+    "errorTooLong": "Die Beschreibung ist zu lang. Kürzen Sie sie oder entfernen Sie eine Bildanalyse und versuchen Sie es erneut.",
     "metaDesc": "Bauen Sie Ihre Maschine Schritt für Schritt: Die KI stellt die Fragen, schlägt Komponenten vor und prüft die Stückliste gegen Ihre Anforderungen.",
     "invalidPositive": "Bitte geben Sie einen Wert von 0 oder größer ein",
     "altProductsBtn": "Alternative Produkte",

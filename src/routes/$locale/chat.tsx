@@ -62,6 +62,8 @@ interface Msg {
   advisorRequirements?: AdvisorRequirements | null;
   /** Säkerhetsrutan vid vertikal last, överst i svaret. */
   advisorSakerhet?: string;
+  /** Frågan förslagen gäller; följer med till maskinbyggaren. */
+  advisorFraga?: string;
 }
 
 /** One ranked option from groq-advisor's action:"options" — same shape machine-builder
@@ -78,6 +80,8 @@ interface AdvisorOption {
   why: string;
   pros: string[];
   cons: string[];
+  /** Kraven alternativet prövats mot; "tillkommer" visas på kortet. */
+  kravstatus?: Array<{ krav: string; utfall: string; text: string }>;
 }
 interface AdvisorRequirements {
   load_kg: number | null;
@@ -408,6 +412,7 @@ function ChatPage() {
               advisorOptions: result.options,
               advisorRequirements: result.requirements,
               advisorSakerhet: result.sakerhet,
+              advisorFraga: q,
             };
             if (idx === -1) return [...m, optMsg];
             return [...m.slice(0, idx), optMsg, ...m.slice(idx + 1)];
@@ -442,6 +447,7 @@ function ChatPage() {
             advisorOptions: svar.options,
             advisorRequirements: svar.requirements,
             advisorSakerhet: svar.sakerhet,
+            advisorFraga: q,
           }];
         });
 
@@ -702,7 +708,7 @@ function ChatPage() {
                     )}
                     <div className="space-y-2">
                       {m.advisorOptions.map((opt) => (
-                        <AdvisorOptionCard key={opt.sku} opt={opt} requirements={m.advisorRequirements ?? null} isSv={isSv} locale={locale} />
+                        <AdvisorOptionCard key={opt.sku} opt={opt} requirements={m.advisorRequirements ?? null} isSv={isSv} locale={locale} fraga={m.advisorFraga ?? ""} />
                       ))}
                     </div>
                   </div>
@@ -776,9 +782,12 @@ const ADVISOR_BADGE_COLORS: Record<string, string> = {
   "Alternativa": "bg-muted text-muted-foreground",
 };
 
-function AdvisorOptionCard({ opt, requirements, isSv, locale }: {
-  opt: AdvisorOption; requirements: AdvisorRequirements | null; isSv: boolean; locale: string;
+function AdvisorOptionCard({ opt, requirements, isSv, locale, fraga }: {
+  opt: AdvisorOption; requirements: AdvisorRequirements | null; isSv: boolean; locale: string; fraga: string;
 }) {
+  // Det som måste läggas till för att alternativet ska hålla, t.ex. bromsen
+  // när personal står under lasten. Det får inte bara stå i rutan överst.
+  const tillkommer = (opt.kravstatus ?? []).filter((k) => k.utfall === "tillkommer");
   const showForce = requirements?.required_force_n != null && opt.force_n != null;
   const showStroke = requirements?.required_stroke_mm != null && opt.stroke_mm != null;
   return (
@@ -791,13 +800,21 @@ function AdvisorOptionCard({ opt, requirements, isSv, locale }: {
           <span className="font-semibold text-sm text-foreground">{opt.name}</span>
           <span className="font-mono text-xs text-muted-foreground">{opt.sku}</span>
         </div>
+        {/* Frågan följer med (granskningen 2026-12-04: maskinbyggaren
+            öppnades tom). Samma nyckel som startsidan använder. */}
         <a
           href={`/${locale}/machine-builder`}
+          onClick={() => { try { if (fraga.trim()) sessionStorage.setItem("mv_starta", fraga); } catch { /* blockerad lagring */ } }}
           className="text-info text-xs font-medium shrink-0 hover:underline"
         >
           {isSv ? "Fullständig stycklista →" : "Full BOM →"}
         </a>
       </div>
+      {tillkommer.map((k, i) => (
+        <p key={i} role="note" className="mt-2 rounded-lg border border-warning-deep/40 bg-warning-surface px-3 py-2 text-xs text-warning-deep">
+          <span className="font-semibold">⚠️ {k.krav}</span>{k.text ? `: ${k.text}` : ""}
+        </p>
+      ))}
       {opt.why && <p className="mt-2 text-xs text-muted-foreground leading-relaxed">{opt.why}</p>}
       {/* Motorns för- och nackdelar, som i maskinbyggaren. Utan dem visade
           chatten bara motiveringen -- och tappade just det som är ärligt:

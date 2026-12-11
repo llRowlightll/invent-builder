@@ -704,6 +704,7 @@
     "back": "Atrás",
     "errorGeneric": "Algo salió mal. Por favor, inténtelo de nuevo.",
     "errorRateLimit": "El servicio de IA está temporalmente sobrecargado — inténtelo de nuevo en un momento.",
+    "errorTooLong": "La descripción es demasiado larga. Acórtela o elimine un análisis de imagen e inténtelo de nuevo.",
     "metaDesc": "Construya su máquina paso a paso: la IA hace las preguntas, sugiere componentes y comprueba la lista de materiales frente a sus requisitos.",
     "invalidPositive": "Por favor, introduzca un valor de 0 o mayor",
     "altProductsBtn": "Productos alternativos",

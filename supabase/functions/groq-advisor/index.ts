@@ -34,7 +34,10 @@ import {
   fabrikatsnamn,
   repeterbarhetMm,
 } from "./scoring.ts";
-import { LANGRE_SLAG_PRO, rensaSerieslag, rensaPositionsPros, rensaMotsagelser, produktdataText, svarForPrompt, utanSvarsId, svenskFix } from "./prosavakt.ts";
+import { LANGRE_SLAG_PRO, rensaSerieslag, rensaPositionsPros, rensaMotsagelser, produktdataText, svarForPrompt, utanSvarsId, svenskFix, utanStandardpastaenden } from "./prosavakt.ts";
+import { AI_PER_DYGN, AI_PER_TIMME, ANROP_PER_MINUT, provaBegaran, samtalsmeddelanden, TAK } from "./begransning.ts";
+import { bromsrad } from "./bromstillagg.ts";
+import { withinRateLimit } from "../_shared/rate-limit.ts";
 import { delaSvar, personalUnderLasten, tolkaKravbild, type Kravbild, type Tolkningsbeslut } from "./kravbild.ts";
 import { provaTemperatur, provaTryck, tolkaKravSpanning } from "./kontroller.ts";
 import { byggResultat, fallsakerhetstext, utanSakerhetspastaenden } from "./resultat.ts";
@@ -205,8 +208,10 @@ function logAdvisorEvent(
     body: JSON.stringify({
       source: "groq-advisor",
       event,
-      // Testanrop utan AI märks, så att de kan skiljas från besökarnas.
-      payload: utanAiLager.getStore()?.utanAi ? { ...payload, test_utan_ai: true } : payload,
+      // Testanrop utan AI märks, så att de kan skiljas från besökarnas. En
+      // besökare över AI-taket är ingen test och märks för sig.
+      payload: utanAiLager.getStore()?.test ? { ...payload, test_utan_ai: true }
+        : utanAiLager.getStore()?.aiTak ? { ...payload, ai_tak: true } : payload,
       success,
       error: error ?? null,
     }),
@@ -255,7 +260,10 @@ async function callGroq(
 // besökarnas Groq-kvot: 200 000 tokens per dygn och modell räckte 2026-11-19
 // till fyra besökarflöden. Med "x-maskinval-utan-ai: 1" svarar motorn som när
 // kvoten är slut -- samma deterministiska val och stycklista, ingen modellprosa.
-const utanAiLager = new AsyncLocalStorage<{ utanAi: boolean }>();
+//
+// Samma läge gäller en besökare som gått över AI-taket (begransning.ts):
+// utanAi är då sant, men test är falskt och aiTak sant.
+const utanAiLager = new AsyncLocalStorage<{ utanAi: boolean; test?: boolean; aiTak?: boolean }>();
 
 async function callGroqEnGang(
   messages: Array<{ role: string; content: string }>,
@@ -864,7 +872,7 @@ async function handleQuestions(description: string, locale: string): Promise<Res
       // är sagt, inget som inte hör till förfrågan, avgörande frågor först och
       // högst sex (T19).
       parsed.questions = slutligaFragor(parsed.questions as Fraga[], description, locale, kod);
-      parsed.summary = utanSakerhetspastaenden(String(parsed.summary ?? "").replace(/^\s*(sammanfattning|summary|zusammenfassung|resumen)\s*:\s*/i, ""));
+      parsed.summary = utanStandardpastaenden(utanSakerhetspastaenden(String(parsed.summary ?? "").replace(/^\s*(sammanfattning|summary|zusammenfassung|resumen)\s*:\s*/i, "")));
       // Teknikvalet först, när det följer av kraven (Geminis punkt 1).
       parsed.summary = [teknikval(description, locale), parsed.summary].filter(Boolean).join(" ");
       // A valid JSON body carrying zero questions is still a failed step for the
@@ -1739,7 +1747,7 @@ async function handleOptions(
 
 MANDATORY RULES:
 1. Use EXACTLY these SKUs: ${topProducts.map(p => p.sku).join(", ")} — do NOT change them. Call each product the actuator type its name and category say: a pneumatic cylinder is never "hydraulic" (a pallet stop summary called three pneumatic ISO cylinders hydraulic, 2026-11-17)
-2. "why" = engineering justification grounded ONLY in the specs actually given for that product below (its specs:{...} JSON — bore, stroke, force, pressure, temperature, etc). Cite real numbers from there. Do NOT invent material, weight, coatings, heat treatment, integrated safety features (e.g. "built-in pressure relief"), or certifications that aren't listed — if a product's data doesn't cover something, leave it out rather than guessing. A short, fully-grounded "why" is correct; a longer one padded with invented details is not.
+2. "why" = engineering justification grounded ONLY in the specs actually given for that product below (its specs:{...} JSON — bore, stroke, force, pressure, temperature, etc). Cite real numbers from there. Do NOT invent material, weight, coatings, heat treatment, integrated safety features (e.g. "built-in pressure relief"), or certifications that aren't listed — if a product's data doesn't cover something, leave it out rather than guessing. A short, fully-grounded "why" is correct; a longer one padded with invented details is not. ISO 15552, ISO 6432, ISO 21287 and VDMA 24562 are dimension and mounting standards only: never cite them, or any other standard the specs do not name, as the basis for hygiene, food approval, IP rating, corrosion resistance, ATEX or certification.
 3. pros/cons: same rule — only claims backed by the listed specs. 2-3 pros, 0-2 cons. A con must be a real drawback for THIS application: a stroke longer than required, a force margin below 1.2×, or a requirement the data does not cover. Never list a value that meets the requirement as a con ("only max 10 bar" when 6 bar is used, "only 300 mm stroke" when 300 mm is required). With no real drawback, return "cons": [].
 4. NEVER recalculate force, pressure or load. force_n_at_6bar is ALREADY the force at 6 bar — do not scale it by any pressure ratio. Use "Erforderlig kraft" from Requirements verbatim as the requirement; do not derive your own from the mass. Quote both numbers exactly as given, or omit them. An invented calculation is the worst possible error here: an engineer who checks it stops trusting everything else on the page. The force is at 6 bar, never "at max pressure": max_pressure is only the pressure rating (a "why" said "Ø50 gives the force at max 10 bar", 2026-11-19).
 5. End-position sensing is done with a magnetic piston and separate sensors, and the sensors are listed in the parts list. A product whose specs mention a magnetic piston, a sensor or position sensing meets that requirement: never list it as a con. Do not call sensing "built-in" or "integrated" unless the specs say so.${atexWarning}${codeNote ? "\n\n" + codeNote : ""}
@@ -1778,7 +1786,8 @@ JSON: { "summary": "1-2 sentences: the mechanism and how it meets the requiremen
       // Sammanfattningen är modellskriven prosa precis som motiveringarna.
       // Interna svarsnycklar och svenska böjningsfel rättas i all modellprosa.
       const svarsId = Object.keys(answers);
-      const putsa = (t: string) => { const u = utanSvarsId(t, svarsId, locale); return locale === "sv" ? svenskFix(u) : u; };
+      // Måttstandarder som "bevis" för hygien eller IP-klass stryks (prosavakt.ts).
+      const putsa = (t: string) => { const u = utanStandardpastaenden(utanSvarsId(t, svarsId, locale)); return locale === "sv" ? svenskFix(u) : u; };
       llmSummary = typeof llm.summary === "string" ? putsa(utanSakerhetspastaenden(llm.summary)) : "";
       const llmBySkuMap = new Map<string, Record<string, unknown>>();
       for (const o of (llm.options ?? [])) if (o?.sku) llmBySkuMap.set(o.sku as string, o);
@@ -2058,6 +2067,18 @@ JSON: { "summary": "1-2 sentences: the mechanism and how it meets the requiremen
       if (f === false && /^(Bästa valet|Best choice|Beste Wahl|Mejor opción)$/.test(String(opt.badge ?? ""))) {
         opt = { ...opt, badge: pick(locale, { sv: `Närmaste – inte ${kravStandard}`, en: `Closest – not ${kravStandard}`, de: `Nächstgelegen – nicht ${kravStandard}`, es: `Más cercano – no ${kravStandard}` }) };
       }
+    }
+    // Lasten får inte falla: bromsen ingår inte i artikeln och står på varje
+    // kort, inte bara i rutan överst (bromstillagg.ts).
+    if (isVerticalLoad && hazards.isRodLock) {
+      const rad = bromsrad({
+        kategori: String(cat.category ?? ""),
+        namn: cat.name,
+        cylindertyp: String(cat.key_specs?.cylinder_type ?? ""),
+        elektrisk: isElectricActuator(cat),
+        borrningMm: Number(opt.bore_mm) || 0,
+      }, locale);
+      if (rad) status.push(rad);
     }
     return { ...opt, kravstatus: status };
   });
@@ -2572,6 +2593,11 @@ const LLM_MODEL_VISION = "meta-llama/llama-4-scout-17b-16e-instruct";
 
 async function handleVision(image: string, locale: string): Promise<Response> {
   const t0 = Date.now();
+  // Testanrop och besökare över AI-taket: bildanalysen är bara modell.
+  if (utanAiLager.getStore()?.utanAi) {
+    logAdvisorEvent("vision", { locale, duration_ms: 0, rate_limited: true }, false, "rate_limited");
+    return Response.json({ error: "rate_limited" }, { status: 503, headers: CORS });
+  }
   // Data-URL guard: jpeg/png/webp only, ≤ ~4 MB base64 (Groq's base64 image cap).
   const m = /^data:image\/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(image ?? "");
   if (!m) return Response.json({ error: "bad_image" }, { status: 400, headers: CORS });
@@ -2623,12 +2649,35 @@ Svara på ${langName}, 3–6 korta meningar utan rubriker eller punktlistor. Om 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   try {
-    const body = await req.json();
-    const utanAi = req.headers.get("x-maskinval-utan-ai") === "1";
-    return await utanAiLager.run({ utanAi }, () => hanteraBegaran(body));
+    // Storleken före tolkningen: en kropp på hundratals megabyte ska inte
+    // läsas in för att sedan avvisas (begransning.ts).
+    if (Number(req.headers.get("content-length") ?? 0) > TAK.kropp) {
+      return Response.json({ error: "request_too_large" }, { status: 413, headers: CORS });
+    }
+    const ra = await req.text();
+    if (ra.length > TAK.kropp) return Response.json({ error: "request_too_large" }, { status: 413, headers: CORS });
+    let body: unknown;
+    try { body = JSON.parse(ra); } catch { return Response.json({ error: "bad_json" }, { status: 400, headers: CORS }); }
+    const avvisad = provaBegaran(body);
+    if (avvisad) return Response.json({ error: avvisad.kod }, { status: avvisad.status, headers: CORS });
+
+    const test = req.headers.get("x-maskinval-utan-ai") === "1";
+    const [inomTak, aiTimme, aiDygn] = await Promise.all([
+      withinRateLimit(req, "groq-advisor", ANROP_PER_MINUT, 60),
+      test ? true : withinRateLimit(req, "groq-advisor-ai-h", AI_PER_TIMME, 3600),
+      test ? true : withinRateLimit(req, "groq-advisor-ai-d", AI_PER_DYGN, 86400),
+    ]);
+    if (!inomTak) {
+      return Response.json({ error: "rate_limited" }, { status: 429, headers: { ...CORS, "Retry-After": "60" } });
+    }
+    const aiTak = !aiTimme || !aiDygn;
+    // deno-lint-ignore no-explicit-any
+    return await utanAiLager.run({ utanAi: test || aiTak, test, aiTak }, () => hanteraBegaran(body as Record<string, any>));
   } catch (e) {
+    // Felet stannar i loggen. Till webbläsaren gick det förut ordagrant,
+    // med interna sökvägar och modellens felmeddelanden.
     console.error("groq-advisor error:", e);
-    return Response.json({ error: String(e) }, { status: 500, headers: CORS });
+    return Response.json({ error: "internal_error" }, { status: 500, headers: CORS });
   }
 });
 
@@ -2644,7 +2693,7 @@ async function hanteraBegaran(body: Record<string, any>): Promise<Response> {
     const { svar, tolkning } = delaSvar(answers ?? {});
     if (action === "options")   return handleOptions(description ?? "", svar, loc, tolkning);
     if (action === "bom")       return handleBom(description ?? "", svar, primarySku ?? "", loc, tolkning);
-    if (action === "chat")      return handleChat(messages ?? [], contextQuery);
+    if (action === "chat")      return handleChat(samtalsmeddelanden(messages), contextQuery);
     if (action === "vision")    return handleVision(body.image ?? "", loc);
     return Response.json({ error: "Unknown action" }, { status: 400, headers: CORS });
   }

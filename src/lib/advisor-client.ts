@@ -35,6 +35,15 @@ export const ADVISOR_TIMEOUT_MS = 45_000;
  *  friendlier "temporarily overloaded, try again in a moment" message. */
 export const RATE_LIMITED = "RATE_LIMITED";
 
+/** Thrown when the text is longer than the advisor accepts (413). */
+export const FOR_LANG = "FOR_LANG";
+
+/**
+ * Längsta beskrivning rådgivaren tar emot: egen text plus tre bildanalyser.
+ * Samma tal som TAK.beskrivning i supabase/functions/groq-advisor/begransning.ts.
+ */
+export const MAX_BESKRIVNING = 8_000;
+
 // T defaults to `any` deliberately: this mirrors what `res.json()` already
 // returned at both call sites, so they keep their existing local typing and
 // casts unchanged. The advisor's response really is untyped JSON at this
@@ -54,7 +63,9 @@ export async function callAdvisor<T = any>(body: object): Promise<T> {
       body: JSON.stringify(body),
       signal: ctrl.signal,
     });
-    if (res.status === 503) throw new Error(RATE_LIMITED);
+    // 429: besökarens egen gräns (begransning.ts); 503: Groqs kvot.
+    if (res.status === 503 || res.status === 429) throw new Error(RATE_LIMITED);
+    if (res.status === 413) throw new Error(FOR_LANG);
     if (!res.ok) throw new Error(`Advisor error ${res.status}`);
     // Body streaming stays inside the timeout window too -- a response that
     // starts and then stalls mid-body is the same freeze from the user's side.

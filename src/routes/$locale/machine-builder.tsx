@@ -12,7 +12,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { rensaUtkast, useUtkast } from "@/lib/utkast";
 import { useAuth } from "@/lib/auth-context";
 import type { ProductRow } from "@/lib/types";
-import { callAdvisor } from "@/lib/advisor-client";
+import { callAdvisor, MAX_BESKRIVNING } from "@/lib/advisor-client";
 import { saveBomNormalized, loadBomNormalized } from "@/lib/bom-store";
 import { usableForceN, LOAD_SAFETY_FACTOR } from "@/lib/physics";
 import { Award, Camera, Cpu, Lock, Package, RefreshCw, Ruler, Save, Settings } from "lucide-react";
@@ -183,6 +183,12 @@ const EXAMPLES: Record<string, string[]> = {
 
 // ── Advisor API calls ───────────────────────────────────────────────────────
 const advisorCall = callAdvisor;
+
+/** Felmeddelandet för ett misslyckat anrop till rådgivaren. */
+function felnyckel(e: unknown): "machineBuilder.errorRateLimit" | "machineBuilder.errorTooLong" | "machineBuilder.errorGeneric" {
+  const m = (e as Error)?.message;
+  return m === "RATE_LIMITED" ? "machineBuilder.errorRateLimit" : m === "FOR_LANG" ? "machineBuilder.errorTooLong" : "machineBuilder.errorGeneric";
+}
 
 // Downscale a customer photo client-side (≤1024 px, JPEG) so the payload stays
 // small and under the vision API's 4 MB base64 cap regardless of camera size.
@@ -422,7 +428,7 @@ function MachineBuilderPage() {
       setAnswers({});
       setStep("questions");
     } catch (e) {
-      setError(t((e as Error).message === "RATE_LIMITED" ? "machineBuilder.errorRateLimit" : "machineBuilder.errorGeneric"));
+      setError(t(felnyckel(e)));
       setStep("describe");
     }
   }
@@ -442,7 +448,7 @@ function MachineBuilderPage() {
       setRequirements(data.requirements ?? null);
       setStep("options");
     } catch (e) {
-      setError(t((e as Error).message === "RATE_LIMITED" ? "machineBuilder.errorRateLimit" : "machineBuilder.errorGeneric"));
+      setError(t(felnyckel(e)));
       setStep("questions");
     }
   }
@@ -479,7 +485,7 @@ function MachineBuilderPage() {
       setResultat(data.resultat ?? null);
       setStep("result");
     } catch (e) {
-      setError(t((e as Error).message === "RATE_LIMITED" ? "machineBuilder.errorRateLimit" : "machineBuilder.errorGeneric"));
+      setError(t(felnyckel(e)));
       setStep("options");
     }
   }
@@ -766,6 +772,7 @@ function DescribeStep({ t, locale, description, setDescription, onSubmit }: {
           onChange={e => setDescription(e.target.value)}
           onKeyDown={e => { if ((e.metaKey || e.ctrlKey) && e.key === "Enter") onSubmit(); }}
           placeholder={t("machineBuilder.describePlaceholder")}
+          maxLength={MAX_BESKRIVNING}
           rows={5}
           autoFocus
           className="mt-1 block w-full resize-y rounded-xl bg-transparent px-3 py-2 text-[15px] leading-relaxed text-foreground placeholder:text-muted-foreground/80 focus:outline-none"

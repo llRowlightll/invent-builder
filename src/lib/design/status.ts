@@ -66,19 +66,24 @@ export function utfalletsTillstand(utfall: string): Tillstand {
   return "komplettering";
 }
 
-const UTFALL_TEXT: Record<string, [string, string]> = {
-  uppfyllt: ["uppfylls", "met"],
-  ej_uppfyllt: ["uppfylls inte", "not met"],
-  avvikelse: ["avviker", "deviates"],
-  konfigureras: ["väljs vid order", "chosen at order"],
-  kan_inte_bedomas: ["kan inte bedömas", "cannot be assessed"],
-  underlag_saknas: ["underlag saknas", "data missing"],
-  stods_inte: ["prövas manuellt", "check manually"],
+// sv, en, de, es. Tyska och spanska besökare fick förut engelska ("met").
+const UTFALL_TEXT: Record<string, [string, string, string, string]> = {
+  uppfyllt: ["uppfylls", "met", "erfüllt", "se cumple"],
+  ej_uppfyllt: ["uppfylls inte", "not met", "nicht erfüllt", "no se cumple"],
+  avvikelse: ["avviker", "deviates", "weicht ab", "se desvía"],
+  konfigureras: ["väljs vid order", "chosen at order", "bei Bestellung gewählt", "se elige al pedir"],
+  kan_inte_bedomas: ["kan inte bedömas", "cannot be assessed", "nicht beurteilbar", "no se puede evaluar"],
+  underlag_saknas: ["underlag saknas", "data missing", "Daten fehlen", "faltan datos"],
+  stods_inte: ["prövas manuellt", "check manually", "manuell prüfen", "comprobar manualmente"],
+  // Bromsen när lasten inte får falla (bromstillagg.ts i motorn).
+  tillkommer: ["tillkommer", "to be added", "kommt hinzu", "se añade"],
 };
+
+const SPRAKPLATS: Record<string, number> = { sv: 0, en: 1, de: 2, es: 3 };
 
 export function utfalletsText(utfall: string, locale: string): string {
   const t = UTFALL_TEXT[utfall];
-  return t ? (locale === "sv" ? t[0] : t[1]) : utfall;
+  return t ? t[SPRAKPLATS[locale] ?? 1] : utfall;
 }
 
 /** Standardtexten för ett tillstånd, när vyn inte har en egen. */
