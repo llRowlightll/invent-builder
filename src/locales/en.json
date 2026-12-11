@@ -704,6 +704,7 @@
     "back": "Back",
     "errorGeneric": "Something went wrong. Please try again.",
     "errorRateLimit": "The AI service is temporarily overloaded — please try again in a moment.",
+    "errorTooLong": "The description is too long. Shorten it or remove an image analysis and try again.",
     "metaDesc": "Build your machine step by step: AI asks the questions, suggests components and checks the bill of materials against your requirements.",
     "invalidPositive": "Please enter a value of 0 or greater",
     "altProductsBtn": "Alternative products",

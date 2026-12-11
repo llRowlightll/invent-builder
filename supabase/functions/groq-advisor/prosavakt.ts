@@ -163,3 +163,36 @@ export function svenskFix(text: string): string {
     .replace(/\b(pneumatisk|elektrisk|hydraulisk)t(\s+(?:cylinder|ventil|axel|aktuator|ventilö|linjärenhet)(?![\wåäö]))/gi, "$1$2")
     .replace(/\bSittar\b/g, "Sitter").replace(/\bsittar\b/g, "sitter");
 }
+
+/**
+ * Måttstandarder åberopade för något de inte handlar om.
+ *
+ * Granskningen 2026-12-04, tre svar i drift: "hygienkraven enligt ISO 15552",
+ * "IP67 enligt ISO 6432" och "nach ISO 15552 für die Lebensmittelindustrie
+ * zertifiziert". ISO 15552, 6431, 6432, 21287 och VDMA 24562 anger mått och
+ * infästning. Kapslingsklassen kommer ur IEC 60529 och hygienen ur
+ * livsmedelsreglerna. En konstruktör ser felet direkt och slutar lita på
+ * resten. Hela meningen stryks; en mening där standarden bara är mått
+ * ("Monteringsmått enligt ISO 15552 och kapslingsklass IP67") står kvar.
+ */
+const MATTSTANDARD = String.raw`(?:(?:SS|DIN|EN)[-\s]+)*(?:ISO[-\s]*(?:15552|6431|6432|21287)|VDMA[-\s]*24562)`;
+const ENLIGT = String.raw`(?:enligt|enl\.?|i\s+enlighet\s+med|uppfyller|according\s+to|in\s+accordance\s+with|as\s+per|per|to|meets|complies\s+with|nach|gemäß|laut|entsprechend|erfüllt|según|conforme\s+a|de\s+acuerdo\s+con|cumple(?:\s+con)?)(?:\s+(?:the|der|den|la|el|standarden|norm|norma|standard))?`;
+const EJ_MATT = String.raw`(?:hygien\w*|higi[eé]n\w*|livsmedel\w*|food\b|lebensmittel\w*|alimenta\w*|washdown|högtryckstvätt\w*|IP\s?\d{2}K?\b|kapslingsklass\w*|ATEX\b|explosion\w*|renrum\w*|clean\s?room|reinraum\w*|korrosion\w*|corros\w*|certifi\w*|zertifi\w*|godkän\w*|approved|zugelassen\w*|homologad\w*)`;
+const BINDEORD = String.raw`(?:och|samt|med|and|with|und|mit|y|con)\b`;
+const FEL_STANDARD = new RegExp([
+  // "hygienkraven enligt ISO 15552"
+  String.raw`(?<![\wåäö])${EJ_MATT}[^.;,]{0,40}?\s${ENLIGT}\s+${MATTSTANDARD}`,
+  // "nach ISO 15552 für die Lebensmittelindustrie zertifiziert"
+  String.raw`(?<![\wåäö])${ENLIGT}\s+${MATTSTANDARD}(?:(?!\s${BINDEORD})[^.;,]){0,60}?\s${EJ_MATT}`,
+  // "ISO 15552-certifierad"
+  String.raw`${MATTSTANDARD}[-\s]+(?:certifi|zertifi)\w*`,
+  // "IP67 (ISO 6432)"
+  String.raw`IP\s?\d{2}K?\s*\(${MATTSTANDARD}`,
+].join("|"), "i");
+
+export function utanStandardpastaenden(text: string): string {
+  const t = String(text ?? "");
+  if (!FEL_STANDARD.test(t)) return t;
+  // Punkt följt av mellanslag, så att "1.5 gånger" inte delas.
+  return t.split(/(?<=[.!?])\s+/).filter((m) => !FEL_STANDARD.test(m)).join(" ").trim();
+}

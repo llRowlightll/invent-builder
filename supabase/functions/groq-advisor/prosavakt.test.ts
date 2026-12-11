@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@^1";
-import { LANGRE_SLAG_PRO, produktdataText, rensaMotsagelser, rensaPositionsPros, rensaSerieslag } from "./prosavakt.ts";
+import { LANGRE_SLAG_PRO, produktdataText, rensaMotsagelser, rensaPositionsPros, rensaSerieslag, utanStandardpastaenden } from "./prosavakt.ts";
 
 Deno.test("pneumatik: 'exakt positionering' stryks", () => {
   const pros = [
@@ -75,4 +75,37 @@ Deno.test("produktdataText märker dämpningsnyckelns värde, inte andra nycklar
   const d = produktdataText("Serie 63", { cushioning_types: "Pneumatic, self-adjusting", position_sensing: "Magnetic piston", bore_mm: "50" });
   assertEquals(rensaMotsagelser(["Ingen dämpning", "Ingen magnetkolv", "Dyr"], d), ["Dyr"]);
   assertEquals(rensaMotsagelser(["Ingen dämpning"], produktdataText("Mini", { cushioning_types: "none" })), ["Ingen dämpning"]);
+});
+
+// Granskningen 2026-12-04, tre svar i drift: måttstandarder åberopades för
+// hygien och kapslingsklass. ISO 15552, 6432 och 21287 anger mått; IP-klassen
+// kommer ur IEC 60529 och hygienen ur livsmedelsreglerna.
+Deno.test("en måttstandard bevisar varken hygien, IP-klass eller certifiering", () => {
+  for (const fel of [
+    "Cylindern uppfyller hygienkraven enligt ISO 15552.",
+    "Kapslingsklass IP67 enligt ISO 6432.",
+    "Der Zylinder ist nach ISO 15552 für die Lebensmittelindustrie zertifiziert.",
+    "IP65 according to ISO 21287.",
+    "Certified to ISO 15552 for food contact.",
+    "Protección IP67 según ISO 6432.",
+    "ISO 15552-certifierad cylinder.",
+    "Korrosionsskydd enligt DIN ISO 6432.",
+    "Uppfyller ISO 15552 för livsmedelsindustrin.",
+  ]) assertEquals(utanStandardpastaenden(fel), "", fel);
+});
+
+Deno.test("standarden får stå som mått, och bara den felaktiga meningen stryks", () => {
+  for (const ratt of [
+    "Cylinder enligt ISO 15552 med Ø50 och 150 mm slag.",
+    "Monteringsmått enligt ISO 15552 och kapslingsklass IP67.",
+    "ISO 15552-cylinder med IP67.",
+    "Zylinder nach ISO 15552, Schutzart IP65.",
+    "Kapslingsklass IP67 enligt IEC 60529.",
+    "Utbytbar mot andra fabrikat enligt ISO 15552.",
+    "Faktor 1.5 över kravet enligt ISO 15552-måtten.",
+  ]) assertEquals(utanStandardpastaenden(ratt), ratt, ratt);
+  assertEquals(
+    utanStandardpastaenden("Ø50 ger 1 178 N vid 6 bar, 1.5 gånger kravet. Hygienkraven enligt ISO 15552 är uppfyllda. Slaget är 150 mm."),
+    "Ø50 ger 1 178 N vid 6 bar, 1.5 gånger kravet. Slaget är 150 mm.",
+  );
 });

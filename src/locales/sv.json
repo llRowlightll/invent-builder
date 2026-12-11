@@ -704,6 +704,7 @@
     "back": "Tillbaka",
     "errorGeneric": "Något gick fel. Försök igen.",
     "errorRateLimit": "AI-tjänsten är tillfälligt överbelastad — försök igen om någon minut.",
+    "errorTooLong": "Beskrivningen är för lång. Korta den eller ta bort en bildanalys och försök igen.",
     "metaDesc": "Bygg din maskin steg för steg: AI ställer frågorna, föreslår komponenter och prövar stycklistan mot dina krav.",
     "invalidPositive": "Ange ett värde som inte är negativt",
     "altProductsBtn": "Alternativa produkter",
