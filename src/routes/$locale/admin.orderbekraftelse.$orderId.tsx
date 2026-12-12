@@ -98,8 +98,9 @@ export default function AdminOCPage() {
       setOrder(o);
       setDeliveryText(o.estimated_delivery ?? "");
       setFrakt(Number(o.freight_ex_vat ?? 0));
-      // Villkoren avsnitt 6: förskott för en ny kund, 30 dagar för den som
-      // redan har en avslutad order hos oss. Fältet går att ändra.
+      // Villkoren avsnitt 6: kredit (30 dagar) efter kreditprövning, annars
+      // förskott. Förslaget nedan är bara en utgångspunkt -- ägaren avgör per
+      // kund och ändrar fältet.
       if (o.customer_email) {
         const { count } = await supabase
           .from("orders")
@@ -167,6 +168,9 @@ export default function AdminOCPage() {
 
   async function sendToCustomer() {
     if (!order) return;
+    // Vi ger aldrig fri frakt (ägaren 2026-12-12). Beloppet måste också vara
+    // sparat, eftersom mejlet läser ordern ur databasen.
+    if (frakt <= 0) { setSparFel("Ange och spara frakt innan bekräftelsen skickas. Vi ger aldrig fri frakt."); return; }
     setSending(true);
     // order-status-email re-reads total/delivery/status straight from the orders
     // row by id — status must be written first, and note this only reflects

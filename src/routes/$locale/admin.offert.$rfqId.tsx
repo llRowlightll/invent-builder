@@ -218,8 +218,9 @@ export default function AdminOffertPage() {
           .eq("contact_email", email)
           .neq("id", rfqId);
         setFirstTimer((count ?? 0) === 0);
-        // Villkoren avsnitt 6: förskott för en ny kund, 30 dagar för den som
-        // redan har en avslutad order hos oss. Fältet går att ändra.
+        // Villkoren avsnitt 6: kredit (30 dagar) efter kreditprövning, annars
+        // förskott. Förslaget nedan är bara en utgångspunkt -- ägaren avgör per
+        // kund och ändrar fältet.
         const { count: avslutade } = await supabase
           .from("orders")
           .select("id", { count: "exact", head: true })
@@ -362,9 +363,9 @@ export default function AdminOffertPage() {
 
   async function sendToCustomer() {
     if (!rfq) return;
-    // Vi tar betalt för frakt (beslut 2026-10-08). En offert utan fraktbelopp
-    // betyder enligt villkoren att frakten ingår.
-    if (frakt <= 0 && !window.confirm("Offerten saknar frakt. Enligt villkoren ingår då frakten i priset. Skicka ändå?")) return;
+    // Vi ger aldrig fri frakt (ägaren 2026-10-08 och 2026-12-12): en offert
+    // utan fraktbelopp går inte att skicka.
+    if (frakt <= 0) { setSparFel("Ange frakt innan offerten skickas. Vi ger aldrig fri frakt."); return; }
     setSending(true);
     // Write the quote first — order-status-email re-reads status/amount straight
     // from this row by id, so it must already reflect what we're about to send.

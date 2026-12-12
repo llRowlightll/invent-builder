@@ -445,7 +445,7 @@
     "freightRow": "Envío",
     "freightValue": "Se indica en la oferta",
     "paymentRow": "Pago",
-    "paymentValue": "Pago anticipado en el primer pedido, después factura a 30 días",
+    "paymentValue": "Factura a 30 días tras evaluación crediticia; si no, pago anticipado",
     "orderAvailable": "Pedir",
     "hittaLiknande": "Todos los {vad} de todas las marcas"
   },

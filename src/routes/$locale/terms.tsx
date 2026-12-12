@@ -25,6 +25,10 @@ import { OFFERT_GILTIG_DAGAR, VILLKOR_DATUM, VILLKOR_VERSION } from "@/lib/villk
  *
  * Version 1.5 (2026-11-16), ägarens beslut: ny kund betalar första ordern i
  * förskott, därefter 30 dagar netto (avsnitt 6).
+ *
+ * Version 1.6 (2026-12-12), ägarens beslut: kredit på 30 dagar ges efter
+ * kreditprövning, beroende på kunden och dess ekonomi; annars förskott.
+ * Villkoret anges i offerten eller orderbekräftelsen (avsnitt 6).
  */
 export const Route = createFileRoute("/$locale/terms")({
   head: ({ params }) => {
@@ -90,11 +94,11 @@ function avsnitt(sv: boolean, leverantor: string): Avsnitt[] {
       "Kunder utanför Sverige kan få offerten i euro. Priserna räknas då om från kronor med Riksbankens dagskurs och ett valutapåslag; kursen och påslaget anges i offerten, och priset i den accepterade offerten gäller.",
     ] },
     { titel: "6. Betalningsvillkor", lista: [
-      "Ny kund betalar första ordern i förskott: Maskinval skickar en förskottsfaktura och beställer hos leverantören när betalningen har kommit in",
-      "Därefter gäller 30 dagar netto från fakturadatum, om inget annat anges i offerten eller orderbekräftelsen",
+      "Maskinval gör en kreditprövning av kunden. Beroende på kunden och dess ekonomiska situation betalar kunden mot faktura med **30 dagar netto** från fakturadatum, eller i förskott",
+      "Vid förskott skickar Maskinval en förskottsfaktura och beställer hos leverantören när betalningen har kommit in",
+      "Vilket betalningsvillkor som gäller anges i offerten eller orderbekräftelsen",
       "Vid försenad betalning debiteras dröjsmålsränta enligt räntelagen (referensräntan + 8 procentenheter)",
       "Äganderättsförbehåll gäller tills full betalning erlagts",
-      "Kreditbedömning kan ske för nya kunder",
     ] },
     { titel: "7. Reklamationer, garanti och returer", stycken: [
       "Synliga fel och transportskador ska reklameras inom **8 dagar** från mottagandet av godset. Dolda fel ska reklameras inom skälig tid efter att felet upptäckts eller borde ha upptäckts, dock senast **12 månader** efter leverans, eller inom tillverkarens garantitid om den är längre.",
@@ -157,11 +161,11 @@ function avsnitt(sv: boolean, leverantor: string): Avsnitt[] {
       "Customers outside Sweden may receive the quote in euro. Prices are then converted from Swedish kronor at the Riksbank daily rate plus a currency surcharge; the rate and surcharge are stated in the quote, and the price in the accepted quote applies.",
     ] },
     { titel: "6. Payment terms", lista: [
-      "A new customer pays the first order in advance: Maskinval sends a prepayment invoice and places the order with the supplier once payment has been received",
-      "After that, payment terms are 30 days net from the invoice date, unless otherwise stated in the quote or order confirmation",
+      "Maskinval makes a credit assessment of the customer. Depending on the customer and its financial situation, the customer pays against invoice at **30 days net** from the invoice date, or in advance",
+      "For payment in advance, Maskinval sends a prepayment invoice and places the order with the supplier once payment has been received",
+      "The payment terms that apply are stated in the quote or the order confirmation",
       "Late payment incurs interest under the Swedish Interest Act (the reference rate + 8 percentage points)",
       "Title to the goods is retained until full payment has been made",
-      "A credit assessment may be made for new customers",
     ] },
     { titel: "7. Claims, warranty and returns", stycken: [
       "Visible defects and transport damage must be reported within **8 days** of receipt of the goods. Hidden defects must be reported within a reasonable time after the defect was discovered or should have been discovered, but no later than **12 months** after delivery, or within the manufacturer's warranty period if that is longer.",

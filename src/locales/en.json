@@ -445,7 +445,7 @@
     "freightRow": "Freight",
     "freightValue": "Stated in the quote",
     "paymentRow": "Payment",
-    "paymentValue": "Prepayment on the first order, then invoice at 30 days",
+    "paymentValue": "Invoice at 30 days after a credit check, otherwise prepayment",
     "orderAvailable": "Order",
     "hittaLiknande": "All {vad} across brands"
   },
