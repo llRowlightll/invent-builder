@@ -3,14 +3,16 @@
  * att villkorssidan, offerten, orderbekräftelsen och beställningssteget säger
  * samma sak.
  */
-export const VILLKOR_VERSION = "1.5";
-export const VILLKOR_DATUM: Record<string, string> = { sv: "16 november 2026", en: "16 November 2026" };
+export const VILLKOR_VERSION = "1.6";
+export const VILLKOR_DATUM: Record<string, string> = { sv: "12 december 2026", en: "12 December 2026" };
 
 /**
- * Villkoren avsnitt 6 (ägaren 2026-11-16): en ny kund betalar första ordern i
- * förskott -- Maskinval beställer hos leverantören när betalningen kommit in --
- * därefter 30 dagar netto. "Ny" = ingen tidigare levererad, fakturerad eller
- * betald order med samma e-post.
+ * Villkoren avsnitt 6 (ägaren 2026-12-12): kredit på 30 dagar netto beror på
+ * kunden och dess ekonomi (kreditprövning); annars förskott -- Maskinval
+ * beställer hos leverantören när betalningen kommit in. Konstanterna nedan är
+ * förslag i offert- och orderverktyget: förskott för en kund utan tidigare
+ * levererad, fakturerad eller betald order med samma e-post, annars 30 dagar.
+ * Ägaren ändrar fältet efter kreditprövningen.
  */
 export const BETALVILLKOR_NY = "Förskott: betalas innan vi beställer hos leverantören";
 export const BETALVILLKOR_KAND = "30 dagar netto";

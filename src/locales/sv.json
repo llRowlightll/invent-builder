@@ -445,7 +445,7 @@
     "freightRow": "Frakt",
     "freightValue": "Anges i offerten",
     "paymentRow": "Betalning",
-    "paymentValue": "Förskott på första ordern, sedan faktura 30 dagar",
+    "paymentValue": "Faktura 30 dagar efter kreditprövning, annars förskott",
     "orderAvailable": "Beställ",
     "hittaLiknande": "Alla {vad} i alla fabrikat"
   },

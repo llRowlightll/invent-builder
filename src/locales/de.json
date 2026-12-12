@@ -445,7 +445,7 @@
     "freightRow": "Fracht",
     "freightValue": "Wird im Angebot angegeben",
     "paymentRow": "Zahlung",
-    "paymentValue": "Vorkasse bei der ersten Bestellung, danach Rechnung mit 30 Tagen Ziel",
+    "paymentValue": "Rechnung mit 30 Tagen Ziel nach Bonitätsprüfung, sonst Vorkasse",
     "orderAvailable": "Bestellen",
     "hittaLiknande": "Alle {vad} aller Hersteller"
   },
