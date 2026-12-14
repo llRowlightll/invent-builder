@@ -827,8 +827,19 @@
     "viewOrders": "Todas mis solicitudes",
     "loginToQuote": "Inicie sesión para guardar y seguir esta solicitud.",
     "sentTitleOrder": "¡Solicitud de pedido recibida!",
-    "sentBodyOrder": "Confirmaremos precio y plazo en 1–2 días laborables. El pedido se realiza solo entonces.",
-    "sendOrder": "Pedir – el precio se confirma primero"
+    "sentBodyOrder": "Recibirá una confirmación del pedido con plazo de entrega y condiciones de pago en 1–2 días laborables. Las líneas sin precio se valoran allí, y solo entonces se hace el pedido al proveedor.",
+    "sendOrder": "Pedir – el precio se confirma primero",
+    "price": "Precio",
+    "perUnit": "/ud.",
+    "noPrice": "Precio indicado en la confirmación del pedido",
+    "goods": "Artículos",
+    "freight": "Envío",
+    "freightLater": "Se añade, indicado en la confirmación del pedido",
+    "totalExVat": "Total",
+    "rowsWithoutPrice": "{n} línea(s) sin precio se valoran en la confirmación del pedido.",
+    "exVatNote": "Todos los importes sin IVA.",
+    "orderNow": "Pedir",
+    "orderNowNote": "Pide a los precios indicados. Las condiciones de pago y el plazo de entrega se confirman en la confirmación del pedido."
   },
   "configuratorPage": {
     "title": "EA Eje lineal",

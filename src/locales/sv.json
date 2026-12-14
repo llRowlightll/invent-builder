@@ -827,8 +827,19 @@
     "viewRfq": "Visa din förfrågan",
     "viewOrders": "Alla mina förfrågningar",
     "sentTitleOrder": "Beställning mottagen!",
-    "sentBodyOrder": "Vi bekräftar pris och leveranstid inom 1–2 arbetsdagar. Först då läggs ordern.",
-    "sendOrder": "Beställ – pris bekräftas först"
+    "sentBodyOrder": "Du får en orderbekräftelse med leveranstid och betalningsvillkor inom 1–2 arbetsdagar. Rader utan pris prissätts där, och först då läggs ordern hos leverantören.",
+    "sendOrder": "Beställ – pris bekräftas först",
+    "price": "Pris",
+    "perUnit": "/st",
+    "noPrice": "Priset anges i orderbekräftelsen",
+    "goods": "Varor",
+    "freight": "Frakt",
+    "freightLater": "Tillkommer, anges i orderbekräftelsen",
+    "totalExVat": "Totalt",
+    "rowsWithoutPrice": "{n} rad(er) saknar pris och prissätts i orderbekräftelsen.",
+    "exVatNote": "Alla belopp exkl. moms.",
+    "orderNow": "Beställ",
+    "orderNowNote": "Du beställer till priserna ovan. Betalningsvillkor och leveranstid bekräftas i orderbekräftelsen."
   },
   "configuratorPage": {
     "title": "EA Linjäraxel",

@@ -14,6 +14,7 @@ import { useAdminGuard } from "@/lib/auth-context";
 import { fetchCompanySettings, type CompanySettings } from "@/lib/company-settings";
 import { AVSLUTADE_ORDERSTATUS, BETALVILLKOR_KAND, BETALVILLKOR_NY } from "@/lib/villkor";
 import { faktiskMarginal, giltigMarginal, saljpris, STANDARD_MARGINAL } from "@/lib/marginal";
+import { tolkaFrakt } from "@/lib/korgpris";
 
 export const Route = createFileRoute("/$locale/admin/offert/$rfqId")({
   component: AdminOffertPage,
@@ -209,6 +210,12 @@ export default function AdminOffertPage() {
         .then(({ data }) => setPaslag(lasPaslag(data?.value)));
       setDiscountPct(Number((rfqData as Rfq).discount_pct ?? 0));
       setFrakt(Number((rfqData as Rfq).freight_ex_vat ?? 0));
+      // Saknar förfrågan frakt föreslås standardfrakten -- samma belopp som
+      // kunden såg i inköpslistan. Sparas först när offerten sparas.
+      if (!(Number((rfqData as Rfq).freight_ex_vat ?? 0) > 0)) {
+        supabase.from("site_content").select("value").eq("key", "frakt.standard").maybeSingle()
+          .then(({ data }) => { const f = tolkaFrakt(data?.value ?? null); if (f) setFrakt((nu) => (nu > 0 ? nu : f)); });
+      }
       // First-time customer? (no other RFQs from this contact email)
       const email = (rfqData as { contact_email?: string | null }).contact_email;
       if (email) {
