@@ -93,8 +93,14 @@ function ShoppingListPage() {
     loadCatalog().then(setCatalog);
   }, []);
 
+  // Listan sparas först när den har lästs in. Förut skrev sparningen nedan den
+  // tomma startlistan till lagringen redan vid monteringen; monterades sidan om
+  // direkt (det gör den vid en länk till korgen) läste den andra monteringen
+  // en tom lista, och kundens korg var borta.
+  const [lastIn, setLastIn] = useState(false);
   useEffect(() => {
     setItems(getCartItems());
+    setLastIn(true);
   }, []);
 
   // Priset på listan (korgpris.ts). Samma publika priser som produktsidan; en
@@ -137,8 +143,8 @@ function ShoppingListPage() {
 
   // Persist list + broadcast count for nav badge
   useEffect(() => {
-    saveCartItems(items);
-  }, [items]);
+    if (lastIn) saveCartItems(items);
+  }, [items, lastIn]);
 
   // Click outside search dropdown
   useEffect(() => {
