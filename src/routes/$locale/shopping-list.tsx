@@ -440,7 +440,7 @@ function ShoppingListPage() {
                     </th>
                     <th className="text-left p-3 font-medium">{t("shoppingList.product")}</th>
                     <th className="text-center p-3 font-medium w-32">{t("shoppingList.qty")}</th>
-                    <th className="text-right p-3 font-medium w-28">{t("shoppingList.price")}</th>
+                    <th className="hidden sm:table-cell text-right p-3 font-medium w-28">{t("shoppingList.price")}</th>
                     <th className="w-10 p-3" />
                   </tr>
                 </thead>
@@ -489,6 +489,15 @@ function ShoppingListPage() {
                           ) : (
                             <div className="font-mono text-[10px] text-muted-foreground mt-0.5">{item.sku}</div>
                           )}
+                          {/* Smal skärm: priskolumnen är dold, priset står under namnet. */}
+                          {radSumma?.radpris != null && (
+                            <div className="sm:hidden mt-1 text-xs font-medium">
+                              {kr(radSumma.radpris)}
+                              {item.qty > 1 && radSumma.styck != null && (
+                                <span className="ml-1 font-normal text-muted-foreground">({kr(radSumma.styck)}{t("shoppingList.perUnit")})</span>
+                              )}
+                            </div>
+                          )}
                         </td>
                         <td className="p-3">
                           <div className="flex items-center justify-center gap-1.5">
@@ -513,7 +522,7 @@ function ShoppingListPage() {
                             </button>
                           </div>
                         </td>
-                        <td className="p-3 text-right whitespace-nowrap">
+                        <td className="hidden sm:table-cell p-3 text-right whitespace-nowrap">
                           {radSumma?.radpris != null ? (
                             <>
                               <div className="font-medium">{kr(radSumma.radpris)}</div>
