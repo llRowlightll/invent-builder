@@ -827,8 +827,19 @@
     "viewOrders": "All my requests",
     "loginToQuote": "Log in to save and track this request.",
     "sentTitleOrder": "Order request received!",
-    "sentBodyOrder": "We will confirm price and lead time within 1–2 business days. The order is placed only then.",
-    "sendOrder": "Order – price confirmed first"
+    "sentBodyOrder": "You will receive an order confirmation with lead time and payment terms within 1–2 business days. Rows without a price are priced there, and only then is the order placed with the supplier.",
+    "sendOrder": "Order – price confirmed first",
+    "price": "Price",
+    "perUnit": "/pc",
+    "noPrice": "Price stated in the order confirmation",
+    "goods": "Goods",
+    "freight": "Freight",
+    "freightLater": "Added, stated in the order confirmation",
+    "totalExVat": "Total",
+    "rowsWithoutPrice": "{n} row(s) have no price and are priced in the order confirmation.",
+    "exVatNote": "All amounts excl. VAT.",
+    "orderNow": "Order",
+    "orderNowNote": "You order at the prices above. Payment terms and delivery time are confirmed in the order confirmation."
   },
   "configuratorPage": {
     "title": "EA Linear Axis",

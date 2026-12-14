@@ -13,6 +13,7 @@ import {
 import { useAdminGuard } from "@/lib/auth-context";
 import { supabase } from "@/integrations/supabase/client";
 import { lasUtkast, rensaUtkast, sparaUtkast } from "@/lib/utkast";
+import { tolkaFrakt } from "@/lib/korgpris";
 
 export const Route = createFileRoute("/$locale/admin/settings")({
   component: AdminSettingsPage,
@@ -188,6 +189,7 @@ export default function AdminSettingsPage() {
       </form>
 
       <PrisVisning />
+      <Standardfrakt />
       <ValutaPaslag />
     </div>
   );
@@ -198,6 +200,46 @@ export default function AdminSettingsPage() {
  * funktionen publika_priser lämnar inget pris förrän den står på 'ja', så en
  * inläst prislista kan kontrolleras i Prissättning innan kunderna ser den.
  */
+/**
+ * Standardfrakten (site_content 'frakt.standard', kronor exkl. moms). Visas i
+ * inköpslistan och fylls i i orderverktyget när en förfrågan saknar frakt.
+ * Den sätts inte på beställningen, så ägaren granskar varje beställning före
+ * kreditprövningen (migration 20261214120000). Vi ger aldrig fri frakt
+ * (ägaren 2026-12-12): tomt betyder "ingen standardfrakt".
+ */
+function Standardfrakt() {
+  const [varde, setVarde] = useState("");
+  const [sparat, setSparat] = useState<string | null>(null);
+  useEffect(() => {
+    supabase.from("site_content").select("value").eq("key", "frakt.standard").maybeSingle()
+      .then(({ data }) => { if (data?.value) setVarde(data.value); });
+  }, []);
+  async function spara() {
+    const text = varde.trim();
+    const n = tolkaFrakt(text);
+    if (text !== "" && (n == null || n > 100000)) { setSparat("Ange ett belopp i kronor, eller lämna tomt."); return; }
+    const { error } = await supabase.from("site_content")
+      .upsert({ key: "frakt.standard", locale: "all", value: n == null ? "" : String(n) }, { onConflict: "key,locale" });
+    setSparat(error ? "Kunde inte spara." : n == null ? "Sparat: ingen standardfrakt." : "Sparat.");
+  }
+  return (
+    <section className="mt-10 rounded-lg border border-border p-4 text-sm">
+      <h2 className="text-base font-semibold text-foreground">Standardfrakt</h2>
+      <p className="mt-1 text-muted-foreground">
+        Frakten som kunden ser i inköpslistan, i kronor exkl. moms. Den fylls i i orderverktyget när du
+        öppnar en förfrågan utan frakt, och du kan ändra den där. Lämna tomt för att ange frakten i varje
+        orderbekräftelse. Fri frakt finns inte.
+      </p>
+      <div className="mt-3 flex items-center gap-2">
+        <input value={varde} onChange={(e) => { setVarde(e.target.value); setSparat(null); }}
+          className="w-24 border border-border rounded px-2 py-1" inputMode="decimal" placeholder="t.ex. 680" /> <span>kr</span>
+        <button onClick={spara} className="px-3 py-1 rounded-md border border-info text-info hover:bg-info/10 transition">Spara</button>
+        {sparat && <span className="text-xs text-muted-foreground">{sparat}</span>}
+      </div>
+    </section>
+  );
+}
+
 /**
  * Valutapåslaget på offerter i euro (ägaren 2026-11-13: "kör på det alla
  * brukar ha"). Täcker bankens växlingsavgift och kursrörelsen fram till

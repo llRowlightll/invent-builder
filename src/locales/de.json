@@ -827,8 +827,19 @@
     "viewOrders": "Alle meine Anfragen",
     "loginToQuote": "Melden Sie sich an, um diese Anfrage zu speichern und zu verfolgen.",
     "sentTitleOrder": "Bestellanfrage eingegangen!",
-    "sentBodyOrder": "Wir bestätigen Preis und Lieferzeit innerhalb von 1–2 Werktagen. Erst dann wird die Bestellung ausgelöst.",
-    "sendOrder": "Bestellen – Preis wird zuerst bestätigt"
+    "sentBodyOrder": "Sie erhalten innerhalb von 1–2 Werktagen eine Auftragsbestätigung mit Lieferzeit und Zahlungsbedingungen. Zeilen ohne Preis werden dort bepreist, und erst dann wird beim Lieferanten bestellt.",
+    "sendOrder": "Bestellen – Preis wird zuerst bestätigt",
+    "price": "Preis",
+    "perUnit": "/Stk.",
+    "noPrice": "Preis in der Auftragsbestätigung",
+    "goods": "Waren",
+    "freight": "Fracht",
+    "freightLater": "Zuzüglich, in der Auftragsbestätigung angegeben",
+    "totalExVat": "Gesamt",
+    "rowsWithoutPrice": "{n} Zeile(n) ohne Preis werden in der Auftragsbestätigung bepreist.",
+    "exVatNote": "Alle Beträge zzgl. MwSt.",
+    "orderNow": "Bestellen",
+    "orderNowNote": "Sie bestellen zu den obigen Preisen. Zahlungsbedingungen und Lieferzeit werden in der Auftragsbestätigung bestätigt."
   },
   "configuratorPage": {
     "title": "EA Linearachse",

@@ -11,6 +11,9 @@ import { logga } from "@/lib/matning";
 import type { ProductRow } from "@/lib/types";
 import { CheckSquare, Paperclip, Search, ShoppingCart } from "lucide-react";
 import { Snabborder } from "@/components/Snabborder";
+import { hamtaPublikaPriser } from "@/lib/priser-hamta";
+import { formatBelopp, type PubliktPris } from "@/lib/priser";
+import { summeraKorg, tolkaFrakt } from "@/lib/korgpris";
 import {
   SHOPPING_LIST_KEY,
   SHOPPING_LIST_COUNT_KEY,
@@ -90,9 +93,35 @@ function ShoppingListPage() {
     loadCatalog().then(setCatalog);
   }, []);
 
+  // Listan sparas först när den har lästs in. Förut skrev sparningen nedan den
+  // tomma startlistan till lagringen redan vid monteringen; monterades sidan om
+  // direkt (det gör den vid en länk till korgen) läste den andra monteringen
+  // en tom lista, och kundens korg var borta.
+  const [lastIn, setLastIn] = useState(false);
   useEffect(() => {
     setItems(getCartItems());
+    setLastIn(true);
   }, []);
+
+  // Priset på listan (korgpris.ts). Samma publika priser som produktsidan; en
+  // rad utan pris prissätts i orderbekräftelsen som förut. Standardfrakten är
+  // ägarens inställning i admin -- vi ger aldrig fri frakt, så utan den står
+  // "Frakt tillkommer".
+  const [priser, setPriser] = useState<Record<string, PubliktPris>>({});
+  const [frakt, setFrakt] = useState<number | null>(null);
+  const skuNyckel = [...new Set(items.map((i) => i.sku))].sort().join("|");
+  useEffect(() => {
+    if (!skuNyckel) { setPriser({}); return; }
+    let aktuell = true;
+    hamtaPublikaPriser(skuNyckel.split("|")).then((p) => { if (aktuell) setPriser(p); });
+    return () => { aktuell = false; };
+  }, [skuNyckel]);
+  useEffect(() => {
+    supabase.from("site_content").select("value").eq("key", "frakt.standard").maybeSingle()
+      .then(({ data }) => setFrakt(tolkaFrakt(data?.value ?? null)));
+  }, []);
+  const summa = summeraKorg(items, priser);
+  const kr = (n: number) => formatBelopp(n, locale as Locale);
 
   // Pre-fill form from company_profiles when user logs in
   useEffect(() => {
@@ -114,8 +143,8 @@ function ShoppingListPage() {
 
   // Persist list + broadcast count for nav badge
   useEffect(() => {
-    saveCartItems(items);
-  }, [items]);
+    if (lastIn) saveCartItems(items);
+  }, [items, lastIn]);
 
   // Click outside search dropdown
   useEffect(() => {
@@ -411,12 +440,14 @@ function ShoppingListPage() {
                     </th>
                     <th className="text-left p-3 font-medium">{t("shoppingList.product")}</th>
                     <th className="text-center p-3 font-medium w-32">{t("shoppingList.qty")}</th>
+                    <th className="hidden sm:table-cell text-right p-3 font-medium w-28">{t("shoppingList.price")}</th>
                     <th className="w-10 p-3" />
                   </tr>
                 </thead>
                 <tbody>
-                  {items.map((item) => {
+                  {items.map((item, radIndex) => {
                     const nyckel = cartKey(item);
+                    const radSumma = summa.rader[radIndex];
                     const product = catalog.find((p) => p.id === item.product_id);
                     const isChecked = !!item.product_id && compareSelected.has(item.product_id);
                     return (
@@ -458,6 +489,15 @@ function ShoppingListPage() {
                           ) : (
                             <div className="font-mono text-[10px] text-muted-foreground mt-0.5">{item.sku}</div>
                           )}
+                          {/* Smal skärm: priskolumnen är dold, priset står under namnet. */}
+                          {radSumma?.radpris != null && (
+                            <div className="sm:hidden mt-1 text-xs font-medium">
+                              {kr(radSumma.radpris)}
+                              {item.qty > 1 && radSumma.styck != null && (
+                                <span className="ml-1 font-normal text-muted-foreground">({kr(radSumma.styck)}{t("shoppingList.perUnit")})</span>
+                              )}
+                            </div>
+                          )}
                         </td>
                         <td className="p-3">
                           <div className="flex items-center justify-center gap-1.5">
@@ -482,6 +522,18 @@ function ShoppingListPage() {
                             </button>
                           </div>
                         </td>
+                        <td className="hidden sm:table-cell p-3 text-right whitespace-nowrap">
+                          {radSumma?.radpris != null ? (
+                            <>
+                              <div className="font-medium">{kr(radSumma.radpris)}</div>
+                              {item.qty > 1 && radSumma.styck != null && (
+                                <div className="text-[11px] text-muted-foreground">{kr(radSumma.styck)}{t("shoppingList.perUnit")}</div>
+                              )}
+                            </>
+                          ) : (
+                            <span className="text-xs text-muted-foreground" title={t("shoppingList.noPrice")}>—</span>
+                          )}
+                        </td>
                         <td className="p-3">
                           <button
                             onClick={() => removeItem(nyckel)}
@@ -496,6 +548,38 @@ function ShoppingListPage() {
                 </tbody>
               </table>
             </div>
+
+            {/* Summan. Visas bara när minst en rad har pris -- annars är
+                listan en ren offertförfrågan som förut. */}
+            {summa.varor > 0 && (
+              <div className="mt-3 ml-auto max-w-sm rounded-lg border border-border bg-card p-3 text-sm">
+                <div className="flex justify-between gap-4">
+                  <span className="text-muted-foreground">{t("shoppingList.goods")}</span>
+                  <span className="font-medium">{kr(summa.varor)}</span>
+                </div>
+                <div className="flex justify-between gap-4 mt-1">
+                  <span className="text-muted-foreground">{t("shoppingList.freight")}</span>
+                  <span className={frakt ? "font-medium" : "text-xs text-muted-foreground text-right"}>
+                    {frakt ? kr(frakt) : t("shoppingList.freightLater")}
+                  </span>
+                </div>
+                {summa.allaHarPris && frakt != null && (
+                  <div className="flex justify-between gap-4 mt-2 pt-2 border-t border-border font-semibold">
+                    <span>{t("shoppingList.totalExVat")}</span>
+                    <span>{kr(summa.varor + frakt)}</span>
+                  </div>
+                )}
+                {summa.utanPris > 0 && (
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    {t("shoppingList.rowsWithoutPrice").replace("{n}", String(summa.utanPris))}
+                  </p>
+                )}
+                {summa.allaHarPris && (
+                  <p className="mt-2 text-xs text-foreground">{t("shoppingList.orderNowNote")}</p>
+                )}
+                <p className="mt-2 text-[11px] text-muted-foreground">{t("shoppingList.exVatNote")}</p>
+              </div>
+            )}
 
             {/* Compare hint */}
             {items.length >= 2 && (
@@ -528,17 +612,23 @@ function ShoppingListPage() {
                 {/* Offerten är huvudvägen så länge katalogen saknar priser. En
                     beställning går också, men knappen säger vad den innebär:
                     priset bekräftas innan ordern läggs (granskning 2026-10-02). */}
+                {/* När varje rad har pris är beställningen huvudvägen och knappen
+                    säger bara "Beställ": priset står redan på listan. */}
                 <button
                   onClick={() => { setAvsikt("quote"); handleRequestQuote(); }}
-                  className="px-5 py-2.5 rounded-lg bg-info text-primary-foreground text-sm font-semibold hover:opacity-90 transition shadow-sm"
+                  className={summa.allaHarPris
+                    ? "px-5 py-2.5 rounded-lg border border-info text-info text-sm font-semibold hover:bg-info/10 transition"
+                    : "px-5 py-2.5 rounded-lg bg-info text-primary-foreground text-sm font-semibold hover:opacity-90 transition shadow-sm"}
                 >
                   {t("shoppingList.requestQuote")}
                 </button>
                 <button
                   onClick={() => { setAvsikt("order"); handleRequestQuote(); }}
-                  className="px-5 py-2.5 rounded-lg border border-info text-info text-sm font-semibold hover:bg-info/10 transition"
+                  className={summa.allaHarPris
+                    ? "px-5 py-2.5 rounded-lg bg-info text-primary-foreground text-sm font-semibold hover:opacity-90 transition shadow-sm"
+                    : "px-5 py-2.5 rounded-lg border border-info text-info text-sm font-semibold hover:bg-info/10 transition"}
                 >
-                  {t("shoppingList.sendOrder")}
+                  {summa.allaHarPris ? t("shoppingList.orderNow") : t("shoppingList.sendOrder")}
                 </button>
               </div>
             </div>
