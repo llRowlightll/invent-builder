@@ -17,6 +17,7 @@ import { cylinderstandard, harBorrning } from "@/lib/likvardiga";
 import { logga } from "@/lib/matning";
 import { FileText } from "lucide-react";
 import { textParam } from "@/lib/sokparam";
+import { BESKRIVNING_MAX, kortaText } from "@/lib/metatext";
 
 type FilterKey = "brands" | "cats" | "grades";
 
@@ -130,10 +131,10 @@ export const Route = createFileRoute("/$locale/products")({
       return {
         meta: [
           { title },
-          { name: "description", content: desc },
+          { name: "description", content: kortaText(desc, BESKRIVNING_MAX) },
           { property: "og:title", content: `${brandName} ${catName} | ${t("common.appName")}` },
           { property: "og:url", content: canonical },
-          { property: "og:description", content: desc },
+          { property: "og:description", content: kortaText(desc, BESKRIVNING_MAX) },
         ],
         links: [{ rel: "canonical", href: canonical }, ...hreflangLinks(`products?category=${cat}&brand=${brandSlug}`)],
       };
@@ -156,10 +157,10 @@ export const Route = createFileRoute("/$locale/products")({
       return {
         meta: [
           { title },
-          { name: "description", content: desc },
+          { name: "description", content: kortaText(desc, BESKRIVNING_MAX) },
           { property: "og:title", content: `${brandName} | ${t("common.appName")}` },
           { property: "og:url", content: canonical },
-          { property: "og:description", content: desc },
+          { property: "og:description", content: kortaText(desc, BESKRIVNING_MAX) },
         ],
         links: [{ rel: "canonical", href: canonical }, ...hreflangLinks(`products?brand=${brandSlug}`)],
       };
@@ -178,10 +179,10 @@ export const Route = createFileRoute("/$locale/products")({
               es: `${catName} — comprar, comparar y pedir`,
             }) + ` | ${t("common.appName")}`,
           },
-          { name: "description", content: desc },
+          { name: "description", content: kortaText(desc, BESKRIVNING_MAX) },
           { property: "og:title", content: `${catName} | ${t("common.appName")}` },
           { property: "og:url", content: canonical },
-          { property: "og:description", content: desc },
+          { property: "og:description", content: kortaText(desc, BESKRIVNING_MAX) },
         ],
         links: [{ rel: "canonical", href: canonical }, ...hreflangLinks(`products?category=${cat}`)],
       };
@@ -192,10 +193,10 @@ export const Route = createFileRoute("/$locale/products")({
       meta: [
         { title: L({ sv: "Produktkatalog — Pneumatik & automation", en: "Product catalogue — Pneumatics & automation", de: "Produktkatalog — Pneumatik & Automation", es: "Catálogo de productos — Neumática y automatización" }) + ` | ${t("common.appName")}` },
         { name: "description", content: L({
-          sv: "Komplett katalog: pneumatiska cylindrar, elektriska aktuatorer, ventiler, gripdon, vakuum och mer från Festo, SMC, Parker, AVENTICS, Bosch Rexroth, Norgren, Metal Work och Camozzi. Filtrera, jämför och beställ.",
-          en: "Complete catalogue: pneumatic cylinders, electric actuators, valves, grippers, vacuum and more from Festo, SMC, Parker, AVENTICS, Bosch Rexroth, Norgren, Metal Work and Camozzi. Filter, compare and order.",
-          de: "Kompletter Katalog: Pneumatikzylinder, elektrische Antriebe, Ventile, Greifer, Vakuumtechnik und mehr von Festo, SMC, Parker, AVENTICS, Bosch Rexroth, Norgren, Metal Work und Camozzi. Filtern, vergleichen und bestellen.",
-          es: "Catálogo completo: cilindros neumáticos, actuadores eléctricos, válvulas, pinzas, vacío y más de Festo, SMC, Parker, AVENTICS, Bosch Rexroth, Norgren, Metal Work y Camozzi. Filtre, compare y haga su pedido.",
+          sv: "Cylindrar, ventiler, gripdon, vakuum och kopplingar från Festo, SMC, Parker, AVENTICS, Bosch Rexroth m.fl. Filtrera, jämför och beställ.",
+          en: "Cylinders, valves, grippers, vacuum and fittings from Festo, SMC, Parker, AVENTICS, Bosch Rexroth and more. Filter, compare and order.",
+          de: "Zylinder, Ventile, Greifer, Vakuum und Verbindungen von Festo, SMC, Parker, AVENTICS, Bosch Rexroth u. a. Filtern, vergleichen und bestellen.",
+          es: "Cilindros, válvulas, pinzas, vacío y racores de Festo, SMC, Parker, AVENTICS, Bosch Rexroth y más. Filtre, compare y haga su pedido.",
         }) },
         { property: "og:title", content: L({ sv: "Produktkatalog", en: "Product catalogue", de: "Produktkatalog", es: "Catálogo de productos" }) + ` — ${t("common.appName")}` },
         { property: "og:url", content: canonical },
