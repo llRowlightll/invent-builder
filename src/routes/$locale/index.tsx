@@ -62,9 +62,12 @@ export const Route = createFileRoute("/$locale/")({
         // Artiklarna med pris, länkade från startsidan (se prissatta.ts).
         hamtaPrissatta().catch(() => [] as PrissattArtikel[]),
       ]);
-      return { brands: (br.data ?? []) as Brand[], cats: (ct.data ?? []) as Cat[], antal: ant.count ?? null, prissatta };
+      // Bara det som visas följer med till webbläsaren: korten, urvalet och
+      // antalet. Hela listan (376 artiklar 2026-12-15) gjorde sidan 56 kB tyngre.
+      const pris = { kort: blandaKategorier(prissatta, 8), lista: prislistan(prissatta), antal: prissatta.length };
+      return { brands: (br.data ?? []) as Brand[], cats: (ct.data ?? []) as Cat[], antal: ant.count ?? null, pris };
     } catch {
-      return { brands: [] as Brand[], cats: [] as Cat[], antal: null, prissatta: [] as PrissattArtikel[] };
+      return { brands: [] as Brand[], cats: [] as Cat[], antal: null, pris: { kort: [] as PrissattArtikel[], lista: [] as PrissattArtikel[], antal: 0 } };
     }
   },
   component: Landing,
@@ -305,7 +308,7 @@ function Landing() {
       </section>
 
       {/* ARTIKLAR MED PRIS: kort för en per kategori, sedan alla som länkar */}
-      {ld.prissatta.length > 0 && (
+      {ld.pris.antal > 0 && (
         <section className="container-page py-14">
           <div className="flex items-end justify-between mb-6">
             <div>
@@ -317,7 +320,7 @@ function Landing() {
             </Link>
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {blandaKategorier(ld.prissatta, 8).map((p) => (
+            {ld.pris.kort.map((p) => (
               <Link
                 key={p.id}
                 to="/$locale/product/$sku"
@@ -348,10 +351,10 @@ function Landing() {
             ))}
           </div>
           <h3 className="mt-8 text-sm font-semibold text-foreground">
-            {(PRIS_TEXT[locale] ?? PRIS_TEXT.en)[ld.prissatta.length > PRISLISTA_MAX ? "urval" : "alla"].replace("{n}", String(ld.prissatta.length))}
+            {(PRIS_TEXT[locale] ?? PRIS_TEXT.en)[ld.pris.antal > ld.pris.lista.length ? "urval" : "alla"].replace("{n}", String(ld.pris.antal))}
           </h3>
           <ul className="mt-2 grid sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-1 text-sm">
-            {prislistan(ld.prissatta).map((p) => (
+            {ld.pris.lista.map((p) => (
               <li key={p.sku} className="flex items-baseline gap-2 min-w-0">
                 <Link to="/$locale/product/$sku" params={{ locale, sku: p.sku }} className="text-info hover:underline truncate">
                   {produktnamn(p, locale)}
@@ -364,7 +367,7 @@ function Landing() {
       )}
 
       {/* FEATURED PRODUCTS (när inga priser visas) */}
-      {ld.prissatta.length === 0 && featured.length > 0 && (
+      {ld.pris.antal === 0 && featured.length > 0 && (
         <section className="container-page py-14">
           <div className="flex items-end justify-between mb-6">
             <div>
