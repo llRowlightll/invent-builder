@@ -1,35 +1,12 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { ProductRow } from "./types";
 import { tidsbegransad } from "./tidscache";
+import { hamtaAlla } from "./hamta-alla";
 
 // Tio minuter per Worker-instans (och per sidvisning i webbläsaren). Utan
 // tidsgräns syntes en aktiverad eller ändrad artikel inte på kategorisidorna
 // eller i sitemapen förrän instansen startades om (se tidscache.ts).
 const KATALOG_TTL_MS = 10 * 60 * 1000;
-
-/**
- * Hämtar ALLA rader, i sidor. API:t lämnar ut högst 1 000 rader per anrop.
- *
- * Hittat 2026-10-02: specarna hämtades med .limit(5000) utan sortering, men
- * tabellen har drygt 7 000 rader. Tusentals specrader föll bort på måfå, och
- * de produkter det drabbade såg ut att sakna data: jämförelsen visade "—" för
- * tre av fyra ISO 15552-cylindrar som har 6–12 specrader var i databasen, och
- * chattens slagfilter släppte igenom en cylinder med 10 mm slag mot ett krav
- * på 50 mm, eftersom slaget var "okänt". Sorteringen på id gör sidorna
- * stabila: ingen rad hoppas över och ingen kommer två gånger.
- */
-const SIDA = 1000;
-async function hamtaAlla<T>(
-  fraga: (fran: number, till: number) => PromiseLike<{ data: T[] | null; error: unknown }>,
-): Promise<T[]> {
-  const alla: T[] = [];
-  for (let fran = 0; ; fran += SIDA) {
-    const { data, error } = await fraga(fran, fran + SIDA - 1);
-    if (error) throw error;
-    alla.push(...(data ?? []));
-    if (!data || data.length < SIDA) return alla;
-  }
-}
 
 const katalog = tidsbegransad(hamtaKatalog, KATALOG_TTL_MS);
 
