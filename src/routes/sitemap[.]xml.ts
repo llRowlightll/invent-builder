@@ -3,6 +3,8 @@ import { createClient } from "@supabase/supabase-js";
 import { GUIDES } from "@/lib/guides";
 import { loadCatalog } from "@/lib/catalog";
 import { likvardigaCylindrar, motsvarighetsrepresentant } from "@/lib/likvardiga";
+import { hamtaPublikaPriser } from "@/lib/priser-hamta";
+import { senasteDatum } from "@/lib/lankar";
 
 const BASE = "https://maskinval.se";
 const LOCALES = ["sv", "en", "de", "es"];
@@ -74,7 +76,21 @@ export const Route = createFileRoute("/sitemap.xml")({
         // updated_at). Dagens datum på alla sidor gjorde datumet värdelöst som
         // signal (SEO-granskningen 2026-11-17). "/" är en omdirigering och hör
         // inte hemma i kartan.
-        const andrad = new Map(products.map((p) => [p.sku, p.updated_at ? p.updated_at.slice(0, 10) : null]));
+        //
+        // 2026-12-15: priserna sattes 4/12 men updated_at stod kvar på 6/10, så
+        // kartan sa att inget ändrats sedan oktober. Ett pris som syns på
+        // sidan är en ändring; datumet är det senaste av de två.
+        const prisdatum: Record<string, string | null> = {};
+        try {
+          const skus = products.map((p) => p.sku);
+          for (let i = 0; i < skus.length; i += 500) {
+            const priser = await hamtaPublikaPriser(skus.slice(i, i + 500));
+            for (const [sku, p] of Object.entries(priser)) prisdatum[sku] = p.prisdatum;
+          }
+        } catch {
+          // Utan priser blir datumet updated_at, som förut.
+        }
+        const andrad = new Map(products.map((p) => [p.sku, senasteDatum(p.updated_at, prisdatum[p.sku])]));
 
         const urls: string[] = [];
 
