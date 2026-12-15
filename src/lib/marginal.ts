@@ -37,3 +37,15 @@ export function faktiskMarginal(inkop: number, pris: number): number | null {
   if (!(pris > 0) || !Number.isFinite(inkop)) return null;
   return ((pris - inkop) / pris) * 100;
 }
+
+/**
+ * Marginalen ur en textruta (massuppdateringen i admin): "10", "12,5".
+ * Bara 1–95 godtas, samma gräns som publika_priser -- under 1 är kolumnens
+ * gamla bråktalsmisstag och 100 ger division med noll i säljpriset.
+ */
+export function tolkaMarginal(text: string): number | null {
+  const s = text.trim().replace(",", ".");
+  if (!/^\d+(\.\d+)?$/.test(s)) return null;
+  const n = Number(s);
+  return n >= 1 && n <= 95 ? n : null;
+}
