@@ -18,6 +18,7 @@ import { borrEtikett, borrningar, cylinderstandard, likvardigaCylindrar } from "
 import { formatBelopp, prisErbjudande, type PubliktPris } from "@/lib/priser";
 import { hamtaPublikaPriser } from "@/lib/priser-hamta";
 import { serieGrannar } from "@/lib/lankar";
+import { BESKRIVNING_MAX, kortaText, produktTitel } from "@/lib/metatext";
 
 /** En länk till en annan artikel i samma serie (server-renderad). */
 type Granne = { sku: string; namn: string };
@@ -38,8 +39,8 @@ export const Route = createFileRoute("/$locale/product/$sku")({
     // Titel och beskrivning på sidans eget språk (SEO-granskningen 2026-11-17:
     // de/es hade engelska bitar på alla 800 produktsidor).
     const ord = META_ORD[locale] ?? META_ORD.en;
-    const titleSuffix = `${ord.suffix} | Maskinval`;
     const product = (loaderData as { product: ProductRow | null } | undefined)?.product ?? null;
+    const pris = (loaderData as { pris: PubliktPris | null } | undefined)?.pris ?? null;
 
     let title: string, ogTitle: string, desc: string;
     if (product) {
@@ -49,7 +50,9 @@ export const Route = createFileRoute("/$locale/product/$sku")({
       const displayName = namn.toLowerCase().startsWith(product.brand.name.toLowerCase())
         ? namn
         : `${product.brand.name} ${namn}`;
-      title = `${displayName} (${sku}) — ${titleSuffix}`;
+      // Högst ~70 tecken (Bing 2026-12-15: 92–106 tecken var "för långt");
+      // artikelnumret bara en gång.
+      title = produktTitel(displayName, sku, ord.suffix);
       ogTitle = `${displayName} | Maskinval`;
       // Artikelns egen beskrivning först (det som skiljer sidan från de andra
       // 799), sedan erbjudandet. Kortas vid ett ord, inte mitt i.
@@ -57,8 +60,15 @@ export const Route = createFileRoute("/$locale/product/$sku")({
       // text, och engelsk text i en tysk beskrivning blandar språken.
       const harEgen = locale === "sv" || locale === "en" || (locale === "de" && product.description_de) || (locale === "es" && product.description_es);
       const egen = harEgen ? (beskrivning(product, locale) ?? "").replace(/\s+/g, " ").trim() : "";
-      const kort = egen.length > 110 ? `${egen.slice(0, 110).replace(/\s+\S*$/, "")}…` : egen;
-      desc = `${displayName} (${sku}) — ${categoryName(product.category.slug, locale, product.category.name)}.${kort ? ` ${kort}` : ""} ${ord.erbjudande}`;
+      // Högst 160 tecken, så att sökresultatet inte klipps mitt i ett ord.
+      // Priset först när det finns: det är det en inköpare letar efter. Blir
+      // det för långt kortas slutet (erbjudandet först, sedan texten).
+      const prisRad = pris && !pris.fran
+        ? t("productPage.priceExVat").replace("{p}", formatBelopp(pris.pris, locale as Locale))
+        : "";
+      const prisText = prisRad && !prisRad.endsWith(".") ? `${prisRad}.` : prisRad;
+      const bas = egen || `${displayName} (${sku}) — ${categoryName(product.category.slug, locale, product.category.name)}.`;
+      desc = kortaText([prisText, bas, ord.erbjudande].filter(Boolean).join(" "), BESKRIVNING_MAX);
     } else {
       // Artikeln finns inte (sidan svarar 404): titeln säger det, i stället
       // för "FINNS-INTE — köp & spec" som om den fanns.
