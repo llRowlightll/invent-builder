@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { hamtaAlla } from "@/lib/hamta-alla";
 import Papa from "papaparse";
 import { unzipSync } from "fflate";
 import { giltigMarginal, misstankMarginal, saljpris, tolkaMarginal } from "@/lib/marginal";
@@ -162,12 +163,18 @@ export default function AdminPricingPage() {
       // purchase_price/margin are admin-only cost data. The authenticated role no
       // longer has column SELECT on them, so they are read via a SECURITY DEFINER
       // RPC (admin-gated) rather than a direct table query.
-      (supabase as any).rpc("admin_list_product_pricing"),
+      // Sida för sida: RPC-svar har samma tak på 1 000 rader som tabeller, och
+      // 482 av 1 482 artiklar syntes inte här (2026-12-15).
+      hamtaAlla<PricingRpcRow>((fran, till) =>
+        (supabase as any).rpc("admin_list_product_pricing").order("name").order("id").range(fran, till)
+      ).then((data) => ({ data }), () => ({ data: null })),
       supabase.from("brands").select("id,name").order("name"),
       supabase.from("categories").select("id,name").order("name"),
       // Leverantörerna (admin) och de extra nummer prislistan kan matcha på.
       (supabase as any).from("suppliers").select("id,name,slug,is_active").order("name"),
-      supabase.from("product_specs").select("product_id,value").in("key", ["type_code", "catalogue_part_no"]),
+      hamtaAlla<{ product_id: string; value: unknown }>((fran, till) =>
+        supabase.from("product_specs").select("product_id,value").in("key", ["type_code", "catalogue_part_no"]).order("id").range(fran, till)
+      ).then((data) => ({ data }), () => ({ data: null })),
     ]);
     setLeverantorer(((sup ?? []) as Leverantor[]).filter((l) => l.slug !== "provleverantor"));
     const nycklar: Record<string, string[]> = {};

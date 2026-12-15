@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { hamtaAlla } from "@/lib/hamta-alla";
 
 const FUNCTION_URL =
   "https://buqfbcztspswezwyafxo.supabase.co/functions/v1/generate-product-images";
@@ -71,10 +72,12 @@ export default function AdminImagesPage() {
   }
 
   async function fetchProducts() {
-    const { data } = await supabase
+    // Sida för sida: fler än 1 000 artiklar (se hamta-alla.ts).
+    const data = await hamtaAlla<any>((fran, till) => supabase
       .from("products")
       .select("id, sku, name, family, image_url, brands(name), categories(name)")
-      .order("sku");
+      .order("sku").order("id")
+      .range(fran, till)).catch(() => [] as any[]);
     setProducts(
       (data ?? []).map((p: any) => ({
         id: p.id,
