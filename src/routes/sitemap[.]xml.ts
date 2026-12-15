@@ -5,6 +5,7 @@ import { loadCatalog } from "@/lib/catalog";
 import { likvardigaCylindrar, motsvarighetsrepresentant } from "@/lib/likvardiga";
 import { hamtaPublikaPriser } from "@/lib/priser-hamta";
 import { senasteDatum } from "@/lib/lankar";
+import { hamtaAlla } from "@/lib/hamta-alla";
 
 const BASE = "https://maskinval.se";
 const LOCALES = ["sv", "en", "de", "es"];
@@ -48,12 +49,16 @@ export const Route = createFileRoute("/sitemap.xml")({
 
         if (supabaseUrl && supabaseKey) {
           const sb = createClient(supabaseUrl, supabaseKey);
-          const [{ data: prods }, { data: categories }, { data: fams }] = await Promise.all([
-            sb.from("products").select("sku, updated_at").eq("status", "active"),
+          // Alla aktiva, sida för sida: utan range gav API:t bara de 1 000
+          // första, och 2026-12-15 (1 144 aktiva) saknades 131 nya cylindrar.
+          const [prods, { data: categories }, { data: fams }] = await Promise.all([
+            hamtaAlla<{ sku: string; updated_at: string | null }>((fran, till) =>
+              sb.from("products").select("sku, updated_at").eq("status", "active").order("id").range(fran, till)
+            ).catch(() => [] as { sku: string; updated_at: string | null }[]),
             sb.from("categories").select("slug"),
             sb.from("configurator_families").select("slug"),
           ]);
-          products = (prods ?? []) as { sku: string; updated_at: string | null }[];
+          products = prods;
           cats = (categories ?? []).map((c) => c.slug);
           families = (fams ?? []).map((f) => f.slug);
         }

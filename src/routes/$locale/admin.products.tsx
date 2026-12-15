@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { hamtaAlla } from "@/lib/hamta-alla";
 
 export const Route = createFileRoute("/$locale/admin/products")({
   component: AdminProductsPage,
@@ -48,7 +49,10 @@ export default function AdminProductsPage() {
     const [{ data: prods }, { data: bs }, { data: cs }] = await Promise.all([
       // Explicit non-cost columns only — purchase_price/margin are admin-only and
       // not selectable by the authenticated role (managed via admin.pricing).
-      supabase.from("products").select("id,sku,name,description,family,brand_id,category_id,lead_time_days,availability,ip_rating,fieldbus,voltage,status,image_url,created_at,updated_at,weight_kg,length_mm,width_mm,height_mm, brand:brands(id,name,slug), category:categories(id,name,slug)").order("name"),
+      // Sida för sida: tabellen har fler än 1 000 rader (1 482 den 2026-12-15),
+      // och utan range visades bara de 1 000 första.
+      hamtaAlla((fran, till) => supabase.from("products").select("id,sku,name,description,family,brand_id,category_id,lead_time_days,availability,ip_rating,fieldbus,voltage,status,image_url,created_at,updated_at,weight_kg,length_mm,width_mm,height_mm, brand:brands(id,name,slug), category:categories(id,name,slug)").order("name").order("id").range(fran, till))
+        .then((data) => ({ data }), () => ({ data: null })),
       supabase.from("brands").select("*").order("name"),
       supabase.from("categories").select("*").order("name"),
     ]);
