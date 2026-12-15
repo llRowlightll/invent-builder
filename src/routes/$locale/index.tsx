@@ -62,9 +62,12 @@ export const Route = createFileRoute("/$locale/")({
         // Artiklarna med pris, länkade från startsidan (se prissatta.ts).
         hamtaPrissatta().catch(() => [] as PrissattArtikel[]),
       ]);
-      return { brands: (br.data ?? []) as Brand[], cats: (ct.data ?? []) as Cat[], antal: ant.count ?? null, prissatta };
+      // Bara det som visas följer med till webbläsaren: korten, urvalet och
+      // antalet. Hela listan (376 artiklar 2026-12-15) gjorde sidan 56 kB tyngre.
+      const pris = { kort: blandaKategorier(prissatta, 8), lista: prislistan(prissatta), antal: prissatta.length };
+      return { brands: (br.data ?? []) as Brand[], cats: (ct.data ?? []) as Cat[], antal: ant.count ?? null, pris };
     } catch {
-      return { brands: [] as Brand[], cats: [] as Cat[], antal: null, prissatta: [] as PrissattArtikel[] };
+      return { brands: [] as Brand[], cats: [] as Cat[], antal: null, pris: { kort: [] as PrissattArtikel[], lista: [] as PrissattArtikel[], antal: 0 } };
     }
   },
   component: Landing,
@@ -72,12 +75,22 @@ export const Route = createFileRoute("/$locale/")({
 
 type Cat = { slug: string; name: string };
 
-const PRIS_TEXT: Record<string, { etikett: string; rubrik: string; alla: string; moms: string }> = {
-  sv: { etikett: "Pris direkt på sidan", rubrik: "Artiklar med pris", alla: "Alla {n} artiklar med pris", moms: "exkl. moms" },
-  en: { etikett: "Priced online", rubrik: "Items with prices", alla: "All {n} items with prices", moms: "excl. VAT" },
-  de: { etikett: "Preis direkt online", rubrik: "Artikel mit Preis", alla: "Alle {n} Artikel mit Preis", moms: "zzgl. MwSt." },
-  es: { etikett: "Precio en línea", rubrik: "Artículos con precio", alla: "Los {n} artículos con precio", moms: "sin IVA" },
+const PRIS_TEXT: Record<string, { etikett: string; rubrik: string; alla: string; urval: string; moms: string }> = {
+  sv: { etikett: "Pris direkt på sidan", rubrik: "Artiklar med pris", alla: "Alla {n} artiklar med pris", urval: "Ett urval av {n} artiklar med pris", moms: "exkl. moms" },
+  en: { etikett: "Priced online", rubrik: "Items with prices", alla: "All {n} items with prices", urval: "A selection of {n} items with prices", moms: "excl. VAT" },
+  de: { etikett: "Preis direkt online", rubrik: "Artikel mit Preis", alla: "Alle {n} Artikel mit Preis", urval: "Eine Auswahl aus {n} Artikeln mit Preis", moms: "zzgl. MwSt." },
+  es: { etikett: "Precio en línea", rubrik: "Artículos con precio", alla: "Los {n} artículos con precio", urval: "Una selección de {n} artículos con precio", moms: "sin IVA" },
 };
+
+// Listan under korten: alla prissatta när de är få. Med 376 (2026-12-15) blev
+// den en vägg av länkar, så den visar ett urval där varje kategori får plats
+// (de övriga nås från kategorisidorna, som länkar till varje artikel).
+const PRISLISTA_MAX = 48;
+function prislistan(alla: PrissattArtikel[]): PrissattArtikel[] {
+  if (alla.length <= PRISLISTA_MAX) return alla;
+  const ordning = new Map(alla.map((p, i) => [p.sku, i]));
+  return blandaKategorier(alla, PRISLISTA_MAX).sort((a, b) => ordning.get(a.sku)! - ordning.get(b.sku)!);
+}
 
 // Exempelsökningarna på besökarens språk: den engelska sidan visade
 // "SMC CQ2 kompakt" och "vakuumgrepp" (2026-11-11).
@@ -295,7 +308,7 @@ function Landing() {
       </section>
 
       {/* ARTIKLAR MED PRIS: kort för en per kategori, sedan alla som länkar */}
-      {ld.prissatta.length > 0 && (
+      {ld.pris.antal > 0 && (
         <section className="container-page py-14">
           <div className="flex items-end justify-between mb-6">
             <div>
@@ -307,7 +320,7 @@ function Landing() {
             </Link>
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {blandaKategorier(ld.prissatta, 8).map((p) => (
+            {ld.pris.kort.map((p) => (
               <Link
                 key={p.id}
                 to="/$locale/product/$sku"
@@ -338,10 +351,10 @@ function Landing() {
             ))}
           </div>
           <h3 className="mt-8 text-sm font-semibold text-foreground">
-            {(PRIS_TEXT[locale] ?? PRIS_TEXT.en).alla.replace("{n}", String(ld.prissatta.length))}
+            {(PRIS_TEXT[locale] ?? PRIS_TEXT.en)[ld.pris.antal > ld.pris.lista.length ? "urval" : "alla"].replace("{n}", String(ld.pris.antal))}
           </h3>
           <ul className="mt-2 grid sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-1 text-sm">
-            {ld.prissatta.map((p) => (
+            {ld.pris.lista.map((p) => (
               <li key={p.sku} className="flex items-baseline gap-2 min-w-0">
                 <Link to="/$locale/product/$sku" params={{ locale, sku: p.sku }} className="text-info hover:underline truncate">
                   {produktnamn(p, locale)}
@@ -354,7 +367,7 @@ function Landing() {
       )}
 
       {/* FEATURED PRODUCTS (när inga priser visas) */}
-      {ld.prissatta.length === 0 && featured.length > 0 && (
+      {ld.pris.antal === 0 && featured.length > 0 && (
         <section className="container-page py-14">
           <div className="flex items-end justify-between mb-6">
             <div>

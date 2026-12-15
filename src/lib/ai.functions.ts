@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import type { PhysicsDimensions } from "./physics";
 import { avslutaKlipptSvar, skiljKallrad } from "./chattsvar";
 import { matcharFraga } from "./sokord";
+import { hamtaAlla } from "./hamta-alla";
 import { arAtexFraga, atexSvar } from "./atex-svar";
 
 const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
@@ -279,8 +280,10 @@ async function direktaTraffar(query: string): Promise<string[]> {
   if (ord.length === 0 || ord.length > 4) return [];
   try {
     const sb = getSupabase();
-    const { data } = await sb.from("products").select("sku, name, family").eq("status", "active").limit(2000);
-    const rader = (data ?? []) as Array<{ sku: string; name: string; family: string | null }>;
+    // Alla aktiva, sida för sida: .limit(2000) gav bara de 1 000 första (API:ts tak).
+    const rader = await hamtaAlla<{ sku: string; name: string; family: string | null }>((fran, till) =>
+      sb.from("products").select("sku, name, family").eq("status", "active").order("id").range(fran, till)
+    );
     const forsta = ord[0].toLowerCase();
     return rader
       .filter((p) => matcharFraga(`${p.sku} ${p.name} ${p.family ?? ""}`, query))
