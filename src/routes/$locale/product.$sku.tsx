@@ -17,6 +17,10 @@ import { tillverkarlank } from "@/lib/tillverkarlank";
 import { borrEtikett, borrningar, cylinderstandard, likvardigaCylindrar } from "@/lib/likvardiga";
 import { formatBelopp, prisErbjudande, type PubliktPris } from "@/lib/priser";
 import { hamtaPublikaPriser } from "@/lib/priser-hamta";
+import { serieGrannar } from "@/lib/lankar";
+
+/** En länk till en annan artikel i samma serie (server-renderad). */
+type Granne = { sku: string; namn: string };
 
 
 const META_ORD: Record<string, { suffix: string; erbjudande: string; komponent: string }> = {
@@ -83,14 +87,16 @@ export const Route = createFileRoute("/$locale/product/$sku")({
   // Fetch the product server-side (same column set as loadCatalog(), scoped to one
   // SKU) so the page SSRs real content AND the JSON-LD below — a crawler that
   // doesn't execute JS used to see neither. related/alternatives still load
-  // client-side (below-the-fold, not SEO-critical, inherently multi-record).
-  loader: async ({ params }): Promise<{ product: ProductRow | null; pris: PubliktPris | null }> => {
+  // client-side; "Fler i serien" hämtas här, så att sidan länkar vidare i
+  // sidans HTML (2026-12-15: produktsidorna länkade inte till en enda annan
+  // artikel, och Google hittade dem bara via sitemapen).
+  loader: async ({ params }): Promise<{ product: ProductRow | null; pris: PubliktPris | null; serie: Granne[] }> => {
     // Priset hämtas samtidigt; det är tomt tills ägaren slagit på "Visa priser".
     const prisLofte = hamtaPublikaPriser([params.sku]);
     const { data, error } = await supabase
       .from("products")
       .select(
-        "id,sku,name,name_en,description,description_en,description_de,description_es,family,lead_time_days,availability,ip_rating,fieldbus,voltage,image_url,weight_kg,length_mm,width_mm,height_mm,brand:brands(slug,name),category:categories(slug,name),product_specs(key,value,unit)",
+        "id,sku,name,name_en,description,description_en,description_de,description_es,family,lead_time_days,availability,ip_rating,fieldbus,voltage,image_url,weight_kg,length_mm,width_mm,height_mm,brand_id,category_id,brand:brands(slug,name),category:categories(slug,name),product_specs(key,value,unit)",
       )
       .eq("sku", params.sku)
       .eq("status", "active")
@@ -99,8 +105,9 @@ export const Route = createFileRoute("/$locale/product/$sku")({
     // 200 med en tom sida -- en "mjuk 404" som Google kan indexera
     // (kritikerrundan 2026-11-18). Ett databasfel är inte en saknad artikel.
     if (!error && !data) throw notFound();
-    if (error || !data) return { product: null, pris: null };
+    if (error || !data) return { product: null, pris: null, serie: [] };
     const d = data as unknown as {
+      brand_id: string | null; category_id: string | null;
       id: string; sku: string; name: string; name_en: string | null; description: string | null; description_en: string | null; description_de: string | null; description_es: string | null; family: string | null;
       lead_time_days: number | null; availability: string | null; ip_rating: string | null;
       fieldbus: string | null; voltage: string | null; image_url: string | null;
@@ -120,8 +127,27 @@ export const Route = createFileRoute("/$locale/product/$sku")({
       image_url: d.image_url, length_mm: d.length_mm, width_mm: d.width_mm, height_mm: d.height_mm,
       specs,
     };
+    // Grannarna i samma serie, annars samma fabrikat och kategori. Ett fel
+    // här ska inte fälla sidan -- den visas då utan avsnittet.
+    let serie: Granne[] = [];
+    if (d.brand_id && d.category_id) {
+      const { data: kand } = await supabase
+        .from("products")
+        .select("sku,name,name_en,family")
+        .eq("status", "active")
+        .eq("brand_id", d.brand_id)
+        .eq("category_id", d.category_id)
+        .order("sku")
+        .limit(500);
+      const rader = (kand ?? []) as unknown as { sku: string; name: string; name_en: string | null; family: string | null }[];
+      const perSku = new Map(rader.map((r) => [r.sku, r]));
+      serie = serieGrannar(d.sku, d.family, rader, 12)
+        .map((s) => perSku.get(s))
+        .filter((r): r is NonNullable<typeof r> => !!r)
+        .map((r) => ({ sku: r.sku, namn: produktnamn(r, params.locale) }));
+    }
     const pris = (await prisLofte)[d.sku] ?? null;
-    return { product, pris };
+    return { product, pris, serie };
   },
   component: ProductDetail,
   notFoundComponent: ArtikelSaknas,
@@ -131,7 +157,7 @@ function ProductDetail() {
   const { locale, sku } = Route.useParams();
   // Cast: TanStack's deep generic inference returns `undefined` for this route's
   // loaderData type (head + loader + notFoundComponent), but the loader does run.
-  const { product, pris } = Route.useLoaderData() as unknown as { product: ProductRow | null; pris: PubliktPris | null };
+  const { product, pris, serie } = Route.useLoaderData() as unknown as { product: ProductRow | null; pris: PubliktPris | null; serie: Granne[] | undefined };
   const t = makeT(locale as Locale);
   const [related, setRelated] = useState<ProductRow[]>([]);
   const [alternatives, setAlternatives] = useState<ProductRow[]>([]);
@@ -262,9 +288,19 @@ function ProductDetail() {
     <div className="container-page py-8 max-w-5xl">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }} />
-      <Link to="/$locale/products" params={{ locale }} className="text-xs text-muted-foreground hover:text-info">
-        ← {t("nav.products")}
-      </Link>
+      <nav aria-label={BRODSMULA[locale] ?? BRODSMULA.en} className="text-xs text-muted-foreground">
+        <Link to="/$locale/products" params={{ locale }} className="hover:text-info">
+          ← {t("nav.products")}
+        </Link>
+        {product.category.slug && (
+          <>
+            <span aria-hidden className="mx-1.5">/</span>
+            <Link to="/$locale/products" params={{ locale }} search={{ category: product.category.slug } as never} className="hover:text-info">
+              {categoryName(product.category.slug, locale, product.category.name)}
+            </Link>
+          </>
+        )}
+      </nav>
 
       <div className="mt-4 grid md:grid-cols-[1fr_260px] gap-4 md:gap-6">
         <div>
@@ -424,6 +460,30 @@ function ProductDetail() {
         </section>
       )}
 
+      {(serie?.length ?? 0) > 0 && (
+        <section className="mt-10">
+          <h2 className="text-sm font-semibold uppercase tracking-[0.18em] text-muted-foreground mb-3">
+            {product.family
+              ? `${(FLER_I_SERIEN[locale] ?? FLER_I_SERIEN.en)} ${product.brand.name} ${product.family.toUpperCase()}`
+              : `${(FLER_FRAN[locale] ?? FLER_FRAN.en)} ${product.brand.name}: ${categoryName(product.category.slug, locale, product.category.name).toLowerCase()}`}
+          </h2>
+          <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
+            {serie!.map((g) => (
+              <li key={g.sku}>
+                <Link
+                  to="/$locale/product/$sku"
+                  params={{ locale, sku: g.sku } as never}
+                  className="block rounded-md border border-border bg-card px-3 py-2 hover:border-info transition"
+                >
+                  <span className="block text-sm text-foreground line-clamp-1">{g.namn}</span>
+                  <span className="block font-mono text-[11px] text-muted-foreground">{g.sku}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {related.length > 0 && (
         <section className="mt-10">
           <h2 className="text-sm font-semibold uppercase tracking-[0.18em] text-muted-foreground mb-3">
@@ -494,6 +554,10 @@ function Row({ k, v }: { k: string; v: string }) {
  * jämförelsenoten bredvid -- och ett <li> inuti ett <li> är ogiltig HTML som
  * gav hydreringsfel i konsolen på varje produktsida.
  */
+const BRODSMULA: Record<string, string> = { sv: "Sökväg", en: "Breadcrumb", de: "Brotkrümelnavigation", es: "Ruta de navegación" };
+const FLER_I_SERIEN: Record<string, string> = { sv: "Fler i serien", en: "More in the series", de: "Mehr aus der Serie", es: "Más de la serie" };
+const FLER_FRAN: Record<string, string> = { sv: "Fler från", en: "More from", de: "Mehr von", es: "Más de" };
+
 function ProductMini({ p, locale, as: El = "li" }: { p: ProductRow; locale: string; as?: "li" | "div" }) {
   return (
     <El className="rounded-md border border-border bg-card p-3 hover:border-info">

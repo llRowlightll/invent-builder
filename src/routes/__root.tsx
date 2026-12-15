@@ -155,7 +155,8 @@ const ORG_SCHEMA = {
   logo: `${SITE}/favicon.svg`,
   description: "Industriell automation och pneumatik — AI-driven komponentväljare för maskinbyggare.",
   email: "info@maskinval.se",
-  sameAs: [],
+  // Google-företagsprofilen (verifierad 2026-12-15). LinkedIn läggs till när sidan finns.
+  sameAs: ["https://www.google.com/search?kgmid=/g/11p7p1yph8"],
 };
 
 function RootComponent() {

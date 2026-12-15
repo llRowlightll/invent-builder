@@ -42,6 +42,13 @@ type KatalogData = {
   komplett: boolean;
   /** Antal artiklar i kategorin/fabrikatet, även de som inte skickades med. */
   traffar: number;
+  /**
+   * Resten av kategorins/fabrikatets artiklar, bara namn och artikelnummer:
+   * vanliga länkar i sidans HTML, så att en sökmotor når alla och inte bara de
+   * första KATALOG_SSR_FILTER (2026-12-15: 362 av 422 cylindrar fanns bara i
+   * sitemapen). Försvinner när webbläsaren hämtat hela katalogen.
+   */
+  ovriga?: { sku: string; namn: string }[];
   category: string | null;
   brand: string | null;
 };
@@ -82,7 +89,10 @@ export const Route = createFileRoute("/$locale/products")({
       if (deps.brand) traff = traff.filter((p) => p.brand.slug === deps.brand);
       const tak = deps.category || deps.brand ? KATALOG_SSR_FILTER : KATALOG_SSR;
       const items = traff.slice(0, tak).map((p) => sidrad(p, params.locale));
-      return { items, totalt: alla.length, komplett: false, traffar: traff.length, category: deps.category, brand: deps.brand };
+      const ovriga = deps.category || deps.brand
+        ? traff.slice(tak).map((p) => ({ sku: p.sku, namn: produktnamn(p, params.locale) }))
+        : [];
+      return { items, totalt: alla.length, komplett: false, traffar: traff.length, category: deps.category, brand: deps.brand, ovriga };
     } catch {
       return { items: null, totalt: 0, komplett: false, traffar: 0, category: deps.category, brand: deps.brand };
     }
@@ -857,6 +867,23 @@ function ProductsPage() {
               </li>
             );
           })}
+          {(ld.ovriga?.length ?? 0) > 0 && items.length < totalt && (
+            <li className="col-span-full mt-2">
+              <h2 className="text-sm font-semibold text-foreground mb-2">
+                {(FLER_ARTIKLAR[locale] ?? FLER_ARTIKLAR.en).replace("{n}", String(ld.ovriga!.length))}
+              </h2>
+              <ul className="grid sm:grid-cols-2 xl:grid-cols-3 gap-x-4 gap-y-1 text-sm">
+                {ld.ovriga!.map((o) => (
+                  <li key={o.sku} className="truncate">
+                    <Link to="/$locale/product/$sku" params={{ locale, sku: o.sku } as never} className="text-info hover:underline">
+                      {o.namn}
+                    </Link>
+                    <span className="ml-1.5 font-mono text-[11px] text-muted-foreground">{o.sku}</span>
+                  </li>
+                ))}
+              </ul>
+            </li>
+          )}
           {filtered.length === 0 && items.length < totalt && (
             <li className="col-span-full text-center py-16 text-sm text-muted-foreground">
               {locale === "sv" ? "Hämtar hela katalogen …" : locale === "de" ? "Gesamter Katalog wird geladen …" : locale === "es" ? "Cargando el catálogo completo …" : "Loading the full catalogue …"}
@@ -884,6 +911,13 @@ function ProductsPage() {
     </div>
   );
 }
+
+const FLER_ARTIKLAR: Record<string, string> = {
+  sv: "Fler artiklar ({n})",
+  en: "More items ({n})",
+  de: "Weitere Artikel ({n})",
+  es: "Más artículos ({n})",
+};
 
 function AccordionFilter({ label, count, children }: { label: string; count: number; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);

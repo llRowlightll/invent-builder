@@ -4,6 +4,9 @@ import { makeT, type Locale } from "@/lib/i18n";
 import { supabase } from "@/integrations/supabase/client";
 import { loadCatalog } from "@/lib/catalog";
 import { produktnamn } from "@/lib/spec-format";
+import { hamtaPrissatta, type PrissattArtikel } from "@/lib/prissatta";
+import { blandaKategorier } from "@/lib/lankar";
+import { formatBelopp } from "@/lib/priser";
 import type { ProductRow } from "@/lib/types";
 // Bakgrunden visar en märkeslös linjäraktuator. Fram till 2026-10-05 stod en
 // Siemens-drivenhet med två synliga logotyper bredvid den -- ett fabrikat
@@ -52,20 +55,29 @@ export const Route = createFileRoute("/$locale/")({
       // Antalet artiklar i hjältetexten räknas här, men utan att hämta rader:
       // head + count kostar ett enda tal. Det stod hårdkodat "846" och blev
       // fel så fort en artikel avregistrerades.
-      const [br, ct, ant] = await Promise.all([
+      const [br, ct, ant, prissatta] = await Promise.all([
         supabase.from("brands").select("slug,name").order("name"),
         supabase.from("categories").select("slug,name,products!inner(id)").eq("products.status", "active").limit(1, { referencedTable: "products" }).order("name"),
         supabase.from("products").select("id", { count: "exact", head: true }).eq("status", "active"),
+        // Artiklarna med pris, länkade från startsidan (se prissatta.ts).
+        hamtaPrissatta().catch(() => [] as PrissattArtikel[]),
       ]);
-      return { brands: (br.data ?? []) as Brand[], cats: (ct.data ?? []) as Cat[], antal: ant.count ?? null };
+      return { brands: (br.data ?? []) as Brand[], cats: (ct.data ?? []) as Cat[], antal: ant.count ?? null, prissatta };
     } catch {
-      return { brands: [] as Brand[], cats: [] as Cat[], antal: null };
+      return { brands: [] as Brand[], cats: [] as Cat[], antal: null, prissatta: [] as PrissattArtikel[] };
     }
   },
   component: Landing,
 });
 
 type Cat = { slug: string; name: string };
+
+const PRIS_TEXT: Record<string, { etikett: string; rubrik: string; alla: string; moms: string }> = {
+  sv: { etikett: "Pris direkt på sidan", rubrik: "Artiklar med pris", alla: "Alla {n} artiklar med pris", moms: "exkl. moms" },
+  en: { etikett: "Priced online", rubrik: "Items with prices", alla: "All {n} items with prices", moms: "excl. VAT" },
+  de: { etikett: "Preis direkt online", rubrik: "Artikel mit Preis", alla: "Alle {n} Artikel mit Preis", moms: "zzgl. MwSt." },
+  es: { etikett: "Precio en línea", rubrik: "Artículos con precio", alla: "Los {n} artículos con precio", moms: "sin IVA" },
+};
 
 // Exempelsökningarna på besökarens språk: den engelska sidan visade
 // "SMC CQ2 kompakt" och "vakuumgrepp" (2026-11-11).
@@ -282,8 +294,67 @@ function Landing() {
         </div>
       </section>
 
-      {/* FEATURED PRODUCTS */}
-      {featured.length > 0 && (
+      {/* ARTIKLAR MED PRIS: kort för en per kategori, sedan alla som länkar */}
+      {ld.prissatta.length > 0 && (
+        <section className="container-page py-14">
+          <div className="flex items-end justify-between mb-6">
+            <div>
+              <p className="text-[11px] uppercase tracking-[0.18em] text-info font-medium">{(PRIS_TEXT[locale] ?? PRIS_TEXT.en).etikett}</p>
+              <h2 className="mt-1 text-2xl font-semibold tracking-tight">{(PRIS_TEXT[locale] ?? PRIS_TEXT.en).rubrik}</h2>
+            </div>
+            <Link to="/$locale/products" params={{ locale }} className="text-sm text-info hover:underline">
+              {t("index.featuredAll")}
+            </Link>
+          </div>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {blandaKategorier(ld.prissatta, 8).map((p) => (
+              <Link
+                key={p.id}
+                to="/$locale/product/$sku"
+                params={{ locale, sku: p.sku }}
+                className="group rounded-lg border border-border bg-card hover:border-info hover:shadow-sm transition flex flex-col overflow-hidden"
+              >
+                <div className="h-40 overflow-hidden bg-[#f8f9fb] flex items-center justify-center">
+                  <img
+                    src={getProductImage(p)}
+                    alt={categoryName(p.category.slug, locale, p.category.name)}
+                    className="w-full h-full object-contain"
+                    loading="lazy"
+                  />
+                </div>
+                <div className="p-4 flex flex-col flex-1">
+                  <div className="text-[10px] uppercase tracking-wider text-info font-medium">{p.brand.name}</div>
+                  <div className="mt-1.5 font-medium text-foreground group-hover:text-info line-clamp-2 transition">{produktnamn(p, locale)}</div>
+                  <div className="mt-1 font-mono text-xs text-muted-foreground">{p.sku}</div>
+                  <div className="mt-auto pt-3 border-t border-border mt-3 flex items-center justify-between">
+                    <span className="text-sm font-semibold text-foreground">
+                      {formatBelopp(p.pris.pris, locale as Locale)}
+                      <span className="ml-1 text-[10px] font-normal text-muted-foreground">{(PRIS_TEXT[locale] ?? PRIS_TEXT.en).moms}</span>
+                    </span>
+                    <span className="text-xs text-info">{t("index.viewProduct")}</span>
+                  </div>
+                </div>
+              </Link>
+            ))}
+          </div>
+          <h3 className="mt-8 text-sm font-semibold text-foreground">
+            {(PRIS_TEXT[locale] ?? PRIS_TEXT.en).alla.replace("{n}", String(ld.prissatta.length))}
+          </h3>
+          <ul className="mt-2 grid sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-1 text-sm">
+            {ld.prissatta.map((p) => (
+              <li key={p.sku} className="flex items-baseline gap-2 min-w-0">
+                <Link to="/$locale/product/$sku" params={{ locale, sku: p.sku }} className="text-info hover:underline truncate">
+                  {produktnamn(p, locale)}
+                </Link>
+                <span className="shrink-0 text-xs text-muted-foreground">{formatBelopp(p.pris.pris, locale as Locale)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {/* FEATURED PRODUCTS (när inga priser visas) */}
+      {ld.prissatta.length === 0 && featured.length > 0 && (
         <section className="container-page py-14">
           <div className="flex items-end justify-between mb-6">
             <div>
