@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import Papa from "papaparse";
 import { unzipSync } from "fflate";
-import { giltigMarginal, misstankMarginal, saljpris } from "@/lib/marginal";
+import { giltigMarginal, misstankMarginal, saljpris, tolkaMarginal } from "@/lib/marginal";
 import {
   avkodaText, byggIndex, gissaAvgransare, iKronor, lasPrislista, marginalUrRad, matcha, omatchadeCsv, sammanfatta,
   type KatalogArtikel, type Prisrad, type Status,
@@ -269,18 +269,40 @@ export default function AdminPricingPage() {
   }
 
   async function bulkUpdate() {
-    if (!bulkMargin) return;
+    const mg = tolkaMarginal(bulkMargin);
+    if (mg == null) {
+      setMsg({ text: "Fel: marginalen ska vara ett tal mellan 1 och 95 %", ok: false });
+      return;
+    }
+    const traffade = rows.filter((r) =>
+      (!bulkBrand || r.brand_id === bulkBrand) && (!bulkCat || r.category_id === bulkCat));
+    const medPris = traffade.filter((r) => (r.purchase_price ?? 0) > 0 && r.margin !== mg).length;
+    const urval = [
+      bulkBrand ? brands.find((b) => b.id === bulkBrand)?.name : "alla varumärken",
+      bulkCat ? cats.find((c) => c.id === bulkCat)?.name : "alla kategorier",
+    ].join(", ");
+    if (!window.confirm(
+      `Sätta marginalen ${mg} % på ${traffade.length} artiklar (${urval})?\n\n` +
+      `Säljpriset ändras på ${medPris} av dem, de som har inköpspris och en annan marginal i dag.`,
+    )) return;
     setBulking(true);
     let q = supabase.from("products")
-      .update({ margin: Number(bulkMargin), updated_at: new Date().toISOString() });
+      .update({ margin: mg, updated_at: new Date().toISOString() });
     if (bulkBrand) q = q.eq("brand_id", bulkBrand);
     if (bulkCat)   q = q.eq("category_id", bulkCat);
-    const { error } = await q;
+    // Databasen (safeupdate) vägrar en UPDATE utan WHERE: "alla varumärken och
+    // alla kategorier" behöver ett villkor som träffar varje rad.
+    if (!bulkBrand && !bulkCat) q = q.not("id", "is", null);
+    // Läs tillbaka raderna: en ändring som behörigheten stoppar ger inget fel,
+    // bara noll rader.
+    const { data, error } = await q.select("id");
     setBulking(false);
     if (error) {
       setMsg({ text: `Fel: ${error.message}`, ok: false });
+    } else if (!data?.length) {
+      setMsg({ text: "Fel: ingen artikel ändrades (är du inloggad som admin?)", ok: false });
     } else {
-      setMsg({ text: `✓ Marginal uppdaterad till ${bulkMargin}%`, ok: true });
+      setMsg({ text: `✓ Marginalen är ${mg} % på ${data.length} artiklar`, ok: true });
       await load();
     }
   }
@@ -609,7 +631,7 @@ export default function AdminPricingPage() {
               <div>
                 <label className="text-xs text-muted-foreground block mb-1">Ny marginal (%)</label>
                 <input type="number" value={bulkMargin} onChange={(e) => setBulkMargin(e.target.value)}
-                  placeholder="30"
+                  placeholder="10" min={1} max={95}
                   className="w-24 text-xs px-3 py-1.5 rounded-md border border-border bg-card focus:outline-none focus:ring-1 focus:ring-info" />
               </div>
               <button onClick={bulkUpdate} disabled={bulking || !bulkMargin}
