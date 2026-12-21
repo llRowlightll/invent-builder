@@ -488,19 +488,28 @@ R=$(call_bom \
   "Pneumatisk cylinder 100mm stroke, FRL, ventil, givare" \
   '{}' \
   "0822394010")
-UNKNOWN=$(echo "$R" | python3 -c "
-import sys,json,re
+# Varje SKU som inte är en platshållare slås upp i katalogen. Tidigare jämfördes
+# den mot en lista med prefix, som missade hundratals riktiga artiklar (CP96,
+# AS2201F, TU0604, NPQP …) och föll när luftberedningen fick sin egen koppling
+# NPQP-L-G14-Q6-P10 (#490, 2026-12-21).
+UNKNOWN=$(echo "$R" | REST="${URL%/functions/v1/*}/rest/v1" KEY="$KEY" python3 -c "
+import sys,json,os,urllib.request,urllib.parse
 d=json.load(sys.stdin)
-bom=d.get('bom',[])
-# Flag SKUs that look hallucinated: not SPECIFY, not matching known patterns
-known=re.compile(r'^(SPECIFY|KPZ|0822|P1D|FE-|FESTO-|SMC-|CAM|NOR|MW|D-|VTSA|CPV|MS4|MC-|\d{4}-|\d{4}[A-Z])')
-bad=[b['sku'] for b in bom if not known.match(b['sku'])]
+skus=sorted({b['sku'] for b in d.get('bom',[]) if b.get('sku') not in ('SPECIFY','CUSTOM-SOLUTION')})
+if not skus:
+  print('OK'); sys.exit()
+lista=','.join('\"'+s.replace('\"','')+'\"' for s in skus)
+q=urllib.parse.urlencode({'select':'sku','sku':'in.('+lista+')'})
+req=urllib.request.Request(os.environ['REST']+'/products?'+q,
+  headers={'apikey':os.environ['KEY'],'Authorization':'Bearer '+os.environ['KEY']})
+finns={r['sku'] for r in json.load(urllib.request.urlopen(req,timeout=20))}
+bad=[s for s in skus if s not in finns]
 print(','.join(bad) if bad else 'OK')
 " 2>/dev/null || echo "ERROR")
 if is_rate_limited "$R"; then
   echo "  ⚠️  T15 [SKIP — rate limited]"; ((SKIP++))
 elif [[ "$UNKNOWN" == "OK" ]]; then
-  echo "  ✅ T15 alle SKU:er kända format"; ((PASS++))
+  echo "  ✅ T15 alla SKU:er finns i katalogen"; ((PASS++))
 elif [[ "$UNKNOWN" == "ERROR" ]]; then
   echo "  ⚠️  T15 kunde inte parsa svar"; ((SKIP++))
 else
