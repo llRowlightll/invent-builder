@@ -20,6 +20,7 @@ import { getProductImage } from "@/lib/product-images";
 import { Tolkningspanel } from "@/components/maskin/Tolkningspanel";
 import { Resultatstatus, type ResultatData } from "@/components/maskin/Resultatstatus";
 import { delaSvar } from "../../../supabase/functions/groq-advisor/kravbild.ts";
+import { FABRIKAT, fabrikatsnamnAv, tolkaFabrikat } from "../../../supabase/functions/groq-advisor/fabrikat.ts";
 import { logga } from "@/lib/matning";
 import { Stegnavigering, type StegTillstand } from "@/components/design/Stegnavigering";
 import { Projektpanel, type Sparstatus } from "@/components/design/Projektpanel";
@@ -32,6 +33,9 @@ import { categoryName } from "@/lib/categories";
 const visatNamn = (p: ProductRow | null | undefined, locale: string) => (p ? produktnamn(p, locale) : undefined);
 
 export const Route = createFileRoute("/$locale/machine-builder")({
+  // ?fabrikat=smc förväljer "bara SMC", så en länk kan leda rakt in i det läget.
+  validateSearch: (search: Record<string, unknown>): { fabrikat?: string } =>
+    typeof search.fabrikat === "string" ? { fabrikat: search.fabrikat } : {},
   head: ({ params }) => {
     const t = makeT(params.locale as Locale);
     return {
@@ -215,6 +219,16 @@ function MachineBuilderPage() {
 
   const [step, setStep] = useState<Step>("describe");
   const [description, setDescription] = useUtkast("maskinbyggare.beskrivning", "");
+  // Fabrikatslåset (groq-advisor/fabrikat.ts): "" = alla fabrikat. En länk med
+  // ?fabrikat= går före det som sparats i fliken.
+  const { fabrikat: fabrikatIUrl } = Route.useSearch();
+  const [fabrikatVal, setFabrikatVal] = useUtkast("maskinbyggare.fabrikat", "");
+  useEffect(() => {
+    const ur = tolkaFabrikat(fabrikatIUrl);
+    if (ur) setFabrikatVal(ur);
+  }, [fabrikatIUrl, setFabrikatVal]);
+  const fabrikat = tolkaFabrikat(fabrikatVal);
+  const fabrikatsLas = fabrikat ? { fabrikat } : {};
   const [qSummary, setQSummary] = useState("");
   // Besked när texten inte gäller automation, och det räknade svaret på en
   // ren kraftfråga (groq-advisor/amne.ts).
@@ -253,6 +267,15 @@ function MachineBuilderPage() {
   const sparatInnehall = useRef("");
 
   useEffect(() => { loadCatalog().then(setCatalog).catch(() => {}); }, []);
+  // Aktiva artiklar per fabrikat, till valet i första steget.
+  const antalPerFabrikat = useMemo(() => {
+    const antal: Record<string, number> = {};
+    for (const p of catalog) {
+      const slug = p.brand?.slug;
+      if (slug) antal[slug] = (antal[slug] ?? 0) + 1;
+    }
+    return antal;
+  }, [catalog]);
 
   // Pre-fill RFQ form from company profile when user logs in
   useEffect(() => {
@@ -440,7 +463,7 @@ function MachineBuilderPage() {
     setError("");
     setStep("o_loading");
     try {
-      const data = await advisorCall({ action: "options", description, answers, locale });
+      const data = await advisorCall({ action: "options", description, answers, locale, ...fabrikatsLas });
       const enriched = enrichWithCatalog<ActuatorOption>(data.options ?? []);
       setOptions(enriched);
       setOptionsSummary(data.summary ?? "");
@@ -470,7 +493,7 @@ function MachineBuilderPage() {
     setError("");
     setStep("bom_loading");
     try {
-      const data = await advisorCall({ action: "bom", description, answers, primarySku: opt.sku, locale });
+      const data = await advisorCall({ action: "bom", description, answers, primarySku: opt.sku, locale, ...fabrikatsLas });
       const enriched = enrichWithCatalog<BomLine>(data.bom ?? []);
       setBom(enriched);
       logga("stycklista", { rader: enriched.length, primar: opt.sku });
@@ -584,6 +607,25 @@ function MachineBuilderPage() {
 
       <Stegnavigering steg={stegLista} onValj={gaTillSteg} locale={locale} etikett={isSv ? "Maskinbyggarens steg" : "Machine builder steps"} className="mt-5" />
 
+      {fabrikat && step !== "describe" && (
+        <div role="status" className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-primary/25 bg-primary/5 px-4 py-2.5 text-sm">
+          <span className="inline-flex items-center gap-1.5 font-semibold text-primary">
+            <Lock className="size-4" aria-hidden />
+            {t("machineBuilder.brandLockOnly")} {fabrikatsnamnAv(fabrikat)}
+          </span>
+          <span className="text-muted-foreground">{t("machineBuilder.brandLockAllFrom")} {fabrikatsnamnAv(fabrikat)}.</span>
+          {(step === "questions" || step === "options" || step === "result") && (
+            <button
+              type="button"
+              onClick={() => setStep("describe")}
+              className="ml-auto text-sm font-medium text-primary underline underline-offset-2 hover:no-underline"
+            >
+              {t("machineBuilder.brandLockChange")}
+            </button>
+          )}
+        </div>
+      )}
+
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="min-w-0">
           <Projektpanel variant="mobil" {...panel} />
@@ -616,6 +658,9 @@ function MachineBuilderPage() {
           locale={locale}
           description={description}
           setDescription={setDescription}
+          fabrikat={fabrikat}
+          setFabrikat={(f) => setFabrikatVal(f ?? "")}
+          antalPerFabrikat={antalPerFabrikat}
           onSubmit={() => handleDescribe()}
         />
       )}
@@ -717,8 +762,9 @@ function MachineBuilderPage() {
 }
 
 // ── Describe Step ───────────────────────────────────────────────────────────
-function DescribeStep({ t, locale, description, setDescription, onSubmit }: {
-  t: (key: import("@/lib/i18n").TKey) => string; locale: string; description: string; setDescription: (v: string) => void; onSubmit: () => void;
+function DescribeStep({ t, locale, description, setDescription, fabrikat, setFabrikat, antalPerFabrikat, onSubmit }: {
+  t: (key: import("@/lib/i18n").TKey) => string; locale: string; description: string; setDescription: (v: string) => void;
+  fabrikat: string | null; setFabrikat: (f: string | null) => void; antalPerFabrikat: Record<string, number>; onSubmit: () => void;
 }) {
   const examples = EXAMPLES[locale] ?? EXAMPLES.en;
   const fileRef = useRef<HTMLInputElement>(null);
@@ -815,6 +861,43 @@ function DescribeStep({ t, locale, description, setDescription, onSubmit }: {
           </button>
         </div>
       </div>
+
+      {/* Fabrikatslåset: ett val för hela maskinen (groq-advisor/fabrikat.ts). */}
+      <fieldset className="arbetsyta px-4 py-3.5">
+        <legend className="sr-only">{t("machineBuilder.brandLockLabel")}</legend>
+        <p aria-hidden className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+          <Lock className="size-4 text-cta" aria-hidden />
+          {t("machineBuilder.brandLockLabel")}
+        </p>
+        <div className="mt-2.5 flex flex-wrap gap-2">
+          {[null, ...FABRIKAT.map((f) => f.slug)].map((slug) => {
+            const vald = fabrikat === slug;
+            const antal = slug ? antalPerFabrikat[slug] : undefined;
+            return (
+              <button
+                key={slug ?? "alla"}
+                type="button"
+                aria-pressed={vald}
+                onClick={() => setFabrikat(slug)}
+                className={
+                  "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13px] font-medium transition-colors " +
+                  (vald
+                    ? "border-primary bg-primary text-primary-foreground shadow-xs"
+                    : "border-border bg-surface text-foreground/85 hover:border-primary/40 hover:text-foreground")
+                }
+              >
+                {slug ? fabrikatsnamnAv(slug) : t("machineBuilder.brandLockAll")}
+                {antal ? (
+                  <span className={"font-mono text-[11px] tabular-nums " + (vald ? "text-primary-foreground/80" : "text-muted-foreground")}>
+                    {antal}
+                  </span>
+                ) : null}
+              </button>
+            );
+          })}
+        </div>
+        <p className="mt-2 text-[12px] leading-relaxed text-muted-foreground">{t("machineBuilder.brandLockHint")}</p>
+      </fieldset>
 
       {/* Exempel: ett klick fyller fältet, inget skickas förrän användaren vill. */}
       <div>

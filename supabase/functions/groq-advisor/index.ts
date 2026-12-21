@@ -91,6 +91,7 @@ import { dokumentInomBudget, forStorBegaran, lasTpmTak, STANDARD_TPM_TAK, UTDRAG
 import { begardaVentilplatser, begardFaltbuss, dampenergiJ, provaDampenergi, provaFaltbuss, provaVentilplatser, valjDampare, ventilpoang } from "./komponentkrav.ts";
 import { kravstatusPaSprak } from "./kravstatus-sprak.ts";
 import { amnesbedomning, kraftsvar, utanforAmnetText } from "./amne.ts";
+import { endastFabrikat, tolkaFabrikat } from "./fabrikat.ts";
 
 // v51 — Engineering-correctness pass (reported via boss-tests): (1) multi-axis precision
 //        hole — applyPrecisionFilter no longer disables on multi-axis non-vertical, so a
@@ -264,6 +265,18 @@ async function callGroq(
 // Samma läge gäller en besökare som gått över AI-taket (begransning.ts):
 // utanAi är då sant, men test är falskt och aiTak sant.
 const utanAiLager = new AsyncLocalStorage<{ utanAi: boolean; test?: boolean; aiTak?: boolean }>();
+
+// Kundens fabrikatslås ("bara SMC") för hela begäran (fabrikat.ts). Det läggs
+// där produkterna hämtas, så varje väg -- alternativ, gripdon, axlar och varje
+// stycklisterad -- bara ser det fabrikatet, utan att låset skickas genom varje
+// funktion som väljer.
+const fabrikatLager = new AsyncLocalStorage<{ fabrikat: string | null }>();
+const lastFabrikat = (): string | null => fabrikatLager.getStore()?.fabrikat ?? null;
+/** PostgREST-villkoret för låset, eller tom sträng. Kräver brands!inner i select. */
+const fabrikatsvillkor = (): string => {
+  const f = lastFabrikat();
+  return f ? `&brands.slug=eq.${encodeURIComponent(f)}` : "";
+};
 
 async function callGroqEnGang(
   messages: Array<{ role: string; content: string }>,
@@ -496,7 +509,7 @@ async function fetchProducts(categorySlugs: string[], limit = 30): Promise<Catal
       return data.map((p: CatalogProduct) => ({ ...p, key_specs: normalizeKeySpecs(p.key_specs ?? {}) }));
     })
   );
-  return results.flat() as CatalogProduct[];
+  return endastFabrikat(results.flat() as CatalogProduct[], lastFabrikat());
 }
 
 /**
@@ -521,6 +534,8 @@ async function fetchProducts(categorySlugs: string[], limit = 30): Promise<Catal
  */
 async function fetchProductsByCategoryAndBrand(categorySlug: string, brandSlug: string, limit = 15): Promise<CatalogProduct[]> {
   if (!categorySlug || !brandSlug) return [];
+  const last = lastFabrikat();
+  if (last && last !== brandSlug) return [];
   try {
     const q = `select=sku,name,family,categories!inner(slug),brands!inner(slug),specs:product_specs(key,value)` +
       `&categories.slug=eq.${encodeURIComponent(categorySlug)}&brands.slug=eq.${encodeURIComponent(brandSlug)}&status=eq.active&limit=${limit}`;
@@ -558,7 +573,7 @@ async function fetchAxelkandidater(limit = 250): Promise<CatalogProduct[]> {
       "sku.like.CAMOZZI-*", "sku.like.NORGREN-*", "sku.like.BOSCH-*",
     ].join(",");
     const q = `select=sku,name,family,categories!inner(slug),brands!inner(slug),specs:product_specs(key,value)` +
-      `&categories.slug=in.(cylinder,linear-module)&status=eq.active&or=(${encodeURIComponent(eller)})&limit=${limit}`;
+      `&categories.slug=in.(cylinder,linear-module)&status=eq.active&or=(${encodeURIComponent(eller)})${fabrikatsvillkor()}&limit=${limit}`;
     const res = await fetch(`${SUPABASE_URL}/rest/v1/products?${q}`, {
       headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
     });
@@ -595,18 +610,18 @@ function medEnhet(value: unknown, unit: string | null | undefined): unknown {
 // force instead of falling back to fetch order.
 async function fetchEndEffectorProducts(slug: string, limit: number): Promise<CatalogProduct[]> {
   try {
-    const q = `select=sku,name,categories!inner(slug),specs:product_specs(key,value,unit)&categories.slug=eq.${encodeURIComponent(slug)}&status=eq.active&order=sku.asc&limit=${limit}`;
+    const q = `select=sku,name,categories!inner(slug),brands!inner(slug),specs:product_specs(key,value,unit)&categories.slug=eq.${encodeURIComponent(slug)}&status=eq.active${fabrikatsvillkor()}&order=sku.asc&limit=${limit}`;
     const res = await fetch(`${SUPABASE_URL}/rest/v1/products?${q}`, {
       headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
     });
     if (!res.ok) return [];
     const data = await res.json();
     if (!Array.isArray(data)) return [];
-    return data.map((p: { sku: string; name: string; specs?: Array<{ key: string; value: unknown; unit?: string | null }> }) => ({
+    return data.map((p: { sku: string; name: string; brands?: { slug?: string }; specs?: Array<{ key: string; value: unknown; unit?: string | null }> }) => ({
       sku: p.sku,
       name: p.name,
       category: slug,
-      brand: "",
+      brand: p.brands?.slug ?? "",
       key_specs: Object.fromEntries((p.specs ?? []).map((s) => [s.key, medEnhet(s.value, s.unit)])),
     }));
   } catch {
@@ -2705,8 +2720,9 @@ async function hanteraBegaran(body: Record<string, any>): Promise<Response> {
     // ställe: detektorerna läser svaren som text och får aldrig se ett beslut
     // som "transportband" som om kunden skrivit ordet (kravbild.ts).
     const { svar, tolkning } = delaSvar(answers ?? {});
-    if (action === "options")   return handleOptions(description ?? "", svar, loc, tolkning);
-    if (action === "bom")       return handleBom(description ?? "", svar, primarySku ?? "", loc, tolkning);
+    const fabrikat = { fabrikat: tolkaFabrikat(body.fabrikat) };
+    if (action === "options")   return fabrikatLager.run(fabrikat, () => handleOptions(description ?? "", svar, loc, tolkning));
+    if (action === "bom")       return fabrikatLager.run(fabrikat, () => handleBom(description ?? "", svar, primarySku ?? "", loc, tolkning));
     if (action === "chat")      return handleChat(samtalsmeddelanden(messages), contextQuery);
     if (action === "vision")    return handleVision(body.image ?? "", loc);
     return Response.json({ error: "Unknown action" }, { status: 400, headers: CORS });
