@@ -808,6 +808,44 @@ function DescribeStep({ t, locale, description, setDescription, fabrikat, setFab
 
   return (
     <div className="space-y-6">
+      {/* Fabrikatslåset: ett val för hela maskinen (groq-advisor/fabrikat.ts). Först,
+          för det avgör vilka artiklar resten av flödet får välja bland. */}
+      <fieldset className="arbetsyta px-4 py-3.5">
+        <legend className="sr-only">{t("machineBuilder.brandLockLabel")}</legend>
+        <p aria-hidden className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+          <Lock className="size-4 text-cta" aria-hidden />
+          {t("machineBuilder.brandLockLabel")}
+        </p>
+        <div className="mt-2.5 flex flex-wrap gap-2">
+          {[null, ...FABRIKAT.map((f) => f.slug)].map((slug) => {
+            const vald = fabrikat === slug;
+            const antal = slug ? antalPerFabrikat[slug] : undefined;
+            return (
+              <button
+                key={slug ?? "alla"}
+                type="button"
+                aria-pressed={vald}
+                onClick={() => setFabrikat(slug)}
+                className={
+                  "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13px] font-medium transition-colors " +
+                  (vald
+                    ? "border-primary bg-primary text-primary-foreground shadow-xs"
+                    : "border-border bg-surface text-foreground/85 hover:border-primary/40 hover:text-foreground")
+                }
+              >
+                {slug ? fabrikatsnamnAv(slug) : t("machineBuilder.brandLockAll")}
+                {antal ? (
+                  <span className={"font-mono text-[11px] tabular-nums " + (vald ? "text-primary-foreground/80" : "text-muted-foreground")}>
+                    {antal}
+                  </span>
+                ) : null}
+              </button>
+            );
+          })}
+        </div>
+        <p className="mt-2 text-[12px] leading-relaxed text-muted-foreground">{t("machineBuilder.brandLockHint")}</p>
+      </fieldset>
+
       <div className="arbetsyta p-2">
         <label htmlFor="mb-beskrivning" className="block px-3 pt-2 text-sm font-medium text-foreground">
           {t("machineBuilder.describeLabel")}
@@ -861,43 +899,6 @@ function DescribeStep({ t, locale, description, setDescription, fabrikat, setFab
           </button>
         </div>
       </div>
-
-      {/* Fabrikatslåset: ett val för hela maskinen (groq-advisor/fabrikat.ts). */}
-      <fieldset className="arbetsyta px-4 py-3.5">
-        <legend className="sr-only">{t("machineBuilder.brandLockLabel")}</legend>
-        <p aria-hidden className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
-          <Lock className="size-4 text-cta" aria-hidden />
-          {t("machineBuilder.brandLockLabel")}
-        </p>
-        <div className="mt-2.5 flex flex-wrap gap-2">
-          {[null, ...FABRIKAT.map((f) => f.slug)].map((slug) => {
-            const vald = fabrikat === slug;
-            const antal = slug ? antalPerFabrikat[slug] : undefined;
-            return (
-              <button
-                key={slug ?? "alla"}
-                type="button"
-                aria-pressed={vald}
-                onClick={() => setFabrikat(slug)}
-                className={
-                  "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13px] font-medium transition-colors " +
-                  (vald
-                    ? "border-primary bg-primary text-primary-foreground shadow-xs"
-                    : "border-border bg-surface text-foreground/85 hover:border-primary/40 hover:text-foreground")
-                }
-              >
-                {slug ? fabrikatsnamnAv(slug) : t("machineBuilder.brandLockAll")}
-                {antal ? (
-                  <span className={"font-mono text-[11px] tabular-nums " + (vald ? "text-primary-foreground/80" : "text-muted-foreground")}>
-                    {antal}
-                  </span>
-                ) : null}
-              </button>
-            );
-          })}
-        </div>
-        <p className="mt-2 text-[12px] leading-relaxed text-muted-foreground">{t("machineBuilder.brandLockHint")}</p>
-      </fieldset>
 
       {/* Exempel: ett klick fyller fältet, inget skickas förrän användaren vill. */}
       <div>
