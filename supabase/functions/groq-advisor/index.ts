@@ -464,6 +464,20 @@ async function fetchFamilyFacts(slugs: string[]): Promise<Map<string, FamilyFact
   return out;
 }
 
+/**
+ * Hela kategorin, oavsett fabrikat. fetch_products_for_advisor sorterar på
+ * fabrikatets slug och klipper vid p_limit, så ett tak under kategorins storlek
+ * tar bort fabrikaten sist i alfabetet. Efter att 344 SMC-cylindrar aktiverades
+ * 2026-12-18 fanns 761 aktiva cylindrar: taket 500 lämnade 117 av 378 SMC, och
+ * "lyfter 15 kg vertikalt 200 mm ... Vi vill använda SMC" fick Parker, AVENTICS
+ * och Norgren -- CP96SDB32-200C prövades aldrig. Stycklistans tak 30 tog på
+ * samma sätt bort alla nio SMC-kopplingar och alla fyra SMC-ventiler (48 resp.
+ * 45 artiklar före SMC). RPC:n svarar med ett enda jsonb-värde, så PostgRESTs
+ * radtak gäller inte; inget av urvalet går till Groq (stycklistan byggs
+ * deterministiskt, alternativen får bara de tre valda).
+ */
+const HELA_KATEGORIN = 5000;
+
 async function fetchProducts(categorySlugs: string[], limit = 30): Promise<CatalogProduct[]> {
   const results = await Promise.all(
     categorySlugs.map(async (slug) => {
@@ -1413,7 +1427,7 @@ async function handleOptions(
     // brands (Bosch/Camozzi) — a Festo stainless cylinder that uniquely meets a
     // wet + Ø63 + 300 mm spec was never even a candidate. Downstream still narrows
     // to the best 25 by stroke fit, so fetching more is safe and just improves coverage.
-    fetchProducts(systemMotionCats, 500),
+    fetchProducts(systemMotionCats, HELA_KATEGORIN),
     searchKnowledge(combinedText, 5),
   ]);
   const productMap = new Map<string, CatalogProduct>(allProducts.map(p => [p.sku, p]));
@@ -2363,7 +2377,7 @@ async function handleBom(
 
   const flerAxlar = hazards.isMultiAxis && (hazards.perAxisStrokes?.length ?? 0) >= 2;
   const [fetchedProducts, brandProducts, axelProducts] = await Promise.all([
-    fetchProducts([...new Set(bomCategories)], 30),
+    fetchProducts([...new Set(bomCategories)], HELA_KATEGORIN),
     // Guarantee the primary's own brand+category is represented (see
     // fetchProductsByCategoryAndBrand's comment) - only actually needed for
     // categories fetchProducts' 30-cap can plausibly exclude a brand from,
