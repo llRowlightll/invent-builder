@@ -86,3 +86,22 @@ Deno.test("SMC CP96 (G1/8): kopplingen R1/8 × Ø6 går före M5 × Ø4, också 
   ];
   assertEquals(basta(kandidaterAvTyp("fitting", kandidater), { ganga: "G1/8" })?.sku, "SMC-KQ2H06-01AS");
 });
+
+// 2026-12-21: SMC KQ2H06-01AS (R1/8) till en SMC CP96 med G1/8-port fick
+// "katalogen saknar den här artikeln i G1/8 — välj storlek efter porten".
+// Storleken stämmer; bara standarden skiljer (konisk R mot cylindrisk G).
+// Anmärkningen ska säga det, inte be om en annan storlek.
+Deno.test("stycklistan: samma storlek i annan gängstandard får en egen anmärkning", () => {
+  const products = [
+    p("SMC-SY3140-5LOZ-01F", "SY3140 5/2 monostabil, underplatta G 1/8", "valve", { port_size: "G1/8", function: "5/2 monostabil" }),
+    p("SMC-KQ2H06-01AS", "SMC KQ2H06-01AS rak hankoppling R1/8 × ø6 mm, mässing, med tätningsmedel", "fitting"),
+  ];
+  const hz = detectHazards("Skjuta lådor 10 kg 200 mm i sidled", {}, "sv");
+  const rows = buildMandatoryBomRows({
+    ...hz, primarySku: "TEST-PRIMARY", kravTempC: 0, kravTempMinC: NaN, primarySpecs: { port: "G1/8" }, primaryIsFamilyProd: false,
+    isElectric: false, locale: "sv", products, primaryBoreMm: 32, primaryBrand: "smc", unitCount: 1,
+  } as unknown as BomCtx);
+  const koppling = rows.find((r) => r.sku === "SMC-KQ2H06-01AS");
+  assertEquals(koppling?.reason.includes("R1/8 är konisk"), true, koppling?.reason);
+  assertEquals(koppling?.reason.includes("välj storlek"), false, koppling?.reason);
+});
