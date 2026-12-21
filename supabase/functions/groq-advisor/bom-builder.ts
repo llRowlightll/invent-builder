@@ -200,9 +200,14 @@ export function findCatalogProductByType(
 ): CatalogProduct | null {
   // FRL: prefer Festo MS4/MS6 first — avoids Camozzi MC- sorting to front alphabetically
   if (type === "frl") {
+    const arLuftberedning = (p: CatalogProduct) => p.category === "frl" || /\bFRL\b|\bLFR\b|\bHFR\b/i.test(p.name + " " + p.sku);
+    // Cylindrarna i katalogen är smörjfria ("Non-lube"), och radens motivering
+    // lovar filtrerad luft och inställbart tryck: en filterregulator. En enhet
+    // med dimsmörjare väljs bara när ingen filterregulator finns (2026-12-21).
     return (
       products.find(p => /\bMS4\b|\bMS6\b/i.test(p.name + " " + p.sku)) ??
-      products.find(p => p.category === "frl" || /\bFRL\b|\bLFR\b|\bHFR\b/i.test(p.name + " " + p.sku)) ??
+      products.find(p => arLuftberedning(p) && klassaLuftberedning(p.name) === "filter_regulator") ??
+      products.find(arLuftberedning) ??
       null
     );
   }

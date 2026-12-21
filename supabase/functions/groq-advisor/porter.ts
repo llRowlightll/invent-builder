@@ -39,6 +39,9 @@ export function gangaAv(p: CatalogProduct | null | undefined): string | null {
   }
   // "QS-G1/4-10", "GRLA-1/8-QS-6", "U-1/4", "MFH-5-1/8-S"
   const namn = `${p.name ?? ""} ${p.sku ?? ""}`;
+  // "R1/8 × ø6 mm", "Rc1/4" (SMC skriver standarden framför storleken)
+  const rGanga = namn.match(/\b(Rc|R|NPT)\s?(\d\/\d{1,2})\b/);
+  if (rGanga) return `${rGanga[1]}${rGanga[2]}`;
   const m = namn.match(/\bG\s?(\d\/\d{1,2})\b/i) ?? namn.match(/-(\d\/\d{1,2})(?=-|\b)/) ?? namn.match(/\b(M5|M7|M3)\b/);
   if (!m) return null;
   return /^M/i.test(m[1]) ? m[1].toUpperCase() : `G${m[1]}`;
@@ -50,7 +53,9 @@ export function slangOdAv(p: CatalogProduct | null | undefined): number | null {
   const v = parseFloat(String(p.key_specs?.tube_od_mm ?? "").replace(",", "."));
   if (Number.isFinite(v) && v > 0) return v;
   const namn = `${p.name ?? ""} ${p.sku ?? ""}`;
-  const m = namn.match(/QS-(?:G?\d\/\d{1,2}-|M\d-)?(\d{1,2})\b/i) ?? namn.match(/[Øø]\s?(\d{1,2})\s?mm/i) ?? namn.match(/\b(\d{1,2})[xX]\d/);
+  const m = namn.match(/QS-(?:G?\d\/\d{1,2}-|M\d-)?(\d{1,2})\b/i) ?? namn.match(/[Øø]\s?(\d{1,2})\s?mm/i)
+    // "R1/8 × Ø6": slangen efter gängan, utan "mm"
+    ?? namn.match(/×\s?[Øø]\s?(\d{1,2})\b/) ?? namn.match(/\b(\d{1,2})[xX]\d/);
   const n = m ? parseFloat(m[1]) : NaN;
   return Number.isFinite(n) && n > 0 ? n : null;
 }

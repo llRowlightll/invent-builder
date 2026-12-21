@@ -1337,3 +1337,17 @@ Deno.test("pneumatisk portal: ventilplats, strypning, givare och kopplingar per 
   assertEquals(rows.find((r) => r.kind === "flow_control")?.quantity, 6);
   assert(/At least 3 valve positions/.test(rows.find((r) => r.kind === "valve_terminal")?.reason ?? ""), "ventilplatser");
 });
+
+// 2026-12-21: en SMC CP96 ("Lubricant: Not required (Non-lube)", SMC:s manual
+// OM0197Q) fick AC20A, filterregulator + dimsmörjare, för att den kom först i
+// artikelordningen. Radens motivering lovar filtrerad luft och inställbart
+// tryck -- det är en filterregulator. Smörjaren väljs bara när inget annat finns.
+Deno.test("luftberedning: filterregulator före enhet med dimsmörjare", () => {
+  const smc = [
+    { ...prod("SMC-AC20A-02G", "frl", "smc"), name: "AC20A filterregulator + dimsmörjare Rc1/4" },
+    { ...prod("SMC-AW", "frl", "smc"), name: "AW – Filter Regulator Combination (FRL)" },
+    { ...prod("SMC-AW20-02G", "frl", "smc"), name: "AW20 filterregulator Rc1/4" },
+  ];
+  assertEquals(findCatalogProductByType("frl", smc)?.sku, "SMC-AW20-02G");
+  assertEquals(findCatalogProductByType("frl", smc.slice(0, 1))?.sku, "SMC-AC20A-02G");
+});
