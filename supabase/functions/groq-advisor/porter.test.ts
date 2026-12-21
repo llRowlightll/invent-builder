@@ -1,7 +1,7 @@
 // Körs med: deno test supabase/functions/groq-advisor/porter.test.ts
 import { assertEquals } from "jsr:@std/assert@^1";
 import { basta, gangaAv, normGanga, slangOdAv, stammer } from "./porter.ts";
-import { buildMandatoryBomRows, type BomCtx } from "./bom-builder.ts";
+import { buildMandatoryBomRows, type BomCtx, kandidaterAvTyp } from "./bom-builder.ts";
 import { type CatalogProduct, normalizeKeySpecs } from "./scoring.ts";
 import { detectHazards } from "./signals.ts";
 
@@ -66,4 +66,23 @@ Deno.test("stycklistan: tillbehören följer ventilens port och kopplingens slan
   assertEquals(sku("fitting"), "FE-QS-G18-6");
   assertEquals(sku("flow_control"), "FE-GRLA-18-QS-6-D");
   assertEquals(sku("tubing"), "FE-PUN-H-6X1-BL");
+});
+
+// 2026-12-21: rådgivarens katalogfunktion skickade inte thread/tube_od_mm, så
+// gängan och slangen lästes bara ur namnet -- och "R1/8 × ø6 mm" gav ingenting.
+// SMC KQ2H06-01AS föll ur kopplingarna och en SMC CP96 (G1/8) fick
+// KQ2H04-M5A, M5 × Ø4, och därmed en Ø4-slang.
+Deno.test("namnet: R- och Rc-gänga och 'R1/8 × Ø6' utan mm", () => {
+  assertEquals(gangaAv(p("SMC-KQ2H06-01AS", "SMC KQ2H06-01AS rak hankoppling R1/8 × ø6 mm, mässing", "fitting")), "R1/8");
+  assertEquals(gangaAv(p("SMC-VHS20-02A", "VHS20-02A låsbar avluftningsventil Rc1/4", "flow-control")), "Rc1/4");
+  assertEquals(slangOdAv(p("AS2201F-01-06A", "SMC AS2201F strypbackventil R1/8 × Ø6", "flow-control")), 6);
+  assertEquals(gangaAv(p("AS2201F-01-06A", "SMC AS2201F strypbackventil R1/8 × Ø6", "flow-control")), "R1/8");
+});
+
+Deno.test("SMC CP96 (G1/8): kopplingen R1/8 × Ø6 går före M5 × Ø4, också utan specar", () => {
+  const kandidater = [
+    p("SMC-KQ2H04-M5A", "SMC KQ2H04-M5A rak hankoppling M5 × ø4 mm, mässing", "fitting"),
+    p("SMC-KQ2H06-01AS", "SMC KQ2H06-01AS rak hankoppling R1/8 × ø6 mm, mässing, med tätningsmedel", "fitting"),
+  ];
+  assertEquals(basta(kandidaterAvTyp("fitting", kandidater), { ganga: "G1/8" })?.sku, "SMC-KQ2H06-01AS");
 });

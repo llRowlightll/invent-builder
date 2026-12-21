@@ -10,6 +10,7 @@
 // are called.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { passandeGivare, valjAndlagesgivare } from "./givare.ts";
 import { basta, gangaAv, normGanga, slangOdAv, stammer } from "./porter.ts";
 import { provaGripkraft, provaSpanning, provaTryck, SPANNINGSSATTA, TRYCKSATTA, type Kontroll, type Spanning, provaIp } from "./kontroller.ts";
 import { type CatalogProduct, arBorrningsspann, borrningstal, familjeborrning, isAtexCapableProduct, isBeltDrivenProduct, isElectricActuator, isFamilyProduct, isPneumaticActuatorProduct, parseStrokeFromSpecs } from "./scoring.ts";
@@ -199,9 +200,14 @@ export function findCatalogProductByType(
 ): CatalogProduct | null {
   // FRL: prefer Festo MS4/MS6 first — avoids Camozzi MC- sorting to front alphabetically
   if (type === "frl") {
+    const arLuftberedning = (p: CatalogProduct) => p.category === "frl" || /\bFRL\b|\bLFR\b|\bHFR\b/i.test(p.name + " " + p.sku);
+    // Cylindrarna i katalogen är smörjfria ("Non-lube"), och radens motivering
+    // lovar filtrerad luft och inställbart tryck: en filterregulator. En enhet
+    // med dimsmörjare väljs bara när ingen filterregulator finns (2026-12-21).
     return (
       products.find(p => /\bMS4\b|\bMS6\b/i.test(p.name + " " + p.sku)) ??
-      products.find(p => p.category === "frl" || /\bFRL\b|\bLFR\b|\bHFR\b/i.test(p.name + " " + p.sku)) ??
+      products.find(p => arLuftberedning(p) && klassaLuftberedning(p.name) === "filter_regulator") ??
+      products.find(arLuftberedning) ??
       null
     );
   }
@@ -1439,7 +1445,12 @@ export function buildMandatoryBomRows(ctx: BomCtx): BomRow[] {
     // grooves, so a same-brand pairing is far more likely to physically fit
     // than a cross-brand one. brandSorted already exists (same pattern used
     // for servo-motor/servo-drive above) — just wasn't being used here.
-    const sensorMatch = findCatalogProductByType("sensor", brandSorted);
+    // Givaren ska passa cylinderns spår och en PLC-ingång på 24 V DC (givare.ts):
+    // den första av samma fabrikat var för en SMC CP96 en 200 V AC-givare ur
+    // A7-serien, som inte passar CP96.
+    const cylinderText = `${ctx.primaryName ?? ""} ${primarySku}`;
+    const sensorMatch = valjAndlagesgivare(brandSorted, cylinderText);
+    const givarlista = passandeGivare(cylinderText);
     rows.push({
       sku: sensorMatch?.sku ?? "SPECIFY", quantity: 2 * uc,
       kind: "sensor",
@@ -1462,7 +1473,12 @@ export function buildMandatoryBomRows(ctx: BomCtx): BomRow[] {
             de: " ⚠️ Wir führen keinen IP69K-klassifizierten Endlagensensor — der ausgewählte Sensor muss ggf. gegen eine waschdown-taugliche Variante ausgetauscht werden, bitte Angebot anfordern.",
             es: " ⚠️ No tenemos en stock un sensor de fin de carrera con clasificación IP69K — puede que el seleccionado deba sustituirse por una variante apta para washdown, solicite una oferta.",
           })
-        : ""),
+        : "") + (givarlista ? pick(locale, {
+          sv: ` Passande givare enligt tillverkaren: ${givarlista.namn} (${givarlista.kalla}).`,
+          en: ` Applicable sensors per the manufacturer: ${givarlista.namn} (${givarlista.kalla}).`,
+          de: ` Passende Sensoren laut Hersteller: ${givarlista.namn} (${givarlista.kalla}).`,
+          es: ` Sensores compatibles según el fabricante: ${givarlista.namn} (${givarlista.kalla}).`,
+        }) : ""),
     });
   }
 

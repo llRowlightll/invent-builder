@@ -111,9 +111,12 @@ const SENSOR_ROLE = /ändlägesgivare|end-position sensor|endlagensensor|sensor 
 // regression back to the old products.find() derivation would fail it.
 
 Deno.test("end-position sensor matches the primary's brand even when the primary SKU is absent from the product pool (#132, #133)", () => {
+  // D-M9B, inte D-A73: CQ2 tar D-M9 enligt SMC:s manual OM0288Q (givare.ts).
+  // Fabrikatet prövas fortfarande -- Festos givare kommer först i poolen.
   const products = [
     prod("FE-SIES-8M", "sensor", "festo"),
     prod("SMC-D-A73", "sensor", "smc"),
+    prod("SMC-D-M9B", "sensor", "smc"),
   ];
   const rows = buildMandatoryBomRows(bomCtx({
     primarySku: "SMC-CQ2-25-100", // NOT present in `products` -- simulates the fetch cap
@@ -123,7 +126,7 @@ Deno.test("end-position sensor matches the primary's brand even when the primary
   }));
   const sensorRow = findRow(rows, SENSOR_ROLE);
   assert(sensorRow, "expected an end-position sensor row");
-  assertEquals(sensorRow!.sku, "SMC-D-A73");
+  assertEquals(sensorRow!.sku, "SMC-D-M9B");
 });
 
 // ── ATEX + end-position detection must not go silent (#134) ────────────────────
@@ -1333,4 +1336,18 @@ Deno.test("pneumatisk portal: ventilplats, strypning, givare och kopplingar per 
   assertEquals(sensor?.quantity, 6, "två givare per axel");
   assertEquals(rows.find((r) => r.kind === "flow_control")?.quantity, 6);
   assert(/At least 3 valve positions/.test(rows.find((r) => r.kind === "valve_terminal")?.reason ?? ""), "ventilplatser");
+});
+
+// 2026-12-21: en SMC CP96 ("Lubricant: Not required (Non-lube)", SMC:s manual
+// OM0197Q) fick AC20A, filterregulator + dimsmörjare, för att den kom först i
+// artikelordningen. Radens motivering lovar filtrerad luft och inställbart
+// tryck -- det är en filterregulator. Smörjaren väljs bara när inget annat finns.
+Deno.test("luftberedning: filterregulator före enhet med dimsmörjare", () => {
+  const smc = [
+    { ...prod("SMC-AC20A-02G", "frl", "smc"), name: "AC20A filterregulator + dimsmörjare Rc1/4" },
+    { ...prod("SMC-AW", "frl", "smc"), name: "AW – Filter Regulator Combination (FRL)" },
+    { ...prod("SMC-AW20-02G", "frl", "smc"), name: "AW20 filterregulator Rc1/4" },
+  ];
+  assertEquals(findCatalogProductByType("frl", smc)?.sku, "SMC-AW20-02G");
+  assertEquals(findCatalogProductByType("frl", smc.slice(0, 1))?.sku, "SMC-AC20A-02G");
 });
