@@ -111,9 +111,12 @@ const SENSOR_ROLE = /ändlägesgivare|end-position sensor|endlagensensor|sensor 
 // regression back to the old products.find() derivation would fail it.
 
 Deno.test("end-position sensor matches the primary's brand even when the primary SKU is absent from the product pool (#132, #133)", () => {
+  // D-M9B, inte D-A73: CQ2 tar D-M9 enligt SMC:s manual OM0288Q (givare.ts).
+  // Fabrikatet prövas fortfarande -- Festos givare kommer först i poolen.
   const products = [
     prod("FE-SIES-8M", "sensor", "festo"),
     prod("SMC-D-A73", "sensor", "smc"),
+    prod("SMC-D-M9B", "sensor", "smc"),
   ];
   const rows = buildMandatoryBomRows(bomCtx({
     primarySku: "SMC-CQ2-25-100", // NOT present in `products` -- simulates the fetch cap
@@ -123,7 +126,7 @@ Deno.test("end-position sensor matches the primary's brand even when the primary
   }));
   const sensorRow = findRow(rows, SENSOR_ROLE);
   assert(sensorRow, "expected an end-position sensor row");
-  assertEquals(sensorRow!.sku, "SMC-D-A73");
+  assertEquals(sensorRow!.sku, "SMC-D-M9B");
 });
 
 // ── ATEX + end-position detection must not go silent (#134) ────────────────────
