@@ -311,6 +311,9 @@ function portNot(p: CatalogProduct | null, onskat: { ganga?: string | null; od?:
   // storlek (SMC KQ2H06-01AS till en SMC CP96, 2026-12-21).
   const g = onskat.ganga ? gangaAv(p) : null;
   const odStammer = !onskat.od || slangOdAv(p) == null || slangOdAv(p) === onskat.od;
+  // R (konisk hane) i Rc (konisk hona) är paret ISO 7-1 är gjord för.
+  if (g && onskat.ganga && /^R\d/.test(g) && /^Rc\d/.test(onskat.ganga) &&
+    gangstorlek(g) === gangstorlek(onskat.ganga) && odStammer) return "";
   if (g && onskat.ganga && g !== onskat.ganga && gangstorlek(g) === gangstorlek(onskat.ganga) && odStammer) {
     const konisk = /^(R|Rc|NPT)/.test(g) && !/^(R|Rc|NPT)/.test(onskat.ganga);
     return pick(locale, {
@@ -1236,6 +1239,10 @@ export function buildMandatoryBomRows(ctx: BomCtx): BomRow[] {
 
   let kopplingVal: CatalogProduct | null = null;
   let slangOd: number | null = null;
+  // Var kopplingarna sitter avgörs av strypventilen och luftberedningen (8).
+  let kopplingsPoolVal: CatalogProduct[] = [];
+  let strypVal: CatalogProduct | null = null;
+  let luftVal: CatalogProduct | null = null;
   // ── 4b. Silencer + one-way flow control (all pneumatic) ──────────
   if (isPneumatic) {
     const silMatch = tillbehorsPort
@@ -1249,6 +1256,7 @@ export function buildMandatoryBomRows(ctx: BomCtx): BomRow[] {
     const allaKopplingar = kandidaterAvTyp("fitting", products);
     const rostfria = allaKopplingar.filter((p) => /rostfri|stainless|inox|aisi\s*3[01]6|\b316l?\b|\b304\b|-SS\b/i.test(`${p.name} ${p.sku} ${String(p.key_specs?.material ?? "")}`));
     const kopplingsPool = (isSpolmiljo || isFoodGrade) && rostfria.length ? rostfria : allaKopplingar;
+    kopplingsPoolVal = kopplingsPool;
     kopplingVal = tillbehorsPort
       ? basta(kopplingsPool, { ganga: tillbehorsPort })
       : ((isSpolmiljo || isFoodGrade) && rostfria.length ? rostfria[0] : findCatalogProductByType("fitting", products));
@@ -1275,6 +1283,7 @@ export function buildMandatoryBomRows(ctx: BomCtx): BomRow[] {
     const fcMatch = cylPort || slangOd
       ? basta(kandidaterAvTyp("flow-control", products), fcOnskat)
       : findCatalogProductByType("flow-control", products);
+    if (!vakuumUtanLyft) strypVal = fcMatch;
     // Vakuum utan lyft har ingen cylinder vars fart ska ställas.
     if (!vakuumUtanLyft) rows.push({
       sku: fcMatch?.sku ?? "SPECIFY", quantity: 2 * uc,
@@ -1292,6 +1301,7 @@ export function buildMandatoryBomRows(ctx: BomCtx): BomRow[] {
   // ── 5. FRL (all pneumatic) ────────────────────────────────────────
   if (isPneumatic) {
     const frlMatch = findCatalogProductByType("frl", products);
+    luftVal = frlMatch;
     // Shared infrastructure -- one central air-prep unit feeds N stations by
     // design (same reasoning as the valve terminal), so this does NOT scale
     // by uc; the flow capacity it needs to be sized for is stated instead.
@@ -1505,22 +1515,110 @@ export function buildMandatoryBomRows(ctx: BomCtx): BomRow[] {
   }
 
   // ── 8. Push-in fitting (all pneumatic) ───────────────────────────
+  // Kopplingarna räknas per port. SMC CP96 i drift 2026-12-21: 4 st R1/8
+  // "till cylinderns G-port" fast strypbackventilerna satt där med egen
+  // Ø6-anslutning, och luftberedningens Rc1/4 saknade koppling. Ventilen tar
+  // P, A och B (en ventilö A och B per plats), cylindern två -- utom när
+  // strypbackventilen i porten har egen slanganslutning -- och
+  // luftberedningens utgång en i sin egen gänga.
+  let huvudKoppling: BomRow | null = null;
+  let luftTillHuvud = 0;
+  const delade = new Set<BomRow>();
   if (isPneumatic) {
     // Vald i 4b (samma villkor, isPneumatic). Ingen reserv till typens
     // första träff: den kan vara en ljuddämpare som ligger i kategorin.
     const fittingMatch = kopplingVal;
     if (fittingMatch) {
-      rows.push({
-        sku: fittingMatch.sku, quantity: 4 * uc,
+      const strypHarSlang = slangOdAv(strypVal) !== null;
+      const ventilsidan = (valveTerminal ? 2 : 3) * uc;
+      const cylindersidan = strypHarSlang ? 0 : 2 * uc;
+      const ventilText = valveTerminal
+        ? pick(locale, {
+            sv: `${ventilsidan} st i ventilöns arbetsportar (A och B per ventilplats)`,
+            en: `${ventilsidan} in the valve terminal's working ports (A and B per valve position)`,
+            de: `${ventilsidan} in den Arbeitsanschlüssen der Ventilinsel (A und B je Ventilplatz)`,
+            es: `${ventilsidan} en los puertos de trabajo de la isla de válvulas (A y B por posición)`,
+          })
+        : pick(locale, {
+            sv: `${ventilsidan} st i ventilens portar (P, A och B)`,
+            en: `${ventilsidan} in the valve ports (P, A and B)`,
+            de: `${ventilsidan} in den Ventilanschlüssen (P, A und B)`,
+            es: `${ventilsidan} en los puertos de la válvula (P, A y B)`,
+          });
+      const cylText = strypHarSlang
+        ? pick(locale, {
+            sv: "Cylinderns portar tas av strypbackventilerna, som har egen slanganslutning.",
+            en: "The cylinder ports take the flow-control valves, which have their own tube connection.",
+            de: "Die Zylinderanschlüsse nehmen die Drosselrückschlagventile auf, die einen eigenen Schlauchanschluss haben.",
+            es: "Los puertos del cilindro llevan los reguladores de caudal, que tienen su propia conexión de tubo.",
+          })
+        : pick(locale, {
+            sv: `${cylindersidan} st i cylinderns portar.`,
+            en: `${cylindersidan} in the cylinder ports.`,
+            de: `${cylindersidan} in den Zylinderanschlüssen.`,
+            es: `${cylindersidan} en los puertos del cilindro.`,
+          });
+      huvudKoppling = {
+        sku: fittingMatch.sku, quantity: vakuumUtanLyft ? 4 * uc : ventilsidan + cylindersidan,
         kind: "fitting",
         role: pick(locale, { sv: "Snabbkoppling (push-in fitting)", en: "Push-in fitting", de: "Steckverschraubung (Push-in-Fitting)", es: "Racor instantáneo (push-in)" }),
-        reason: pick(locale, {
-          sv: "Ansluter cylinder och ventil till luftslang — välj diameter (6/8/10 mm) för rätt slanganslutning till cylinderns G-port.",
-          en: "Connects cylinder and valve to air tubing — select diameter (6/8/10 mm) matching cylinder G-port.",
-          de: "Verbindet Zylinder und Ventil mit dem Luftschlauch — Durchmesser (6/8/10 mm) passend zum G-Anschluss des Zylinders wählen.",
-          es: "Conecta el cilindro y la válvula al tubo de aire — seleccione el diámetro (6/8/10 mm) adecuado para el puerto G del cilindro.",
-        }) + portNot(fittingMatch, { ganga: tillbehorsPort }, locale),
-      });
+        reason: (vakuumUtanLyft
+          ? pick(locale, {
+              sv: "Ansluter ventil och utrustning till luftslang — välj diameter (6/8/10 mm) efter slangen.",
+              en: "Connects valve and equipment to air tubing — select diameter (6/8/10 mm) to match the tube.",
+              de: "Verbindet Ventil und Geräte mit dem Luftschlauch — Durchmesser (6/8/10 mm) passend zum Schlauch wählen.",
+              es: "Conecta la válvula y el equipo al tubo de aire — seleccione el diámetro (6/8/10 mm) según el tubo.",
+            })
+          : pick(locale, {
+              sv: `Ansluter luftslangen: ${ventilText}. ${cylText}`,
+              en: `Connects the air tubing: ${ventilText}. ${cylText}`,
+              de: `Verbindet den Luftschlauch: ${ventilText}. ${cylText}`,
+              es: `Conecta el tubo de aire: ${ventilText}. ${cylText}`,
+            })) + portNot(fittingMatch, { ganga: tillbehorsPort }, locale),
+      };
+      rows.push(huvudKoppling);
+
+      // Luftberedningens utgång: en koppling, delad av hela systemet.
+      const luftGanga = vakuumUtanLyft ? null : gangaAv(luftVal);
+      if (luftGanga) {
+        if (gangstorlek(luftGanga) === gangstorlek(gangaAv(fittingMatch))) {
+          luftTillHuvud = 1;
+          huvudKoppling.quantity += luftTillHuvud;
+          huvudKoppling.reason += pick(locale, {
+            sv: " Plus en i luftberedningens utgång.",
+            en: " Plus one in the air preparation unit's outlet.",
+            de: " Plus eine im Ausgang der Wartungseinheit.",
+            es: " Más uno en la salida de la unidad de tratamiento de aire.",
+          });
+        } else {
+          const luftOnskat = { ganga: luftGanga, od: slangOd };
+          const kand = basta(kopplingsPoolVal, luftOnskat);
+          const passar = !!kand && gangstorlek(gangaAv(kand)) === gangstorlek(luftGanga) &&
+            (slangOd === null || slangOdAv(kand) === slangOd);
+          if (kand && passar) {
+            const rad: BomRow = {
+              sku: kand.sku, quantity: 1,
+              kind: "fitting",
+              role: pick(locale, { sv: "Snabbkoppling vid luftberedningen", en: "Push-in fitting at the air preparation unit", de: "Steckverschraubung an der Wartungseinheit", es: "Racor instantáneo en la unidad de tratamiento de aire" }),
+              reason: pick(locale, {
+                sv: `Ansluter luftberedningens utgång (${luftGanga}) till slangen mot ventilen.`,
+                en: `Connects the air preparation unit's outlet (${luftGanga}) to the tube towards the valve.`,
+                de: `Verbindet den Ausgang der Wartungseinheit (${luftGanga}) mit dem Schlauch zum Ventil.`,
+                es: `Conecta la salida de la unidad de tratamiento de aire (${luftGanga}) con el tubo hacia la válvula.`,
+              }) + portNot(kand, luftOnskat, locale),
+            };
+            delade.add(rad);
+            rows.push(rad);
+          } else {
+            huvudKoppling.reason += pick(locale, {
+              sv: ` Luftberedningens utgång är ${luftGanga}: välj en koppling i den storleken.`,
+              en: ` The air preparation unit's outlet is ${luftGanga}: choose a fitting in that size.`,
+              de: ` Der Ausgang der Wartungseinheit ist ${luftGanga}: eine Verschraubung in dieser Größe wählen.`,
+              es: ` La salida de la unidad de tratamiento de aire es ${luftGanga}: elija un racor de ese tamaño.`,
+            });
+          }
+        }
+      }
     }
   }
 
@@ -1977,10 +2075,12 @@ export function buildMandatoryBomRows(ctx: BomCtx): BomRow[] {
     });
     const andlage = /ändläge|end-position|Endlagen|fin de carrera/i;
     for (const r of rows) {
-      const perAxel = r.kind === "flow_control" || r.kind === "fitting" ||
+      const perAxel = r.kind === "flow_control" || (r.kind === "fitting" && !delade.has(r)) ||
         (r.kind === "sensor" && andlage.test(r.role)) ||
         (r.kind === "valve" && /5\/2/.test(r.role));
-      if (perAxel) { r.quantity *= pnAxlar; r.reason += perCylinder; }
+      // Luftberedningens koppling delas av alla axlar och räknas en gång.
+      const delad = r === huvudKoppling ? luftTillHuvud : 0;
+      if (perAxel) { r.quantity = (r.quantity - delad) * pnAxlar + delad; r.reason += perCylinder; }
       else if (r.kind === "valve_terminal") r.reason += ventilplatser;
     }
   }
