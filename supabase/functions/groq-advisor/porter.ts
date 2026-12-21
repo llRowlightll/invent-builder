@@ -26,7 +26,8 @@ export function normGanga(v: unknown): string | null {
 /** Gängans storlek utan standard: "G1/8" och "R1/8" är båda "1/8". */
 export function gangstorlek(g: string | null): string | null {
   if (!g) return null;
-  return g.replace(/^(G|R|Rc|NPT)/, "");
+  // Rc före R: annars blir "Rc1/4" till "c1/4" (luftberedningens port, 2026-12-21).
+  return g.replace(/^(Rc|NPT|G|R)/, "");
 }
 
 /** Gängan en artikel har. Specen går före namnet. */

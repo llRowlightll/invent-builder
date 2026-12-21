@@ -315,7 +315,9 @@ Deno.test("unitCount scales every genuinely per-station row", () => {
   assertEquals(byRole(/strypbackventil/i)?.quantity, 12, "flow control (2 × 6)");
   assertEquals(byRole(/hydraulisk stötdämpare/i)?.quantity, 12, "shock absorber (2 × 6)");
   assertEquals(byRole(/ändlägesgivare \(hemläge/i)?.quantity, 12, "end-position sensor (2 × 6)");
-  assertEquals(byRole(/snabbkoppling/i)?.quantity, 24, "push-in fitting (4 × 6)");
+  // Per port sedan 2026-12-21: ventilens P, A, B och cylinderns två portar
+  // (TEST-FC har ingen egen slanganslutning) -- 5 × 6.
+  assertEquals(byRole(/snabbkoppling/i)?.quantity, 30, "push-in fitting (5 × 6)");
 });
 
 Deno.test("unitCount does NOT scale the valve terminal itself -- one manifold serves all stations by design", () => {

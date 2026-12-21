@@ -1,6 +1,6 @@
 // Körs med: deno test supabase/functions/groq-advisor/porter.test.ts
 import { assertEquals } from "jsr:@std/assert@^1";
-import { basta, gangaAv, normGanga, slangOdAv, stammer } from "./porter.ts";
+import { basta, gangaAv, gangstorlek, normGanga, slangOdAv, stammer } from "./porter.ts";
 import { buildMandatoryBomRows, type BomCtx, kandidaterAvTyp } from "./bom-builder.ts";
 import { type CatalogProduct, normalizeKeySpecs } from "./scoring.ts";
 import { detectHazards } from "./signals.ts";
@@ -104,4 +104,62 @@ Deno.test("stycklistan: samma storlek i annan gängstandard får en egen anmärk
   const koppling = rows.find((r) => r.sku === "SMC-KQ2H06-01AS");
   assertEquals(koppling?.reason.includes("R1/8 är konisk"), true, koppling?.reason);
   assertEquals(koppling?.reason.includes("välj storlek"), false, koppling?.reason);
+});
+
+// SMC CP96 i drift 2026-12-21: 4 st KQ2H06-01AS (R1/8) "till cylinderns
+// G-port" fast strypbackventilerna AS2201F-01-06A sitter i cylinderns portar
+// med egen Ø6-anslutning, och luftberedningen AW20 har Rc1/4 ut. Rätt: tre
+// kopplingar i ventilens portar (P, A, B) och en R1/4 × Ø6 i luftberedningen.
+function smcPool(): CatalogProduct[] {
+  return [
+    p("SMC-SY3140-5LOZ-01F", "SY3140 5/2 monostabil, underplatta G 1/8", "valve", { port_size: "G1/8", function: "5/2 monostabil" }),
+    p("SMC-KQ2H06-01AS", "SMC KQ2H06-01AS rak hankoppling R1/8 × ø6 mm, mässing, med tätningsmedel", "fitting"),
+    p("SMC-KQ2H06-02AS", "SMC KQ2H06-02AS rak hankoppling R1/4 × ø6 mm, mässing, med tätningsmedel", "fitting"),
+    p("AS2201F-01-06A", "SMC AS2201F strypbackventil R1/8 × Ø6", "flow_control"),
+    p("SMC-AW20-02G", "AW20 filterregulator Rc1/4", "frl"),
+  ];
+}
+
+function smcRader(products: CatalogProduct[]) {
+  const hz = detectHazards("Skjuta lådor 10 kg 200 mm i sidled", {}, "sv");
+  return buildMandatoryBomRows({
+    ...hz, primarySku: "TEST-PRIMARY", kravTempC: 0, kravTempMinC: NaN, primarySpecs: { port: "G1/8" }, primaryIsFamilyProd: false,
+    isElectric: false, locale: "sv", products, primaryBoreMm: 32, primaryBrand: "smc", unitCount: 1,
+  } as unknown as BomCtx);
+}
+
+Deno.test("kopplingar: strypbackventil med egen slanganslutning tar cylinderns portar, ventilen får tre", () => {
+  const rows = smcRader(smcPool());
+  const ventilsidan = rows.find((r) => r.sku === "SMC-KQ2H06-01AS");
+  assertEquals(ventilsidan?.quantity, 3, ventilsidan?.reason);
+  assertEquals(/cylinderns G-port/.test(ventilsidan?.reason ?? ""), false, ventilsidan?.reason);
+});
+
+Deno.test("kopplingar: luftberedningens utgång får en koppling i sin egen gänga", () => {
+  const rows = smcRader(smcPool());
+  const frl = rows.find((r) => r.sku === "SMC-KQ2H06-02AS");
+  assertEquals(frl?.quantity, 1);
+  assertEquals(frl?.kind, "fitting");
+});
+
+Deno.test("kopplingar: strypventil utan slanganslutning lämnar två kopplingar till cylindern", () => {
+  const pool = smcPool().filter((x) => x.sku !== "AS2201F-01-06A");
+  pool.push(p("SMC-AS2000-01", "SMC AS2000 strypbackventil inline R1/8", "flow_control"));
+  const rows = smcRader(pool);
+  const ventilsidan = rows.find((r) => r.sku === "SMC-KQ2H06-01AS");
+  assertEquals(ventilsidan?.quantity, 5, ventilsidan?.reason);
+});
+
+Deno.test("gängstorleken: Rc1/4 är 1/4, inte c1/4", () => {
+  assertEquals(gangstorlek("Rc1/4"), "1/4");
+  assertEquals(gangstorlek("R1/4"), "1/4");
+  assertEquals(gangstorlek("G1/8"), "1/8");
+  assertEquals(gangstorlek("NPT1/4"), "1/4");
+});
+
+Deno.test("kopplingar: R-gänga i en Rc-port är standardparet, ingen anmärkning", () => {
+  const rows = smcRader(smcPool());
+  const frl = rows.find((r) => r.sku === "SMC-KQ2H06-02AS");
+  assertEquals(!!frl, true);
+  assertEquals(/Obs/.test(frl?.reason ?? ""), false, frl?.reason);
 });
