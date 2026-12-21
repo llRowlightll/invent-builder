@@ -11,7 +11,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { passandeGivare, valjAndlagesgivare } from "./givare.ts";
-import { basta, gangaAv, normGanga, slangOdAv, stammer } from "./porter.ts";
+import { basta, gangaAv, gangstorlek, normGanga, slangOdAv, stammer } from "./porter.ts";
 import { provaGripkraft, provaSpanning, provaTryck, SPANNINGSSATTA, TRYCKSATTA, type Kontroll, type Spanning, provaIp } from "./kontroller.ts";
 import { type CatalogProduct, arBorrningsspann, borrningstal, familjeborrning, isAtexCapableProduct, isBeltDrivenProduct, isElectricActuator, isFamilyProduct, isPneumaticActuatorProduct, parseStrokeFromSpecs } from "./scoring.ts";
 import { type HazardFlags, SEAL_EFFICIENCY, requiredForceN, griporgansKrav, onskadGripdonstyp, pick, isPneumaticByDrive, isNonArticulatingActuator, tolkaTempSpann } from "./signals.ts";
@@ -306,6 +306,28 @@ export function kandidaterAvTyp(
  */
 function portNot(p: CatalogProduct | null, onskat: { ganga?: string | null; od?: number | null }, locale: string): string {
   if (stammer(p, onskat) !== false) return "";
+  // Samma storlek i en annan standard (R1/8 i en G1/8-port): storleken stämmer,
+  // det är gängformen som skiljer. Säg det i stället för att be om en annan
+  // storlek (SMC KQ2H06-01AS till en SMC CP96, 2026-12-21).
+  const g = onskat.ganga ? gangaAv(p) : null;
+  const odStammer = !onskat.od || slangOdAv(p) == null || slangOdAv(p) === onskat.od;
+  if (g && onskat.ganga && g !== onskat.ganga && gangstorlek(g) === gangstorlek(onskat.ganga) && odStammer) {
+    const konisk = /^(R|Rc|NPT)/.test(g) && !/^(R|Rc|NPT)/.test(onskat.ganga);
+    return pick(locale, {
+      sv: konisk
+        ? ` Obs: ${g} är konisk gänga och porten är ${onskat.ganga} (cylindrisk) — samma storlek. Täta gängan, eller välj tillverkarens ${onskat.ganga}-variant.`
+        : ` Obs: artikeln har ${g} och porten är ${onskat.ganga} — samma storlek, annan gängstandard. Kontrollera tätningen.`,
+      en: konisk
+        ? ` Note: ${g} is a tapered thread and the port is ${onskat.ganga} (parallel) — same size. Seal the thread, or choose the manufacturer's ${onskat.ganga} version.`
+        : ` Note: the item has ${g} and the port is ${onskat.ganga} — same size, different thread standard. Check the seal.`,
+      de: konisk
+        ? ` Hinweis: ${g} ist ein kegeliges Gewinde, der Anschluss ist ${onskat.ganga} (zylindrisch) — gleiche Größe. Gewinde abdichten oder die ${onskat.ganga}-Ausführung des Herstellers wählen.`
+        : ` Hinweis: Der Artikel hat ${g}, der Anschluss ist ${onskat.ganga} — gleiche Größe, anderer Gewindestandard. Abdichtung prüfen.`,
+      es: konisk
+        ? ` Nota: ${g} es rosca cónica y el puerto es ${onskat.ganga} (cilíndrica) — mismo tamaño. Selle la rosca o elija la versión ${onskat.ganga} del fabricante.`
+        : ` Nota: el artículo tiene ${g} y el puerto es ${onskat.ganga} — mismo tamaño, otro estándar de rosca. Compruebe el sellado.`,
+    });
+  }
   const vad = [onskat.ganga, onskat.od ? `Ø${onskat.od}` : null].filter(Boolean).join(", ");
   return pick(locale, {
     sv: ` Obs: katalogen saknar den här artikeln i ${vad} — välj storlek efter porten och slangen.`,
