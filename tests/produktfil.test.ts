@@ -10,7 +10,7 @@ const rad = (over: Partial<FilRad> = {}): FilRad => ({
   bild: "https://buqfbcztspswezwyafxo.supabase.co/storage/v1/object/public/product-images/kq2h06-00a.jpg",
   fabrikat: "SMC",
   leveransdagar: 7,
-  pris: { sku: "SMC-KQ2H06-00A", pris: 158, fran: false, prisdatum: "2026-12-04", dagspris: true, kontrollerad: "2026-12-22" },
+  pris: { sku: "SMC-KQ2H06-00A", pris: 158, fran: false, prisdatum: "2026-12-04", dagspris: true, kontrollerad: "2026-12-22", forpackning: 1 },
   ...over,
 });
 const OPT = { bas: "https://maskinval.se", frakt: 680, idag: "2026-12-22" };
@@ -53,4 +53,9 @@ Deno.test("text escapas och tomma beskrivningar får namnet", () => {
   const p = poster(produktfilXml([rad({ namn: "Slang <PU> & koppling", beskrivning: "" })], OPT))[0] ?? "";
   assert(p.includes("<g:title>Slang &lt;PU&gt; &amp; koppling</g:title>"));
   assert(p.includes("<g:description>Slang &lt;PU&gt; &amp; koppling</g:description>"));
+});
+
+Deno.test("en förpackning står i titeln, så att priset inte läses som ett styckpris", () => {
+  const xml = produktfilXml([rad({ pris: { ...rad().pris, forpackning: 10 } })], OPT);
+  assert(/<g:title>[^<]*, förpackning om 10 st<\/g:title>/.test(xml), xml);
 });

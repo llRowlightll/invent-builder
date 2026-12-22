@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as KatalogDotjsonRouteImport } from './routes/katalog[.]json'
 import { Route as GoogleProdukterDotxmlRouteImport } from './routes/google-produkter[.]xml'
 import { Route as LocaleRouteImport } from './routes/$locale'
 import { Route as IndexRouteImport } from './routes/index'
@@ -87,6 +88,11 @@ import { Route as LocaleAdminOffertRfqIdRouteImport } from './routes/$locale/adm
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KatalogDotjsonRoute = KatalogDotjsonRouteImport.update({
+  id: '/katalog.json',
+  path: '/katalog.json',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GoogleProdukterDotxmlRoute = GoogleProdukterDotxmlRouteImport.update({
@@ -463,6 +469,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$locale': typeof LocaleRouteWithChildren
   '/google-produkter.xml': typeof GoogleProdukterDotxmlRoute
+  '/katalog.json': typeof KatalogDotjsonRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/$locale/admin': typeof LocaleAdminRouteWithChildren
   '/$locale/advisor': typeof LocaleAdvisorRoute
@@ -538,6 +545,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/google-produkter.xml': typeof GoogleProdukterDotxmlRoute
+  '/katalog.json': typeof KatalogDotjsonRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/$locale/admin': typeof LocaleAdminRouteWithChildren
   '/$locale/advisor': typeof LocaleAdvisorRoute
@@ -612,6 +620,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/$locale': typeof LocaleRouteWithChildren
   '/google-produkter.xml': typeof GoogleProdukterDotxmlRoute
+  '/katalog.json': typeof KatalogDotjsonRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/$locale/admin': typeof LocaleAdminRouteWithChildren
   '/$locale/advisor': typeof LocaleAdvisorRoute
@@ -690,6 +699,7 @@ export interface FileRouteTypes {
     | '/'
     | '/$locale'
     | '/google-produkter.xml'
+    | '/katalog.json'
     | '/sitemap.xml'
     | '/$locale/admin'
     | '/$locale/advisor'
@@ -765,6 +775,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/google-produkter.xml'
+    | '/katalog.json'
     | '/sitemap.xml'
     | '/$locale/admin'
     | '/$locale/advisor'
@@ -838,6 +849,7 @@ export interface FileRouteTypes {
     | '/'
     | '/$locale'
     | '/google-produkter.xml'
+    | '/katalog.json'
     | '/sitemap.xml'
     | '/$locale/admin'
     | '/$locale/advisor'
@@ -915,6 +927,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   LocaleRoute: typeof LocaleRouteWithChildren
   GoogleProdukterDotxmlRoute: typeof GoogleProdukterDotxmlRoute
+  KatalogDotjsonRoute: typeof KatalogDotjsonRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
   ApiPublicNotifyRfqRoute: typeof ApiPublicNotifyRfqRoute
@@ -927,6 +940,13 @@ declare module '@tanstack/react-router' {
       path: '/sitemap.xml'
       fullPath: '/sitemap.xml'
       preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/katalog.json': {
+      id: '/katalog.json'
+      path: '/katalog.json'
+      fullPath: '/katalog.json'
+      preLoaderRoute: typeof KatalogDotjsonRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/google-produkter.xml': {
@@ -1632,6 +1652,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   LocaleRoute: LocaleRouteWithChildren,
   GoogleProdukterDotxmlRoute: GoogleProdukterDotxmlRoute,
+  KatalogDotjsonRoute: KatalogDotjsonRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   AuthCallbackRoute: AuthCallbackRoute,
   ApiPublicNotifyRfqRoute: ApiPublicNotifyRfqRoute,

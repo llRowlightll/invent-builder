@@ -7,6 +7,8 @@ const Machine3DScene = lazy(() =>
 );
 import { makeT, type Locale } from "@/lib/i18n";
 import { loadCatalog } from "@/lib/catalog";
+import { antalForpackningar } from "@/lib/priser";
+import { hamtaPublikaPriser } from "@/lib/priser-hamta";
 import { produktnamn } from "@/lib/spec-format";
 import { supabase } from "@/integrations/supabase/client";
 import { rensaUtkast, useUtkast } from "@/lib/utkast";
@@ -2067,10 +2069,13 @@ function ResultStep({ t, locale, title, explanation, resultat, selected, require
       // anonymous caller can't satisfy the rfqs SELECT policy to read back a
       // plain insert's result, which is why every real guest submission has
       // been failing at this exact step until now.
+      // Stycklistan räknar stycken; det som säljs i förpackning räknas om.
+      const radpriser = await hamtaPublikaPriser(activeBom.map(l => l.sku));
       const itemsPayload = activeBom
         .map(l => {
           const product = l.product ?? catalog.find(p => p.sku === l.sku);
-          return product ? { product_id: product.id, qty: l.quantity, role: l.role } : null;
+          const qty = antalForpackningar(l.quantity, radpriser[l.sku]?.forpackning ?? 1);
+          return product ? { product_id: product.id, qty, role: l.role } : null;
         })
         .filter((x): x is NonNullable<typeof x> => x !== null);
 

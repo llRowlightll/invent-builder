@@ -4,6 +4,8 @@ import { makeT, type Locale } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth-context";
 import { supabase } from "@/integrations/supabase/client";
 import { addToShoppingList } from "@/lib/cart";
+import { antalForpackningar } from "@/lib/priser";
+import { hamtaPublikaPriser } from "@/lib/priser-hamta";
 import { FileText, Ruler } from "lucide-react";
 
 export const Route = createFileRoute("/$locale/projects")({
@@ -107,6 +109,8 @@ function ProjectsPage() {
       produkt
         ? { id: produkt.id, sku: line.sku, name: produkt.name || line.role || line.sku }
         : { id: null, sku: line.sku, name: line.role || line.sku, order_code: line.sku },
+      // Stycklistan räknar stycken; det som säljs i förpackning räknas om.
+      antalForpackningar(line.qty, (await hamtaPublikaPriser([line.sku]))[line.sku]?.forpackning ?? 1),
     );
     setAddedSkus((prev) => new Set(prev).add(line.sku));
     if (addedTimers.current[line.sku]) clearTimeout(addedTimers.current[line.sku]);

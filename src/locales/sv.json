@@ -854,7 +854,11 @@
     "sumExVat": "Summa exkl. moms",
     "vat": "Moms 25 %",
     "totalIncVat": "Att betala inkl. moms",
-    "rowsIndicative": "{n} rad(er) har indikativt pris, som bekräftas i orderbekräftelsen."
+    "rowsIndicative": "{n} rad(er) har indikativt pris, som bekräftas i orderbekräftelsen.",
+    "clearSearch": "Töm sökrutan",
+    "decrease": "Minska antalet",
+    "increase": "Öka antalet",
+    "remove": "Ta bort"
   },
   "configuratorPage": {
     "title": "EA Linjäraxel",

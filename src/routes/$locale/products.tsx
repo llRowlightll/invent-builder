@@ -3,7 +3,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { makeT, type Locale } from "@/lib/i18n";
-import { loadCatalog } from "@/lib/catalog";
+import { loadCatalog, loadPriser } from "@/lib/catalog";
+import { sorteraKatalog } from "@/lib/katalogfil";
+import { noteraDatafel } from "@/lib/datafel";
+import { kategoriRubrik, kategoriText } from "@/lib/kategoritexter";
+import { Prisrad } from "@/components/Prisrad";
+import type { PubliktPris } from "@/lib/priser";
 import { aiSearchProducts, type AiSearchResult } from "@/lib/ai.functions";
 import type { ProductRow } from "@/lib/types";
 import { getProductImage } from "@/lib/product-images";
@@ -21,10 +26,12 @@ import { BESKRIVNING_MAX, kortaText } from "@/lib/metatext";
 
 type FilterKey = "brands" | "cats" | "grades";
 
-/** Artiklar som server-renderas när inget filter är valt. */
-const KATALOG_SSR = 48;
-/** Artiklar som server-renderas i en kategori eller ett fabrikat. */
-const KATALOG_SSR_FILTER = 60;
+/**
+ * Artiklar som visas åt gången, och som server-renderas. Resten kommer med
+ * "Visa fler". Alla 701 cylindrar på en gång blev 36 500 pixlar att skrolla
+ * på telefon (2026-12-22).
+ */
+const PER_OMGANG = 30;
 
 /**
  * En rad som den server-renderade sidan behöver: beskrivningen bara på sidans
@@ -46,10 +53,12 @@ type KatalogData = {
   /**
    * Resten av kategorins/fabrikatets artiklar, bara namn och artikelnummer:
    * vanliga länkar i sidans HTML, så att en sökmotor når alla och inte bara de
-   * första KATALOG_SSR_FILTER (2026-12-15: 362 av 422 cylindrar fanns bara i
-   * sitemapen). Försvinner när webbläsaren hämtat hela katalogen.
+   * första PER_OMGANG (2026-12-15: 362 av 422 cylindrar fanns bara i
+   * sitemapen). Ligger hopfälld under korten.
    */
-  ovriga?: { sku: string; namn: string }[];
+  ovriga?: [sku: string, namn: string][];
+  /** Priset för artiklarna i items. */
+  priser: Record<string, PubliktPris>;
   category: string | null;
   brand: string | null;
 };
@@ -74,42 +83,43 @@ export const Route = createFileRoute("/$locale/products")({
   // följde med i varje sidas HTML, ~1 MB inline-skript även på en kategori med
   // 15 artiklar och 2,7 MB på /products. Under kundgranskningens last gav det
   // Cloudflare 503 "error code: 1102" (Workers resursgräns) gång på gång.
-  // Servern skickar nu bara kategorins/fabrikatets artiklar, eller de första
-  // KATALOG_SSR utan filter; webbläsaren hämtar resten direkt från databasen
+  // Servern skickar nu bara de första PER_OMGANG artiklarna; webbläsaren hämtar resten direkt från databasen
   // efter laddningen (loadCatalog körs med anon-nyckeln, se catalog.ts).
   //
   // 2026-11-18: cylinderkategorin (422 artiklar) gav ändå 1,6 MB HTML, med
   // alla fyra språkens beskrivningar för varje artikel. Servern skickar nu
-  // högst KATALOG_SSR_FILTER artiklar även med filter, med beskrivningen bara
+  // högst PER_OMGANG artiklar även med filter, med beskrivningen bara
   // på sidans språk. Webbläsaren hämtar alltid hela katalogen efteråt.
   loader: async ({ deps, params }): Promise<KatalogData> => {
     try {
-      const alla = await loadCatalog();
+      const [katalog, allaPriser] = await Promise.all([loadCatalog(), loadPriser()]);
+      // Det som går att köpa nu först (sorteraKatalog).
+      const alla = sorteraKatalog(katalog, allaPriser);
       let traff = alla;
       if (deps.category) traff = traff.filter((p) => p.category.slug === deps.category);
       if (deps.brand) traff = traff.filter((p) => p.brand.slug === deps.brand);
-      const tak = deps.category || deps.brand ? KATALOG_SSR_FILTER : KATALOG_SSR;
-      const items = traff.slice(0, tak).map((p) => sidrad(p, params.locale));
+      const items = traff.slice(0, PER_OMGANG).map((p) => sidrad(p, params.locale));
       const ovriga = deps.category || deps.brand
-        ? traff.slice(tak).map((p) => ({ sku: p.sku, namn: produktnamn(p, params.locale) }))
+        ? traff.slice(PER_OMGANG).map((p): [string, string] => [p.sku, produktnamn(p, params.locale)])
         : [];
-      return { items, totalt: alla.length, komplett: false, traffar: traff.length, category: deps.category, brand: deps.brand, ovriga };
+      const priser = Object.fromEntries(items.filter((p) => allaPriser[p.sku]).map((p) => [p.sku, allaPriser[p.sku]]));
+      return { items, priser, totalt: alla.length, komplett: false, traffar: traff.length, category: deps.category, brand: deps.brand, ovriga };
     } catch {
-      return { items: null, totalt: 0, komplett: false, traffar: 0, category: deps.category, brand: deps.brand };
+      noteraDatafel();
+      return { items: null, priser: {}, totalt: 0, komplett: false, traffar: 0, category: deps.category, brand: deps.brand };
     }
   },
   head: ({ params, loaderData }) => {
     const t = makeT(params.locale as Locale);
     const locale = params.locale;
-    const sv = locale === "sv";
     // Titlar och beskrivningar på alla fyra språk; tyska och spanska fick
     // förut den engelska texten ("Zylinder — buy, compare & order").
     const L = (o: { sv: string; en: string; de: string; es: string }) => o[locale as "sv" | "en" | "de" | "es"] ?? o.en;
     const ld = loaderData as KatalogData | undefined;
     const cat = ld?.category ?? null;
     const brandSlug = ld?.brand ?? null;
-    const catSeo = cat ? CATEGORY_SEO[cat] : null;
-    const catName = cat && catSeo ? categoryName(cat, locale) : null;
+    const catText = cat ? kategoriText(cat, locale) : null;
+    const catName = cat ? kategoriRubrik(cat, locale) : null;
     // Brand names are proper nouns (Festo, SMC, ...) -- no translation data
     // structure needed; resolve from the already-fetched items, free of cost.
     const brandName = brandSlug ? ld?.items?.find((p) => p.brand.slug === brandSlug)?.brand.name ?? null : null;
@@ -166,8 +176,8 @@ export const Route = createFileRoute("/$locale/products")({
       };
     }
 
-    if (catName && catSeo) {
-      const desc = sv ? catSeo.sv : catSeo.en;
+    if (catName && catText) {
+      const desc = catText;
       const canonical = `${SITE}/${locale}/products?category=${cat}`;
       return {
         meta: [
@@ -210,102 +220,6 @@ export const Route = createFileRoute("/$locale/products")({
   component: ProductsPage,
 });
 
-// SEO: category descriptions shown when a category filter is active
-const CATEGORY_SEO: Record<string, { sv: string; en: string }> = {
-  cylinder: {
-    sv: "Pneumatiska cylindrar för industriell automation — ISO 15552 profilcylindrar, ISO 6432 rundcylindrar, kolvstångslösa cylindrar och guidade cylindrar. Välj efter slaglängd (50–1000 mm), borr (16–320 mm) och miljöklass. Märken: Festo, SMC, Parker, Bosch Rexroth, Norgren, Metal Work, Camozzi.",
-    en: "Pneumatic cylinders for industrial automation — ISO 15552 profile cylinders, ISO 6432 round cylinders, rodless and guided cylinders. Select by stroke (50–1000 mm), bore (16–320 mm) and environment rating. Brands: Festo, SMC, Parker, Bosch Rexroth, Norgren, Metal Work, Camozzi.",
-  },
-  "electric-actuator": {
-    sv: "Elektriska aktuatorer och servo-axlar för precision och positionskontroll. Kulskruvsaxlar (repeterbarhet ungefär 0,003–0,05 mm), kuggremsdrivna axlar (hastighet upp till 3 m/s), elektrocylindrar som ersätter pneumatik. Märken: Festo EGSK/ELGA, SMC LEY/LESH, Parker ETH, Camozzi 6E.",
-    en: "Electric actuators and servo axes for precision positioning. Ball-screw axes (repeatability roughly 0.003–0.05 mm), belt-driven axes (up to 3 m/s), electromechanical cylinders replacing pneumatics. Brands: Festo EGSK/ELGA, SMC LEY/LESH, Parker ETH, Camozzi 6E.",
-  },
-  valve: {
-    sv: "Magnetventiler och riktningsventiler för pneumatiska cylindrar. 5/2-vägs, 3/2-vägs, NAMUR-montage och inlinjemontage. Spänning 24 V DC, anslutning G1/8–G3/4. Märken: Festo, SMC, Metal Work, Camozzi.",
-    en: "Solenoid valves and directional control valves for pneumatic cylinders. 5/2-way, 3/2-way, NAMUR and inline mounting. 24 V DC, G1/8–G3/4 ports. Brands: Festo, SMC, Metal Work, Camozzi.",
-  },
-  "valve-terminal": {
-    sv: "Ventilramplar och ventilterminaler för PROFINET, EtherCAT och DeviceNet. Centralisera ventilstyrning och minska kabelkostnad. Festo VTSA/CPV/MPA, SMC VFS/EX, Metal Work EB80.",
-    en: "Valve terminals and manifolds for PROFINET, EtherCAT, DeviceNet. Centralize valve control and reduce wiring cost. Festo VTSA/CPV/MPA, SMC VFS/EX, Metal Work EB80.",
-  },
-  "linear-module": {
-    sv: "Linjärmoduler och elektriska axlar för pick-and-place, XYZ-portaler och kartesiska robotar. Guidade profil-axlar med servomotor eller stegmotor. Festo EGC/ELGC, Parker OSPE.",
-    en: "Linear modules and electric axes for pick-and-place, XYZ gantry and Cartesian robot systems. Profile rail axes with servo or stepper motor. Festo EGC/ELGC, Parker OSPE.",
-  },
-  gripper: {
-    sv: "Pneumatiska grippers och gripdon för detalj- och ämneshållning. Parallellgrippers, vinkelgrippers och 3-fingersgrippers. Festo DHPS/HGPL, SMC MHZ2, Metal Work.",
-    en: "Pneumatic grippers for part handling and workholding. Parallel, angular, and 3-finger grippers. Festo DHPS/HGPL, SMC MHZ2, Metal Work.",
-  },
-  frl: {
-    sv: "FRL-enheter (Filter-Regulator-Smörjare) och luftberedning för pneumatiska system. Säkerställer rätt arbetstryck, filtrerad luft och tätningssmörjning. Festo MS4/MS6, SMC AC/AW, Metal Work.",
-    en: "FRL units (Filter-Regulator-Lubricator) and air preparation for pneumatic systems. Ensures correct working pressure, filtered air and seal lubrication. Festo MS4/MS6, SMC AC/AW, Metal Work.",
-  },
-  vacuum: {
-    sv: "Vakuumsystem, sugkoppar och ejektorer för vakuumgrepp av plana och krökta ytor. Festo VADM/VN, SMC ZP/ZR, Metal Work.",
-    en: "Vacuum systems, suction cups and ejectors for vacuum gripping of flat and curved surfaces. Festo VADM/VN, SMC ZP/ZR, Metal Work.",
-  },
-  fitting: {
-    sv: "Snabbkopplingar och anslutningar för pneumatikslang — push-in-kopplingar, L-, T- och Y-kopplingar samt gänganslutningar. Välj efter slangdiameter (Ø4–Ø12 mm) och gänga (M5, G1/8–G1/2). Märken: Festo QS, SMC KQ2, Camozzi 6000/7000.",
-    en: "Push-in fittings and connectors for pneumatic tubing — straight, elbow, tee and Y push-in fittings plus threaded adapters. Select by tube diameter (Ø4–Ø12 mm) and thread (M5, G1/8–G1/2). Brands: Festo QS, SMC KQ2, Camozzi 6000/7000.",
-  },
-  tubing: {
-    sv: "Pneumatikslang och tryckluftsrör i polyuretan (PU) och polyamid (PA). Välj efter ytterdiameter (Ø4–Ø12 mm), arbetstryck och temperatur — flexibel PU för rörliga delar, styvare PA för fasta dragningar. Märken: Festo PUN/PAN, SMC TU.",
-    en: "Pneumatic tubing and hose in polyurethane (PU) and polyamide (PA). Select by outer diameter (Ø4–Ø12 mm), working pressure and temperature — flexible PU for moving parts, stiffer PA for fixed runs. Brands: Festo PUN/PAN, SMC TU.",
-  },
-  "flow-control": {
-    sv: "Flödesreglerventiler och strypventiler för hastighetsstyrning av pneumatiska cylindrar. Strypbackventiler för avlufts- eller tilluftsstrypning som monteras direkt i cylinderns port. Festo GRLA/GRLZ, SMC AS, Camozzi.",
-    en: "Flow control and throttle valves for speed control of pneumatic cylinders. One-way (meter-out / meter-in) throttle check valves that mount directly in the cylinder port. Festo GRLA/GRLZ, SMC AS, Camozzi.",
-  },
-  "rotary-actuator": {
-    sv: "Pneumatiska vriddon och svängcylindrar för vridrörelse — kuggstångsdrivna (rack & pinion) och vinglamelltyp. Välj efter vridmoment, vinkel (90°, 180°, 270°) och storlek. Festo DRRD/DSM, SMC CRB, Metal Work.",
-    en: "Pneumatic rotary actuators for rotary motion — rack-and-pinion and vane types. Select by torque, rotation angle (90°, 180°, 270°) and size. Festo DRRD/DSM, SMC CRB, Metal Work.",
-  },
-  sensor: {
-    sv: "Givare och sensorer för pneumatik och automation — cylindergivare (reed/magnetoresistiva), tryckvakter och närvarogivare. Monteras i cylinderns T-spår för ändlägesavkänning. Festo SME/SDAT, SMC D-M9.",
-    en: "Sensors for pneumatics and automation — cylinder position sensors (reed / magnetoresistive), pressure switches and proximity sensors. Mount in the cylinder T-slot for end-position sensing. Festo SME/SDAT, SMC D-M9.",
-  },
-  mounting: {
-    sv: "Fästen och monteringstillbehör för pneumatiska cylindrar — svängtapps-, fläns-, fot- och gaffelinfästningar enligt ISO 15552 och ISO 6432. Välj efter cylinderstandard och borr. Festo, SMC, Metal Work.",
-    en: "Mounting brackets and accessories for pneumatic cylinders — clevis, flange, foot and rod-eye mounts to ISO 15552 and ISO 6432. Select by cylinder standard and bore. Festo, SMC, Metal Work.",
-  },
-  silencer: {
-    sv: "Ljuddämpare för pneumatisk frånluft som sänker bullernivån vid ventilers och cylindrars avluftning. Sintrade brons- eller plastdämpare med gänga M5–G1/2. Festo U/UC, SMC AN, Camozzi.",
-    en: "Pneumatic exhaust silencers that cut noise from valve and cylinder exhaust air. Sintered bronze or plastic mufflers with M5–G1/2 threads. Festo U/UC, SMC AN, Camozzi.",
-  },
-  "servo-drive": {
-    sv: "Servodrivare och motorstyrningar för elektriska axlar och servomotorer. Styr position, hastighet och vridmoment med fältbuss (PROFINET, EtherCAT). Festo CMMT-AS/CMMP-AS, Parker Compax3/PSD, SMC LECP/LECA, Bosch Rexroth IndraDrive.",
-    en: "Servo drives and motor controllers for electric axes and servo motors. Control position, speed and torque over fieldbus (PROFINET, EtherCAT). Festo CMMT-AS/CMMP-AS, Parker Compax3/PSD, SMC LECP/LECA, Bosch Rexroth IndraDrive.",
-  },
-  "shock-absorber": {
-    sv: "Industristötdämpare som bromsar rörliga massor mjukt vid ändläge och skyddar mekaniken. Välj efter energiupptagning (Nm/slag), slaglängd och gänga — självinställande eller justerbara. Festo YSR/DYSR, SMC RB, Camozzi.",
-    en: "Industrial shock absorbers that decelerate moving loads smoothly at end positions and protect the mechanics. Select by energy capacity (Nm/cycle), stroke and thread — self-compensating or adjustable. Festo YSR/DYSR, SMC RB, Camozzi.",
-  },
-  "servo-motor": {
-    sv: "Servomotorer och stegmotorer för elektriska axlar och precisionspositionering — borstlösa synkronmotorer med absolutgivare. Välj efter vridmoment, varvtal och flänsstorlek. Festo EMMT-AS/EMME-AS, Parker MPP/SMH, Bosch Rexroth MSK/MS2N, Camozzi.",
-    en: "Servo and stepper motors for electric axes and precision positioning — brushless synchronous motors with absolute encoders. Select by torque, speed and flange size. Festo EMMT-AS/EMME-AS, Parker MPP/SMH, Bosch Rexroth MSK/MS2N, Camozzi.",
-  },
-  cable: {
-    sv: "Anslutningskablar och kontakter för givare, ventiler och servomotorer — M8- och M12-kontakter samt motor- och encoderkablar. Välj efter poltal, längd och kapslingsklass (IP65/IP67). Festo NEBL/NEBU.",
-    en: "Connection cables and connectors for sensors, valves and servo motors — M8 and M12 connectors plus motor and encoder cables. Select by number of poles, length and protection class (IP65/IP67). Festo NEBL/NEBU.",
-  },
-  "check-valve": {
-    sv: "Backventiler som släpper igenom luft i en riktning och spärrar i den motsatta — för tryckhållning, nödsänkningsskydd och säker frånluft. Festo H/HA, SMC AK, Camozzi.",
-    en: "Check valves that pass airflow in one direction and block the reverse — for pressure holding, emergency-drop prevention and safe exhaust. Festo H/HA, SMC AK, Camozzi.",
-  },
-  "seal-kit": {
-    sv: "Tätningssatser och reservdelar för renovering av pneumatiska cylindrar — O-ringar samt kolv- och stångtätningar matchade mot cylinderns borr och serie. Förläng livslängden i stället för att byta hela cylindern.",
-    en: "Seal kits and spare parts for reconditioning pneumatic cylinders — O-rings plus piston and rod seals matched to the cylinder bore and series. Extend service life instead of replacing the whole cylinder.",
-  },
-  "rod-lock": {
-    sv: "Stångbromsar och låsenheter som mekaniskt låser cylinderns kolvstång i läge vid tryckbortfall — för säkerhet vid vertikala laster och nödstopp. Monteras på cylinderns framgavel. Festo, SMC.",
-    en: "Rod locks and clamping units that mechanically lock the cylinder piston rod in place on pressure loss — for safety with vertical loads and emergency stops. Mounts on the cylinder front cap. Festo, SMC.",
-  },
-  controller: {
-    sv: "Styrsystem och motion controllers för automation — programmerbar rörelsestyrning, multiaxelkoordinering och fältbussintegration. Festo CPX-E för styrning av elektriska axlar och ventilterminaler.",
-    en: "Controllers and motion controllers for automation — programmable motion control, multi-axis coordination and fieldbus integration. Festo CPX-E for controlling electric axes and valve terminals.",
-  },
-};
-
 type Grade = "HIGH" | "MEDIUM" | "LOW";
 /** Borrningar enligt ISO 3320 -- de storlekar filtret erbjuder. */
 const ISO_BORRNINGAR = [2.5, 4, 6, 8, 10, 12, 16, 20, 25, 32, 40, 50, 63, 80, 100, 125, 160, 200, 250, 320];
@@ -316,11 +230,6 @@ function gradeOf(p: ProductRow): Grade {
   if (lt <= 21) return "MEDIUM";
   return "LOW";
 }
-const GRADE_STYLE: Record<Grade, string> = {
-  HIGH: "bg-success-surface text-success-deep",
-  MEDIUM: "bg-warning-surface text-warning-deep",
-  LOW: "bg-muted text-muted-foreground",
-};
 
 function ProductsPage() {
   const { locale } = Route.useParams();
@@ -330,12 +239,18 @@ function ProductsPage() {
 
   const ld = Route.useLoaderData() as KatalogData;
   const [items, setItems] = useState<ProductRow[] | null>(ld.items);
+  const [priser, setPriser] = useState<Record<string, PubliktPris>>(ld.priser);
+  const [visa, setVisa] = useState(PER_OMGANG);
   // Servern skickade bara en del av katalogen (se loadern); resten hämtas här,
   // så att filter, sökning och fabrikatslistor gäller hela sortimentet.
   useEffect(() => {
     if (ld.komplett) return;
     let avbruten = false;
-    loadCatalog().then((alla) => { if (!avbruten) setItems(alla); }).catch(() => {});
+    Promise.all([loadCatalog(), loadPriser()]).then(([alla, pris]) => {
+      if (avbruten) return;
+      setItems(sorteraKatalog(alla, pris));
+      setPriser(pris);
+    }).catch(() => {});
     return () => { avbruten = true; };
   }, [ld.komplett]);
   const totalt = Math.max(items?.length ?? 0, ld.totalt ?? 0);
@@ -530,6 +445,8 @@ function ProductsPage() {
     }
     return { rader: base, familjefall, borrFacett, stdFacett };
   }, [items, q, brands, cats, grades, borr, stds, aiResult]);
+  // Ett nytt filter börjar om från början av listan.
+  useEffect(() => { setVisa(PER_OMGANG); }, [q, brands, cats, grades, borr, stds, aiResult]);
 
   function toggleSet<T>(set: Set<T>, val: T, setter: (s: Set<T>) => void) {
     const n = new Set(set);
@@ -537,15 +454,15 @@ function ProductsPage() {
     setter(n);
   }
   const activeCatSlug = cats.size === 1 ? [...cats][0] : search.category ?? null;
-  const catSeo = activeCatSlug ? CATEGORY_SEO[activeCatSlug] : null;
-  const catSeoText = catSeo ? (locale === "sv" ? catSeo.sv : catSeo.en) : null;
+  const catSeoText = activeCatSlug ? kategoriText(activeCatSlug, locale) : null;
+  const rubrik = activeCatSlug ? kategoriRubrik(activeCatSlug, locale) ?? categoryName(activeCatSlug, locale) : t("nav.products");
 
   // While the catalog loads client-side, still SSR the category heading + intro so
   // Googlebot sees real, unique content (avoids soft 404) instead of a bare spinner.
   if (!items) return (
     <div className="container-page py-8">
       {activeCatSlug && (
-        <h1 className="text-xl md:text-2xl font-semibold tracking-tight mb-2">{categoryName(activeCatSlug, locale)}</h1>
+        <h1 className="text-xl md:text-2xl font-semibold tracking-tight mb-2">{rubrik}</h1>
       )}
       {catSeoText && (
         <p className="text-sm text-muted-foreground mb-6 leading-relaxed max-w-2xl">{catSeoText}</p>
@@ -564,22 +481,17 @@ function ProductsPage() {
 
   return (
     <div className="container-page py-6 md:py-8">
-      {/* SEO: category description — visible text for Google */}
-      {catSeoText && (
-        <p className="text-xs text-muted-foreground mb-4 leading-relaxed max-w-2xl">{catSeoText}</p>
-      )}
-
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-2 mb-4">
         <div>
           {/* Kategorins namn som rubrik när en kategori är vald (SEO-granskningen
               2026-11-17: ventilsidan hade rubriken "Produkter"). */}
-          <h1 className="text-2xl font-semibold tracking-tight text-primary">{activeCatSlug ? categoryName(activeCatSlug, locale) : t("nav.products")}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-primary">{rubrik}</h1>
           <p className="text-xs md:text-sm text-muted-foreground mt-0.5">
             {antalTraffar} {t("products.of")} {totalt} {t("products.count")}
             {familjefall && (
               <span className="ml-2 text-warning-deep">
-                Inga träffar på hela koden; visar familjen <strong>{familjefall.toUpperCase()}</strong>
+                {(FAMILJEFALL[locale] ?? FAMILJEFALL.en)} <strong>{familjefall.toUpperCase()}</strong>
               </span>
             )}
           </p>
@@ -591,6 +503,8 @@ function ProductsPage() {
         >
           ⟷ {t("nav.compare")}
         </Link>
+        {/* Kategorins text: synlig på sidan och beskrivning i sökresultat. */}
+        {catSeoText && <p className="basis-full text-sm text-muted-foreground leading-relaxed max-w-3xl">{catSeoText}</p>}
       </div>
 
       {/* AI search bar */}
@@ -650,9 +564,9 @@ function ProductsPage() {
 
         {!aiResult && !q && (
           <div className="mt-3 flex flex-wrap gap-1.5">
-            {["Festo cylinder 50mm", "SMC kompakt", "vakuumgrepp glas", "PROFINET ventil", "Parker pneumatisk"].map((ex) => (
+            {(EXEMPEL[locale] ?? EXEMPEL.en).map((ex) => (
               <button key={ex} type="button" onClick={() => { setQ(ex); setAiMode(true); }}
-                className="text-[11px] px-2.5 py-1 rounded-full border border-border text-muted-foreground hover:border-info hover:text-info transition">
+                className="text-xs px-2.5 py-1 rounded-full border border-border text-muted-foreground hover:border-info hover:text-info transition">
                 {ex}
               </button>
             ))}
@@ -768,9 +682,7 @@ function ProductsPage() {
 
       {/* Product grid */}
       <ul className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
-          {filtered.map((p) => {
-            const g = gradeOf(p);
-            return (
+          {filtered.slice(0, visa).map((p) => (
               <li
                 key={p.id}
                 className="kort group flex flex-row sm:flex-col overflow-hidden transition-shadow hover:shadow-md"
@@ -821,70 +733,50 @@ function ProductsPage() {
                   <p className="mt-2 text-xs text-muted-foreground line-clamp-2">{beskrivning(p, locale)}</p>
                 )}
 
-                <div className="mt-3 font-mono text-[11px] text-muted-foreground">{p.sku}</div>
+                <div className="mt-2 font-mono text-xs text-muted-foreground break-all">{p.sku}</div>
 
-                <div className="mt-auto pt-3 border-t border-line">
-                  <div className="flex items-center gap-3 mt-0">
-                    <Link
-                      to="/$locale/product/$sku"
-                      params={{ locale, sku: p.sku }}
-                      className="text-xs text-info hover:underline font-medium"
-                    >
-                      {t("productsPage.datasheet")}
-                    </Link>
-                    {arFamiljepost(p) ? (
-                      // En serie läggs inte i korgen härifrån: utförandet väljs på produktsidan.
+                <div className="mt-auto pt-3">
+                  <div className="border-t border-line pt-3">
+                    <Prisrad pris={priser[p.sku]} leveransdagar={p.lead_time_days} locale={locale as Locale} />
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                      {arFamiljepost(p) ? (
+                        // En serie läggs inte i korgen härifrån: utförandet väljs på produktsidan.
+                        <Link
+                          to="/$locale/product/$sku"
+                          params={{ locale, sku: p.sku }}
+                          className="inline-flex h-9 items-center rounded-lg border border-border bg-surface px-3 text-sm font-medium text-foreground hover:border-cta/40 transition-colors"
+                        >
+                          {(SERIE_TEXT[locale] ?? SERIE_TEXT.en).valj}
+                        </Link>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => quickAddToList(p)}
+                          className={`inline-flex h-9 items-center rounded-lg px-3 text-sm font-semibold transition-colors ${
+                            addedSku === p.sku
+                              ? "bg-success/15 text-success-deep"
+                              : priser[p.sku] && !priser[p.sku].fran
+                                ? "bg-cta text-cta-foreground hover:bg-cta-hover"
+                                : "border border-border bg-surface text-foreground hover:border-cta/40"
+                          }`}
+                        >
+                          {addedSku === p.sku ? "✓ " + t("productsPage.added") : t("productsPage.addToList")}
+                        </button>
+                      )}
                       <Link
-                        to="/$locale/product/$sku"
-                        params={{ locale, sku: p.sku }}
-                        className="text-[11px] font-medium px-2 py-0.5 rounded text-muted-foreground hover:text-info transition"
+                        to="/$locale/compare"
+                        params={{ locale }}
+                        search={{ skus: p.sku }}
+                        className="ml-auto inline-flex h-9 items-center text-sm text-muted-foreground hover:text-info transition"
                       >
-                        {(SERIE_TEXT[locale] ?? SERIE_TEXT.en).valj}
+                        {t("productsPage.compareLink")}
                       </Link>
-                    ) : (
-                    <button
-                      onClick={() => quickAddToList(p)}
-                      className={`text-[11px] transition font-medium px-2 py-0.5 rounded ${
-                        addedSku === p.sku
-                          ? "text-success bg-success/10"
-                          : "text-muted-foreground hover:text-info"
-                      }`}
-                      title={t("productsPage.addToList")}
-                    >
-                      {addedSku === p.sku ? "✓ " + t("productsPage.added") : "+ " + t("productsPage.addToList")}
-                    </button>
-                    )}
-                    <Link
-                      to="/$locale/compare"
-                      params={{ locale }}
-                      search={{ skus: p.sku }}
-                      className="text-[11px] text-muted-foreground hover:text-info transition ml-auto"
-                    >
-                      ⟷ {t("productsPage.compareLink")}
-                    </Link>
+                    </div>
                   </div>
                 </div>
                 </div>
               </li>
-            );
-          })}
-          {(ld.ovriga?.length ?? 0) > 0 && items.length < totalt && (
-            <li className="col-span-full mt-2">
-              <h2 className="text-sm font-semibold text-foreground mb-2">
-                {(FLER_ARTIKLAR[locale] ?? FLER_ARTIKLAR.en).replace("{n}", String(ld.ovriga!.length))}
-              </h2>
-              <ul className="grid sm:grid-cols-2 xl:grid-cols-3 gap-x-4 gap-y-1 text-sm">
-                {ld.ovriga!.map((o) => (
-                  <li key={o.sku} className="truncate">
-                    <Link to="/$locale/product/$sku" params={{ locale, sku: o.sku } as never} className="text-info hover:underline">
-                      {o.namn}
-                    </Link>
-                    <span className="ml-1.5 font-mono text-[11px] text-muted-foreground">{o.sku}</span>
-                  </li>
-                ))}
-              </ul>
-            </li>
-          )}
+          ))}
           {filtered.length === 0 && items.length < totalt && (
             <li className="col-span-full text-center py-16 text-sm text-muted-foreground">
               {locale === "sv" ? "Hämtar hela katalogen …" : locale === "de" ? "Gesamter Katalog wird geladen …" : locale === "es" ? "Cargando el catálogo completo …" : "Loading the full catalogue …"}
@@ -909,15 +801,65 @@ function ProductsPage() {
             </li>
           )}
         </ul>
+
+        {filtered.length > visa && (
+          <div className="mt-6 text-center">
+            <button
+              type="button"
+              onClick={() => setVisa((n) => n + PER_OMGANG)}
+              className="inline-flex h-11 items-center rounded-lg border border-border bg-surface px-6 text-sm font-semibold text-foreground shadow-xs hover:border-cta/40 transition-colors"
+            >
+              {(VISA_FLER[locale] ?? VISA_FLER.en)
+                .replace("{n}", String(Math.min(PER_OMGANG, filtered.length - visa)))
+                .replace("{kvar}", String(filtered.length - visa))}
+            </button>
+          </div>
+        )}
+
+        {/* Länkar till resten av kategorin i sidans HTML, så att sökmotorer når
+            varje artikel. Vanliga <a> utan egna klasser: 700 rader väger. */}
+        {(ld.ovriga?.length ?? 0) > 0 && (
+          <details className="mt-6 rounded-xl border border-border bg-card px-4 py-3">
+            <summary className="cursor-pointer text-sm font-semibold text-foreground">
+              {(FLER_ARTIKLAR[locale] ?? FLER_ARTIKLAR.en).replace("{n}", String(ld.ovriga!.length))}
+            </summary>
+            <ul className="mt-3 grid gap-x-4 gap-y-1 text-sm sm:grid-cols-2 xl:grid-cols-3 [&_a]:text-info [&_a:hover]:underline [&_li]:truncate">
+              {ld.ovriga!.map(([sku, namn]) => (
+                <li key={sku}><a href={`/${locale}/product/${encodeURIComponent(sku)}`}>{namn}</a></li>
+              ))}
+            </ul>
+          </details>
+        )}
     </div>
   );
 }
 
+const VISA_FLER: Record<string, string> = {
+  sv: "Visa {n} till ({kvar} kvar)",
+  en: "Show {n} more ({kvar} left)",
+  de: "{n} weitere anzeigen (noch {kvar})",
+  es: "Mostrar {n} más (quedan {kvar})",
+};
+
+const FAMILJEFALL: Record<string, string> = {
+  sv: "Inga träffar på hela koden; visar familjen",
+  en: "No match for the full code; showing the family",
+  de: "Kein Treffer für den vollständigen Code; angezeigt wird die Familie",
+  es: "Sin resultados para el código completo; se muestra la familia",
+};
+
+const EXEMPEL: Record<string, string[]> = {
+  sv: ["Festo cylinder 50 mm", "SMC kompakt", "vakuumgrepp glas", "PROFINET ventil", "Parker pneumatisk"],
+  en: ["Festo cylinder 50 mm", "SMC compact", "vacuum gripping glass", "PROFINET valve", "Parker pneumatic"],
+  de: ["Festo Zylinder 50 mm", "SMC kompakt", "Vakuumgreifen Glas", "PROFINET Ventil", "Parker pneumatisch"],
+  es: ["cilindro Festo 50 mm", "SMC compacto", "ventosa para vidrio", "válvula PROFINET", "Parker neumático"],
+};
+
 const FLER_ARTIKLAR: Record<string, string> = {
-  sv: "Fler artiklar ({n})",
-  en: "More items ({n})",
-  de: "Weitere Artikel ({n})",
-  es: "Más artículos ({n})",
+  sv: "{n} fler artiklar som lista",
+  en: "{n} more items as a list",
+  de: "{n} weitere Artikel als Liste",
+  es: "{n} artículos más en lista",
 };
 
 function AccordionFilter({ label, count, children }: { label: string; count: number; children: React.ReactNode }) {

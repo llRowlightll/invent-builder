@@ -15,7 +15,7 @@ import { beskrivning, kallor, produktnamn, specEtikett, specVarde, synligaSpecar
 import { ExternalLink, FileText, Settings } from "lucide-react";
 import { tillverkarlank } from "@/lib/tillverkarlank";
 import { borrEtikett, borrningar, cylinderstandard, likvardigaCylindrar } from "@/lib/likvardiga";
-import { formatBelopp, inklMoms, prisErbjudande, type PubliktPris } from "@/lib/priser";
+import { forpackningsText, formatBelopp, inklMoms, prisErbjudande, type PubliktPris } from "@/lib/priser";
 import { tolkaFrakt } from "@/lib/korgpris";
 import { hamtaPublikaPriser } from "@/lib/priser-hamta";
 import { serieGrannar } from "@/lib/lankar";
@@ -31,6 +31,18 @@ const META_ORD: Record<string, { suffix: string; erbjudande: string; komponent: 
   de: { suffix: "Daten & Bestellung", erbjudande: "Technische Daten vergleichen und Angebot über Maskinval anfordern.", komponent: "Komponente für die Industrieautomation" },
   es: { suffix: "datos y pedido", erbjudande: "Compare especificaciones y solicite una oferta a través de Maskinval.", komponent: "componente de automatización industrial" },
 };
+
+/** SMC:s kopplingar säljs i förpackning; priset och antalet i korgen gäller den. */
+const FORPACKNING_TEXT: Record<string, string> = {
+  sv: "Säljs i förpackning om {n} st. Priset gäller hela förpackningen, {s} per styck exkl. moms. Antalet i korgen är antal förpackningar.",
+  en: "Sold in packs of {n}. The price is for the whole pack, {s} each excl. VAT. The quantity in the cart is the number of packs.",
+  de: "Verkauf in Packungen à {n} Stück. Der Preis gilt für die ganze Packung, {s} pro Stück zzgl. MwSt. Die Menge im Warenkorb ist die Anzahl der Packungen.",
+  es: "Se vende en paquetes de {n} unidades. El precio es por paquete completo, {s} por unidad sin IVA. La cantidad del carrito es el número de paquetes.",
+};
+function styckpris(p: PubliktPris, locale: Locale): string {
+  const tal = (p.pris / p.forpackning).toLocaleString(locale === "sv" ? "sv-SE" : locale === "de" ? "de-DE" : locale === "es" ? "es-ES" : "en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return locale === "sv" ? `${tal} kr` : `${tal} SEK`;
+}
 
 export const Route = createFileRoute("/$locale/product/$sku")({
   head: ({ params, loaderData }) => {
@@ -67,6 +79,7 @@ export const Route = createFileRoute("/$locale/product/$sku")({
       // Priset inklusive moms, samma som sidan och Googles produktfil visar.
       const prisRad = pris && !pris.fran
         ? t("productPage.priceIncVat").replace("{p}", formatBelopp(inklMoms(pris.pris), locale as Locale))
+          + (pris.forpackning > 1 ? ` (${forpackningsText(pris.forpackning, locale as Locale)})` : "")
         : "";
       const prisText = prisRad && !prisRad.endsWith(".") ? `${prisRad}.` : prisRad;
       const bas = egen || `${displayName} (${sku}) — ${categoryName(product.category.slug, locale, product.category.name)}.`;
@@ -435,6 +448,7 @@ function ProductDetail() {
             företagskunden. Ett dagspris (kontrollerat inom 72 h) är priset
             kunden betalar; ett äldre är indikativt (villkoren avsnitt 3). */}
         {pris ? (
+          <>
           <div className="flex justify-between gap-3">
             <span className="text-muted-foreground">{t("productPage.priceRow")}</span>
             <span className="text-right">
@@ -446,6 +460,14 @@ function ProductDetail() {
               </span>
             </span>
           </div>
+          {pris.forpackning > 1 && (
+            <p className="rounded-md bg-surface-alt px-3 py-2 text-xs text-foreground">
+              {(FORPACKNING_TEXT[locale] ?? FORPACKNING_TEXT.en)
+                .replaceAll("{n}", String(pris.forpackning))
+                .replace("{s}", styckpris(pris, locale as Locale))}
+            </p>
+          )}
+          </>
         ) : (
           <Row k={t("productPage.priceRow")} v={t("productPage.priceOnQuote")} />
         )}

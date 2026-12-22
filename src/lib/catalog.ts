@@ -1,5 +1,8 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { ProductRow } from "./types";
+import type { PubliktPris } from "./priser";
+import { hamtaPublikaPriser } from "./priser-hamta";
+import { lasKatalogfil } from "./katalogfil";
 import { tidsbegransad } from "./tidscache";
 import { hamtaAlla } from "./hamta-alla";
 
@@ -8,13 +11,63 @@ import { hamtaAlla } from "./hamta-alla";
 // eller i sitemapen förrän instansen startades om (se tidscache.ts).
 const KATALOG_TTL_MS = 10 * 60 * 1000;
 
-const katalog = tidsbegransad(hamtaKatalog, KATALOG_TTL_MS);
+/**
+ * Webbläsaren läser hela katalogen med priser ur en enda fil, sparad i
+ * Cloudflares nät (/katalog.json, katalogfil.ts). Förut hämtade varje besökare
+ * den direkt ur databasen, 18 anrop och cirka 3 MB. Servern läser databasen.
+ */
+const iWebblasaren = typeof window !== "undefined";
+
+const filer = new Map<string, ReturnType<typeof tidsbegransad<{ artiklar: ProductRow[]; priser: Record<string, PubliktPris> }>>>();
+function katalogfilen() {
+  // Beskrivningen finns bara på filens språk: en fil per språk.
+  const sprak = /^\/(sv|en|de|es)(\/|$)/.exec(window.location.pathname)?.[1] ?? "sv";
+  let f = filer.get(sprak);
+  if (!f) {
+    f = tidsbegransad(async () => {
+      const r = await fetch(`/katalog.json?sprak=${sprak}`);
+      if (!r.ok) throw new Error(`katalog.json ${r.status}`);
+      return lasKatalogfil(await r.json());
+    }, KATALOG_TTL_MS);
+    filer.set(sprak, f);
+  }
+  return f();
+}
+
+const katalogUrDatabasen = tidsbegransad(hamtaKatalog, KATALOG_TTL_MS);
 
 export function loadCatalog(): Promise<ProductRow[]> {
-  return katalog();
+  if (!iWebblasaren) return katalogUrDatabasen();
+  // Går filen inte att läsa hämtas katalogen ur databasen som förut.
+  return katalogfilen().then((f) => f.artiklar, () => katalogUrDatabasen());
+}
+
+// Priserna fem minuter: de ändras en gång per dag, och korgen läser alltid
+// det aktuella priset.
+const priserUrDatabasen = tidsbegransad(async () => {
+  const skus = (await loadCatalog()).map((p) => p.sku);
+  const delar: string[][] = [];
+  // publika_priser tar högst 500 åt gången.
+  for (let i = 0; i < skus.length; i += 500) delar.push(skus.slice(i, i + 500));
+  return Object.assign({}, ...(await Promise.all(delar.map(hamtaPublikaPriser)))) as Record<string, PubliktPris>;
+}, 5 * 60 * 1000);
+
+/** Priset för varje artikel som har ett, per artikelnummer. */
+export function loadPriser(): Promise<Record<string, PubliktPris>> {
+  if (!iWebblasaren) return priserUrDatabasen();
+  return katalogfilen().then((f) => f.priser, () => priserUrDatabasen());
 }
 
 async function hamtaKatalog(): Promise<ProductRow[]> {
+  // Ett anrop i stället för 18 (migration 20261222210000). Funktionen läser med
+  // anon-nyckelns rättigheter, så inköpspris och marginal kan inte följa med.
+  try {
+    const { data, error } = await (supabase as unknown as {
+      rpc: (fn: string) => Promise<{ data: unknown; error: unknown }>;
+    }).rpc("katalog_json");
+    if (!error && Array.isArray(data) && data.length > 0) return data as ProductRow[];
+  } catch { /* den gamla vägen nedan */ }
+
   const [products, specs] = await Promise.all([
     hamtaAlla((fran, till) => supabase
       .from("products")
@@ -48,7 +101,9 @@ async function hamtaKatalog(): Promise<ProductRow[]> {
 }
 
 export function clearCatalogCache() {
-  katalog.rensa();
+  katalogUrDatabasen.rensa();
+  priserUrDatabasen.rensa();
+  for (const f of filer.values()) f.rensa();
 }
 
 export function bySku(catalog: ProductRow[], sku: string) {

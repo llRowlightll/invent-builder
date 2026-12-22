@@ -854,7 +854,11 @@
     "sumExVat": "Total excl. VAT",
     "vat": "VAT 25%",
     "totalIncVat": "Total incl. VAT",
-    "rowsIndicative": "{n} line(s) have an indicative price, confirmed in the order confirmation."
+    "rowsIndicative": "{n} line(s) have an indicative price, confirmed in the order confirmation.",
+    "clearSearch": "Clear search",
+    "decrease": "Decrease quantity",
+    "increase": "Increase quantity",
+    "remove": "Remove"
   },
   "configuratorPage": {
     "title": "EA Linear Axis",

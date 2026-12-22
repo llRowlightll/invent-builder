@@ -6,9 +6,8 @@
  *
  * Ett från-pris (en serie) räknas inte: det är inget pris för en artikel.
  */
-import { loadCatalog } from "./catalog";
+import { loadCatalog, loadPriser } from "./catalog";
 import { prissattaAv } from "./prissatta-urval";
-import { hamtaPublikaPriser } from "./priser-hamta";
 import type { PubliktPris } from "./priser";
 import { tidsbegransad } from "./tidscache";
 
@@ -38,13 +37,7 @@ export function hamtaPrissatta(): Promise<PrissattArtikel[]> {
 }
 
 async function hamtaPrissattaNu(): Promise<PrissattArtikel[]> {
-  // Hela katalogen, hämtad sida för sida (catalog.ts). En egen skulista med
-  // .limit(5000) gav bara de första 1 000 raderna (API:ts tak).
-  const katalog = await loadCatalog();
-  const skus = katalog.map((p) => p.sku);
-  // publika_priser tar högst 500 åt gången.
-  const priser: Record<string, PubliktPris> = {};
-  for (let i = 0; i < skus.length; i += 500) Object.assign(priser, await hamtaPublikaPriser(skus.slice(i, i + 500)));
+  const [katalog, priser] = await Promise.all([loadCatalog(), loadPriser()]);
   return prissattaAv(katalog, priser).map((p) => ({
     id: p.id,
     sku: p.sku,

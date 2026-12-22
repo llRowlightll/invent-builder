@@ -1,6 +1,7 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { ArrowLeftRight } from "lucide-react";
 import { loadCatalog } from "@/lib/catalog";
+import { noteraDatafel } from "@/lib/datafel";
 import { categoryName } from "@/lib/categories";
 import { borrningar, cylindergrupp, gruppnamn, likvardigaCylindrar, motsvarighetsrepresentant } from "@/lib/likvardiga";
 import { hittaArtikel } from "@/lib/ersattning";
@@ -90,6 +91,7 @@ export const Route = createFileRoute("/$locale/motsvarighet/$sku")({
     try {
       katalog = await loadCatalog();
     } catch {
+      noteraDatafel();
       return { produkt: null, rader: [], grupp: null, representant: null };
     }
     // Typskyltens kod är sällan vårt artikelnummer. Kundgranskningen

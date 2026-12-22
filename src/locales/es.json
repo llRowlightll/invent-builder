@@ -854,7 +854,11 @@
     "sumExVat": "Total sin IVA",
     "vat": "IVA 25 %",
     "totalIncVat": "Total con IVA",
-    "rowsIndicative": "{n} línea(s) con precio orientativo, que se confirma en la confirmación del pedido."
+    "rowsIndicative": "{n} línea(s) con precio orientativo, que se confirma en la confirmación del pedido.",
+    "clearSearch": "Borrar búsqueda",
+    "decrease": "Reducir cantidad",
+    "increase": "Aumentar cantidad",
+    "remove": "Eliminar"
   },
   "configuratorPage": {
     "title": "EA Eje lineal",

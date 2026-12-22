@@ -4,7 +4,7 @@ import { assertEquals } from "jsr:@std/assert@^1";
 import { momsSumma, summeraKorg, tolkaFrakt } from "../src/lib/korgpris.ts";
 import type { PubliktPris } from "../src/lib/priser.ts";
 
-const pris = (sku: string, kr: number, fran = false): PubliktPris => ({ sku, pris: kr, fran, prisdatum: "2026-12-04", dagspris: true, kontrollerad: "2026-12-22" });
+const pris = (sku: string, kr: number, fran = false): PubliktPris => ({ sku, pris: kr, fran, prisdatum: "2026-12-04", dagspris: true, kontrollerad: "2026-12-22", forpackning: 1 });
 
 const PRISER: Record<string, PubliktPris> = {
   "SMC-KQ2H04-M5A": pris("SMC-KQ2H04-M5A", 158),

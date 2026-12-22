@@ -14,7 +14,7 @@
  * Bara uppbyggnaden finns här, så att proven klarar sig utan Supabase; rutten
  * google-produkter.xml hämtar raderna.
  */
-import { I_LAGER_DAGAR, inklMoms, type PubliktPris } from "./priser.ts";
+import { forpackningsText, I_LAGER_DAGAR, inklMoms, type PubliktPris } from "./priser.ts";
 
 export interface FilRad {
   sku: string;
@@ -66,7 +66,9 @@ export function kommerMed(r: FilRad): boolean {
 }
 
 function post(r: FilRad, o: FilVal): string {
-  const namn = r.namn.trim().slice(0, 150);
+  // Priset gäller förpackningen, så titeln måste säga det.
+  const forp = forpackningsText(r.pris.forpackning, "sv");
+  const namn = r.namn.trim().slice(0, 150 - (forp ? forp.length + 2 : 0)) + (forp ? `, ${forp}` : "");
   const text = (r.beskrivning ?? "").replace(/\s+/g, " ").trim() || namn;
   const dagar = r.leveransdagar;
   const iLager = dagar != null && dagar <= I_LAGER_DAGAR;

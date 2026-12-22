@@ -854,7 +854,11 @@
     "sumExVat": "Summe ohne MwSt.",
     "vat": "MwSt. 25 %",
     "totalIncVat": "Gesamt inkl. MwSt.",
-    "rowsIndicative": "{n} Position(en) mit Richtpreis, Bestätigung in der Auftragsbestätigung."
+    "rowsIndicative": "{n} Position(en) mit Richtpreis, Bestätigung in der Auftragsbestätigung.",
+    "clearSearch": "Suche leeren",
+    "decrease": "Menge verringern",
+    "increase": "Menge erhöhen",
+    "remove": "Entfernen"
   },
   "configuratorPage": {
     "title": "EA Linearachse",

@@ -6,7 +6,9 @@ import { loadCatalog } from "@/lib/catalog";
 import { produktnamn } from "@/lib/spec-format";
 import { hamtaPrissatta, type PrissattArtikel } from "@/lib/prissatta";
 import { blandaKategorier } from "@/lib/lankar";
-import { formatBelopp } from "@/lib/priser";
+import { forpackningsText, formatBelopp, inklMoms } from "@/lib/priser";
+import { Prisrad } from "@/components/Prisrad";
+import { noteraDatafel } from "@/lib/datafel";
 import type { ProductRow } from "@/lib/types";
 // Bakgrunden visar en märkeslös linjäraktuator. Fram till 2026-10-05 stod en
 // Siemens-drivenhet med två synliga logotyper bredvid den -- ett fabrikat
@@ -65,8 +67,10 @@ export const Route = createFileRoute("/$locale/")({
       // Bara det som visas följer med till webbläsaren: korten, urvalet och
       // antalet. Hela listan (376 artiklar 2026-12-15) gjorde sidan 56 kB tyngre.
       const pris = { kort: blandaKategorier(prissatta, 8), lista: prislistan(prissatta), antal: prissatta.length };
+      if (br.error || ct.error || ant.error) noteraDatafel();
       return { brands: (br.data ?? []) as Brand[], cats: (ct.data ?? []) as Cat[], antal: ant.count ?? null, pris };
     } catch {
+      noteraDatafel();
       return { brands: [] as Brand[], cats: [] as Cat[], antal: null, pris: { kort: [] as PrissattArtikel[], lista: [] as PrissattArtikel[], antal: 0 } };
     }
   },
@@ -76,10 +80,10 @@ export const Route = createFileRoute("/$locale/")({
 type Cat = { slug: string; name: string };
 
 const PRIS_TEXT: Record<string, { etikett: string; rubrik: string; alla: string; urval: string; moms: string }> = {
-  sv: { etikett: "Pris direkt på sidan", rubrik: "Artiklar med pris", alla: "Alla {n} artiklar med pris", urval: "Ett urval av {n} artiklar med pris", moms: "exkl. moms" },
-  en: { etikett: "Priced online", rubrik: "Items with prices", alla: "All {n} items with prices", urval: "A selection of {n} items with prices", moms: "excl. VAT" },
-  de: { etikett: "Preis direkt online", rubrik: "Artikel mit Preis", alla: "Alle {n} Artikel mit Preis", urval: "Eine Auswahl aus {n} Artikeln mit Preis", moms: "zzgl. MwSt." },
-  es: { etikett: "Precio en línea", rubrik: "Artículos con precio", alla: "Los {n} artículos con precio", urval: "Una selección de {n} artículos con precio", moms: "sin IVA" },
+  sv: { etikett: "Pris direkt på sidan", rubrik: "Artiklar med pris", alla: "Alla {n} artiklar med pris", urval: "Ett urval av {n} artiklar med pris", moms: "Priserna är inkl. moms." },
+  en: { etikett: "Priced online", rubrik: "Items with prices", alla: "All {n} items with prices", urval: "A selection of {n} items with prices", moms: "Prices incl. VAT." },
+  de: { etikett: "Preis direkt online", rubrik: "Artikel mit Preis", alla: "Alle {n} Artikel mit Preis", urval: "Eine Auswahl aus {n} Artikeln mit Preis", moms: "Preise inkl. MwSt." },
+  es: { etikett: "Precio en línea", rubrik: "Artículos con precio", alla: "Los {n} artículos con precio", urval: "Una selección de {n} artículos con precio", moms: "Precios con IVA." },
 };
 
 // Listan under korten: alla prissatta när de är få. Med 376 (2026-12-15) blev
@@ -170,21 +174,29 @@ function Landing() {
   const [featured, setFeatured] = useState<ProductRow[]>([]);
   const [totalBrands, setTotalBrands] = useState(ld.brands.length || 5);
 
+  // Allt finns redan i sidans HTML. Webbläsaren hämtar bara det som saknas,
+  // när servern inte nådde databasen: förut hämtade varje besökare kategorier,
+  // märken och hela katalogen en gång till (2026-12-22).
   useEffect(() => {
-    supabase.from("categories").select("slug,name,products!inner(id)").eq("products.status", "active").limit(1, { referencedTable: "products" }).order("name").then(({ data }) => setCats(data ?? []));
-    supabase.from("brands").select("slug,name").order("name").then(({ data }) => {
-      setBrands(data ?? []);
-      if (data && data.length > 0) setTotalBrands(data.length);
-    });
-
-    loadCatalog().then((catalog) => {
-      const picks = ["FESTO-DSBC", "SMC-CQ2", "PARKER-P1D", "FESTO-HGPP"];
-      const found = picks
-        .map((sku) => catalog.find((p) => p.sku === sku))
-        .filter(Boolean) as ProductRow[];
-      setFeatured(found.length >= 2 ? found : catalog.slice(0, 4));
-    });
-  }, []);
+    if (ld.cats.length === 0) {
+      supabase.from("categories").select("slug,name,products!inner(id)").eq("products.status", "active").limit(1, { referencedTable: "products" }).order("name").then(({ data }) => setCats(data ?? []));
+    }
+    if (ld.brands.length === 0) {
+      supabase.from("brands").select("slug,name").order("name").then(({ data }) => {
+        setBrands(data ?? []);
+        if (data && data.length > 0) setTotalBrands(data.length);
+      });
+    }
+    if (ld.pris.antal === 0) {
+      loadCatalog().then((catalog) => {
+        const picks = ["FESTO-DSBC", "SMC-CQ2", "PARKER-P1D", "FESTO-HGPP"];
+        const found = picks
+          .map((sku) => catalog.find((p) => p.sku === sku))
+          .filter(Boolean) as ProductRow[];
+        setFeatured(found.length >= 2 ? found : catalog.slice(0, 4));
+      }).catch(() => {});
+    }
+  }, [ld]);
 
   /**
    * Ser texten ut som ett artikelnummer? "DSBC-50-100-PPSA-N3", "CQ2B40-50DZ",
@@ -339,12 +351,10 @@ function Landing() {
                   <div className="text-[10px] uppercase tracking-wider text-info font-medium">{p.brand.name}</div>
                   <div className="mt-1.5 font-medium text-foreground group-hover:text-info line-clamp-2 transition">{produktnamn(p, locale)}</div>
                   <div className="mt-1 font-mono text-xs text-muted-foreground">{p.sku}</div>
-                  <div className="mt-auto pt-3 border-t border-border mt-3 flex items-center justify-between">
-                    <span className="text-sm font-semibold text-foreground">
-                      {formatBelopp(p.pris.pris, locale as Locale)}
-                      <span className="ml-1 text-[10px] font-normal text-muted-foreground">{(PRIS_TEXT[locale] ?? PRIS_TEXT.en).moms}</span>
-                    </span>
-                    <span className="text-xs text-info">{t("index.viewProduct")}</span>
+                  <div className="mt-auto pt-3">
+                    <div className="border-t border-border pt-3">
+                      <Prisrad pris={p.pris} leveransdagar={p.lead_time_days} locale={locale as Locale} />
+                    </div>
                   </div>
                 </div>
               </Link>
@@ -352,6 +362,7 @@ function Landing() {
           </div>
           <h3 className="mt-8 text-sm font-semibold text-foreground">
             {(PRIS_TEXT[locale] ?? PRIS_TEXT.en)[ld.pris.antal > ld.pris.lista.length ? "urval" : "alla"].replace("{n}", String(ld.pris.antal))}
+            <span className="ml-2 font-normal text-muted-foreground">{(PRIS_TEXT[locale] ?? PRIS_TEXT.en).moms}</span>
           </h3>
           <ul className="mt-2 grid sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-1 text-sm">
             {ld.pris.lista.map((p) => (
@@ -359,7 +370,10 @@ function Landing() {
                 <Link to="/$locale/product/$sku" params={{ locale, sku: p.sku }} className="text-info hover:underline truncate">
                   {produktnamn(p, locale)}
                 </Link>
-                <span className="shrink-0 text-xs text-muted-foreground">{formatBelopp(p.pris.pris, locale as Locale)}</span>
+                <span className="shrink-0 text-xs text-muted-foreground">
+                  {formatBelopp(inklMoms(p.pris.pris), locale as Locale)}
+                  {p.pris.forpackning > 1 && ` / ${forpackningsText(p.pris.forpackning, locale as Locale)}`}
+                </span>
               </li>
             ))}
           </ul>
