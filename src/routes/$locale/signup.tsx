@@ -367,14 +367,14 @@ function SignupPage() {
                     )}
                   </div>
                   {orgStatus === "invalid" && (
-                    <p className="text-xs text-destructive mt-1">Ogiltigt organisationsnummer</p>
+                    <p className="text-xs text-destructive mt-1">{oversatt(locale, "Ogiltigt organisationsnummer", "Invalid company registration number")}</p>
                   )}
                   {orgStatus === "valid" && (
-                    <p className="text-xs text-success mt-1">Giltigt organisationsnummer</p>
+                    <p className="text-xs text-success mt-1">{oversatt(locale, "Giltigt organisationsnummer", "Valid company registration number")}</p>
                   )}
                 </Field>
               ) : (
-                <Field label="Reg.nr / VAT (valfritt)">
+                <Field label={oversatt(locale, "Reg.nr / VAT (valfritt)", "Reg. no. / VAT (optional)")}>
                   <input
                     value={orgNumber}
                     onChange={(e) => setOrgNumber(e.target.value)}

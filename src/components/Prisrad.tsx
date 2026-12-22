@@ -4,7 +4,7 @@ import { forpackningsText, formatBelopp, I_LAGER_DAGAR, inklMoms, type PubliktPr
 const TEXT: Record<Locale, { inkl: string; exkl: string; fran: string; offert: string; leverans: string; indikativt: string }> = {
   sv: { inkl: "inkl. moms", exkl: "exkl. moms", fran: "från", offert: "Pris i offert, 1–2 arbetsdagar", leverans: "Leverans ca {d} dagar", indikativt: "Indikativt pris" },
   en: { inkl: "incl. VAT", exkl: "excl. VAT", fran: "from", offert: "Price on quote, 1–2 working days", leverans: "Delivery approx. {d} days", indikativt: "Indicative price" },
-  de: { inkl: "inkl. MwSt.", exkl: "zzgl. MwSt.", fran: "ab", offert: "Preis im Angebot, 1–2 Werktage", leverans: "Lieferung ca. {d} Tage", indikativt: "Richtpreis" },
+  de: { inkl: "inkl. MwSt.", exkl: "zzgl. MwSt.", fran: "ab", offert: "Preis im Angebot, 1–2 Arbeitstage", leverans: "Lieferung ca. {d} Tage", indikativt: "Richtpreis" },
   es: { inkl: "con IVA", exkl: "sin IVA", fran: "desde", offert: "Precio en la oferta, 1–2 días laborables", leverans: "Entrega aprox. {d} días", indikativt: "Precio orientativo" },
 };
 

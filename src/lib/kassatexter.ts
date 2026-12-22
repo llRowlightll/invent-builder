@@ -59,8 +59,8 @@ const en: Texter = {
 
 const de: Texter = {
   rubrikOrder: "Bestellen", rubrikOffert: "Angebot anfragen",
-  introOrder: "Geben Sie an, wohin die Ware soll. Sie erhalten innerhalb von 1–2 Werktagen eine Auftragsbestätigung.",
-  introOffert: "Wir melden uns innerhalb von 1–2 Werktagen mit einem Angebot. Es wird keine Bestellung ausgelöst.",
+  introOrder: "Geben Sie an, wohin die Ware soll. Sie erhalten innerhalb von 1–2 Arbeitstagen eine Auftragsbestätigung.",
+  introOffert: "Wir melden uns innerhalb von 1–2 Arbeitstagen mit einem Angebot. Es wird keine Bestellung ausgelöst.",
   baraSverige: "Direkt bestellen können Sie für Lieferungen innerhalb Schwedens. Für andere Länder fragen Sie bitte ein Angebot an, dann nennen wir die Fracht.",
   po: "Bestellung hochladen und Felder ausfüllen lassen", poLaser: "Dokument wird gelesen…",
   poFel: "Das Dokument konnte nicht gelesen werden. Versuchen Sie es mit einem schärferen Bild.",

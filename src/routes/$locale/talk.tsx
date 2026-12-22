@@ -76,7 +76,7 @@ function TalkPage() {
             {t("talkPage.aiEngineerBody")}
           </p>
           <Link
-            to="/$locale/project"
+            to="/$locale/machine-builder"
             params={{ locale }}
             className="mt-4 inline-block text-sm rounded-md bg-primary text-primary-foreground px-4 py-2"
           >

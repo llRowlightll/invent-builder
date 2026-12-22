@@ -53,8 +53,8 @@ type Step = "select" | "ai" | "form";
 
 const KONTAKT = {
   sv: "Vi svarar inom 1–2 arbetsdagar, på svenska eller engelska.",
-  en: "We reply within 1–2 business days, in English or Swedish.",
-  de: "Wir antworten innerhalb von 1–2 Werktagen, auf Englisch oder Schwedisch.",
+  en: "We reply within 1–2 working days, in English or Swedish.",
+  de: "Wir antworten innerhalb von 1–2 Arbeitstagen, auf Englisch oder Schwedisch.",
   es: "Respondemos en 1–2 días laborables, en inglés o sueco.",
 };
 
@@ -381,7 +381,7 @@ function AdvisorPage() {
               <div className="text-3xl">✓</div>
               <div className="font-semibold text-foreground">{t("advisorPage2.sent")}</div>
               <p className="text-sm text-muted-foreground">
-                {oversatt(locale, "Vi återkommer till dig personligen inom 1–2 arbetsdagar.", "We will get back to you personally within 1–2 business days.")}
+                {oversatt(locale, "Vi återkommer till dig personligen inom 1–2 arbetsdagar.", "We will get back to you personally within 1–2 working days.")}
               </p>
               {sentRfqRef && (
                 <p className="text-xs text-muted-foreground font-mono mt-1">

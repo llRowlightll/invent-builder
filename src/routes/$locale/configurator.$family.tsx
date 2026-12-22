@@ -10,9 +10,10 @@ import { variantOf } from "@/lib/catalog/dsbc";
 // configurator_params.label och .value-label är EN kolumn, skriven på
 // engelska. 154 av 156 familjer visade därför "Bore diameter (mm)" och
 // "Without sensing" mitt på den svenska sidan.
-import { paramLabel, valueLabel } from "@/lib/catalog/labels-sv";
+import { konfigRubrik, konfigVal, tillbehorNamn } from "@/lib/konfiguratortexter";
 import { addToShoppingList } from "@/lib/cart";
 import { valjSerieprodukt } from "@/lib/catalog/series-product";
+import { dokumenttitel } from "@/lib/dokumenttitel";
 import { familjetitel } from "@/lib/familjenamn";
 import { SITE, hreflangLinks } from "@/lib/site";
 import { FileText } from "lucide-react";
@@ -136,9 +137,9 @@ function catNounWithArticle(slug: string | null | undefined, locale: string): st
 // sajten inte säger (kritikerrundan 2026-11-18).
 const OFFERT: Record<string, string> = {
   sv: "Välj mått och tillval och få artikelnumret direkt. Pris och leveranstid får du i offerten inom 1–2 arbetsdagar.",
-  en: "Choose dimensions and options and get the part number instantly. Price and lead time come in the quote within 1–2 business days.",
-  de: "Abmessungen und Optionen wählen und sofort die Bestellnummer erhalten. Preis und Lieferzeit erhalten Sie im Angebot innerhalb von 1–2 Werktagen.",
-  es: "Elija dimensiones y opciones y obtenga la referencia al instante. El precio y el plazo de entrega llegan en la oferta en 1–2 días hábiles.",
+  en: "Choose dimensions and options and get the part number instantly. Price and lead time come in the quote within 1–2 working days.",
+  de: "Abmessungen und Optionen wählen und sofort die Bestellnummer erhalten. Preis und Lieferzeit erhalten Sie im Angebot innerhalb von 1–2 Arbeitstagen.",
+  es: "Elija dimensiones y opciones y obtenga la referencia al instante. El precio y el plazo de entrega llegan en la oferta en 1–2 días laborables.",
 };
 
 function configuratorIntro(fam: FamSeo | null, locale: string): string {
@@ -529,10 +530,10 @@ function ConfiguratorPage() {
                 <span className="w-7 h-7 flex items-center justify-center rounded-full bg-primary text-primary-foreground text-sm font-bold flex-shrink-0">
                   {idx + 1}
                 </span>
-                <h3 className="font-semibold text-foreground">{paramLabel(param.label, locale)}</h3>
+                <h3 className="font-semibold text-foreground">{konfigRubrik(param.label, locale)}</h3>
                 {!param.required && (
                   <span className="text-xs text-muted-foreground ml-auto bg-muted px-2 py-0.5 rounded">
-                    Valfritt
+                    {oversatt(locale, "Valfritt", "Optional")}
                   </span>
                 )}
                 {hasValue(selections, param.param_key) && (
@@ -541,7 +542,7 @@ function ConfiguratorPage() {
                       <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
                         <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
                       </svg>
-                      Valt
+                      {oversatt(locale, "Valt", "Selected")}
                     </span>
                     {/* Ett steg i taget, utan att slå ut resten av konfigurationen. */}
                     <button
@@ -551,7 +552,7 @@ function ConfiguratorPage() {
                       }
                       className="text-xs text-muted-foreground hover:text-foreground underline underline-offset-2"
                     >
-                      Rensa
+                      {oversatt(locale, "Rensa", "Clear")}
                     </button>
                   </span>
                 )}
@@ -567,7 +568,7 @@ function ConfiguratorPage() {
                 <div className="flex items-center gap-3">
                   <input
                     type="number"
-                    aria-label={paramLabel(param.label, locale)}
+                    aria-label={konfigRubrik(param.label, locale)}
                     min={lo}
                     max={hi}
                     placeholder={`${lo}–${hi}`}
@@ -601,7 +602,7 @@ function ConfiguratorPage() {
                         }
                         aria-pressed={selected}
                         title={
-                          (val.description || valueLabel(val.label, locale)) +
+                          (val.description || konfigVal(val.label, locale)) +
                           (selected ? ui("taBort", locale) : "")
                         }
                         className={`px-3 py-2 rounded-lg border text-sm font-medium transition-all text-left ${
@@ -618,7 +619,7 @@ function ConfiguratorPage() {
                         <span
                           className={`block text-xs mt-0.5 ${selected ? "text-primary-foreground/80" : "text-muted-foreground"}`}
                         >
-                          {stripLeadingCode(valueLabel(val.label, locale), val.code)}
+                          {stripLeadingCode(konfigVal(val.label, locale), val.code)}
                         </span>
                       </button>
                     );
@@ -740,7 +741,7 @@ function ConfiguratorPage() {
           }) && (
             <div className="bg-white border border-border rounded-xl p-4">
               <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">
-                Dina val
+                {oversatt(locale, "Dina val", "Your selections")}
               </p>
               <div className="space-y-2">
                 {params.map((p) => {
@@ -752,7 +753,7 @@ function ConfiguratorPage() {
                     : val;
                   return (
                     <div key={p.id} className="flex justify-between text-sm gap-2">
-                      <span className="text-muted-foreground shrink-0">{paramLabel(p.label, locale)}</span>
+                      <span className="text-muted-foreground shrink-0">{konfigRubrik(p.label, locale)}</span>
                       <span className="font-medium text-foreground text-right">
                         {display}
                       </span>
@@ -764,7 +765,7 @@ function ConfiguratorPage() {
                 onClick={() => setSelections({})}
                 className="mt-3 text-xs text-muted-foreground hover:text-red-500 transition-colors"
               >
-                Rensa alla val
+                {oversatt(locale, "Rensa alla val", "Reset selections")}
               </button>
             </div>
           )}
@@ -780,7 +781,7 @@ function ConfiguratorPage() {
                 {docs.map((d) => (
                   <li key={d.source_file} className="text-xs text-muted-foreground leading-snug">
                     <FileText className="size-3.5 inline -mt-0.5 mr-1.5 text-muted-foreground" aria-hidden />
-                    {d.doc_title ?? d.source_file}
+                    {dokumenttitel(d.doc_title ?? d.source_file, locale)}
                   </li>
                 ))}
               </ul>
@@ -803,9 +804,7 @@ function ConfiguratorPage() {
                       {acc.accessory_code}
                     </span>
                     <span className="text-sm text-foreground leading-tight">
-                      {acc.name
-                        .replace(acc.accessory_code + " ", "")
-                        .trim()}
+                      {tillbehorNamn(acc.name.replace(acc.accessory_code + " ", ""), locale)}
                     </span>
                   </div>
                 ))}

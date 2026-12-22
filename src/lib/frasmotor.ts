@@ -10,6 +10,7 @@
 export type Fras = readonly [en: string, sv: string, de: string, es: string];
 export type Fraskalla = "en" | "sv" | "bada";
 
+const ENHET = /^(?:mm|cm|µm|bar|kg|kr|rev|min|max|ca|din|npt|rc|vac|vdc|mpa|kpa|nm|hz|kva|kw|led)\.?$/i;
 const KOLUMN: Record<string, 0 | 1 | 2 | 3> = { en: 0, sv: 1, de: 2, es: 3 };
 const fly = (s: string) => s.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&").replace(/ /g, "[ -]");
 const nyckel = (s: string) => s.toLowerCase().replace(/-/g, " ");
@@ -29,8 +30,9 @@ export function skapaFrasmotor(rader: readonly Fras[], egennamn: readonly string
   /** Ord som får stå kvar: koder, versaler, enheter, egennamn. */
   const okandaOrd = (rest: string): boolean =>
     (rest.match(/[\p{L}\d][\p{L}\d\-/.]*/gu) ?? []).some((ord) =>
-      !/\d/.test(ord) && /\p{Ll}{2}/u.test(ord) && !/^(?:mm|cm|bar|kg|kr|rev|min|max|ca|din|npt|rc|vac|vdc|mpa|kpa|nm|hz|kva|kw|led|hz)\.?$/i.test(ord) &&
-      !ord.split(/[-/]/).every((d) => !d || namn.has(d.toLowerCase()) || !/\p{Ll}{2}/u.test(d)));
+      !/\d/.test(ord) && /\p{Ll}{2}/u.test(ord) &&
+      // Del för del, så att "mm/s" och "EtherNet/IP" går igenom.
+      !ord.split(/[-/]/).every((d) => !d || ENHET.test(d) || namn.has(d.toLowerCase()) || !/\p{Ll}{2}/u.test(d)));
 
   return function frasOversatt(text: string, locale: string, kalla: Fraskalla = "bada"): string | null {
     const mal = KOLUMN[locale];
@@ -43,6 +45,8 @@ export function skapaFrasmotor(rader: readonly Fras[], egennamn: readonly string
     for (const m of text.matchAll(re)) {
       const rad = karta.get(nyckel(m[0]));
       if (!rad) continue;
+      // "NO" (normalt öppen) och "ST" är koder, inte orden "no" och "st".
+      if (m[0].length <= 3 && m[0] !== m[0].toLowerCase() && m[0] === m[0].toUpperCase()) continue;
       traffar++;
       const mellan = text.slice(slut, m.index);
       rest += `${mellan}\u0001`;

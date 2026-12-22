@@ -229,11 +229,3 @@ export function runSelection(catalog: ProductRow[], input: SelectionInput): Sele
 
   return { items, orderCode: buildOrderCode(input, actuator), validation, notes };
 }
-
-/** Convert pneumatic cylinder → required electric force. F = P · π · (d/2)² with safety margin. */
-export function pneumaticToForce(pressure_bar: number, bore_mm: number, margin = 1.3): number {
-  const P = pressure_bar * 1e5; // Pa
-  const r = bore_mm / 2 / 1000; // m
-  const F = P * Math.PI * r * r;
-  return Math.round(F * margin);
-}

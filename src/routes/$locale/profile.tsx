@@ -1,3 +1,4 @@
+import { sidMeta } from "@/lib/sidmeta";
 import { oversatt } from "@/lib/oversatt";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
@@ -6,6 +7,7 @@ import { makeT, type Locale } from "@/lib/i18n";
 import { useAuth, useIsAdmin } from "@/lib/auth-context";
 
 export const Route = createFileRoute("/$locale/profile")({
+  head: ({ params }) => sidMeta("profile", params.locale),
   component: ProfilePage,
 });
 

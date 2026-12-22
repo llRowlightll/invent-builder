@@ -215,7 +215,7 @@ function ConfiguratorRunner() {
         {isOverview && (
           <div className="space-y-4">
             <h2 className="text-lg font-semibold">{t("configurator.overview")}</h2>
-            {result && <BomTable result={result} />}
+            {result && <BomTable locale={locale} result={result} />}
             <div className="flex flex-wrap gap-2">
               <button
                 disabled={!result}

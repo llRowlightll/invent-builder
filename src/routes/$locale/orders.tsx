@@ -83,11 +83,11 @@ function paymentLabel(status: string, t: (k: string) => string) {
   return map[status] ?? status;
 }
 
-function StatusBar({ status }: { status: string }) {
+function StatusBar({ status, locale }: { status: string; locale: string }) {
   const idx = STATUS_STEPS.indexOf(status);
   if (status === "cancelled") return (
     <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-red-100 text-red-700 font-medium">
-      ✕ Avbruten
+      ✕ {oversatt(locale, "Avbruten", "Cancelled")}
     </span>
   );
   return (
@@ -123,7 +123,7 @@ function OrderCard({ order, t, locale }: { order: OrderRow; t: (k: string) => st
               {new Date(order.created_at).toLocaleDateString(locStr, { year:"numeric", month:"long", day:"numeric" })}
               {" · "}{items.length} {t("ordersPage.items")}
             </p>
-            <StatusBar status={order.status} />
+            <StatusBar status={order.status} locale={locale} />
           </div>
           <div className="text-right shrink-0">
             {order.total_inc_vat ? (

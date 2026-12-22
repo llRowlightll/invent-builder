@@ -1,37 +1,35 @@
-import { sidMeta } from "@/lib/sidmeta";
+import { sidMeta, sidtext, type Sidnamn } from "@/lib/sidmeta";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { makeT, type Locale } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth-context";
+import { oversatt } from "@/lib/oversatt";
 
 export const Route = createFileRoute("/$locale/app")({
   head: ({ params }) => sidMeta("app", params.locale),
-  component: AppDashboard,
+  component: Kontosida,
 });
 
-const TILES: Array<{
-  to: "/$locale/chat" | "/$locale/wizard" | "/$locale/convert" | "/$locale/configure" | "/$locale/products" | "/$locale/orders";
-  titleKey: "app.tileChatTitle" | "app.tileWizardTitle" | "app.tileConvertTitle" | "app.tileConfiguratorTitle" | "app.tileProductsTitle" | "app.tileOrdersTitle";
-  bodyKey: "app.tileChatBody" | "app.tileWizardBody" | "app.tileConvertBody" | "app.tileConfiguratorBody" | "app.tileProductsBody" | "app.tileOrdersBody";
-  tone: string;
-}> = [
-  { to: "/$locale/chat", titleKey: "app.tileChatTitle", bodyKey: "app.tileChatBody", tone: "var(--info)" },
-  { to: "/$locale/wizard", titleKey: "app.tileWizardTitle", bodyKey: "app.tileWizardBody", tone: "var(--primary)" },
-  { to: "/$locale/convert", titleKey: "app.tileConvertTitle", bodyKey: "app.tileConvertBody", tone: "var(--primary)" },
-  { to: "/$locale/configure", titleKey: "app.tileConfiguratorTitle", bodyKey: "app.tileConfiguratorBody", tone: "var(--primary)" },
-  { to: "/$locale/products", titleKey: "app.tileProductsTitle", bodyKey: "app.tileProductsBody", tone: "var(--primary)" },
-  { to: "/$locale/orders", titleKey: "app.tileOrdersTitle", bodyKey: "app.tileOrdersBody", tone: "var(--primary)" },
+/**
+ * Sidan efter inloggning. Rubrik och beskrivning kommer ur sidmeta.ts, så att
+ * kortet säger samma sak som sidan det leder till, på alla fyra språken.
+ */
+const KONTO: { sida: Sidnamn; to: string; emoji: string }[] = [
+  { sida: "orders", to: "/$locale/orders", emoji: "📦" },
+  { sida: "projects", to: "/$locale/projects", emoji: "🗂️" },
+  { sida: "shopping-list", to: "/$locale/shopping-list", emoji: "🛒" },
+  { sida: "profile", to: "/$locale/profile", emoji: "🏢" },
+  { sida: "claims", to: "/$locale/claims", emoji: "🔧" },
 ];
 
-function AppDashboard() {
+function Kontosida() {
   const { locale } = Route.useParams();
   const t = makeT(locale as Locale);
   const navigate = useNavigate();
   const { user, loading } = useAuth();
 
   useEffect(() => {
-    if (!loading && !user)
-      navigate({ to: "/$locale/login", params: { locale }, replace: true });
+    if (!loading && !user) navigate({ to: "/$locale/login", params: { locale }, replace: true });
   }, [loading, user, navigate, locale]);
 
   if (loading || !user)
@@ -39,44 +37,36 @@ function AppDashboard() {
 
   return (
     <div className="container-page py-12">
-      <h1 className="text-3xl font-semibold tracking-tight">
-        {t("app.welcome")}, {user.email}
-      </h1>
-      <p className="text-sm text-muted-foreground mt-1">{t("app.dashboardLead")}</p>
+      <h1 className="text-3xl font-semibold tracking-tight">{t("app.welcome")}!</h1>
+      <p className="mt-1 text-sm text-muted-foreground break-all">
+        {oversatt(locale, "Inloggad som {0}", "Signed in as {0}", [user.email ?? ""])}
+      </p>
 
-      <div className="mt-8 grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {TILES.map((tile) => (
-          <Link
-            key={tile.to}
-            to={tile.to}
-            params={{ locale }}
-            className="group rounded-xl border border-border bg-card p-5 hover:border-gold/60 transition-colors"
-          >
-            <span
-              className="inline-block size-2 rounded-full mb-3"
-              style={{ background: tile.tone }}
-            />
-            <h3 className="font-semibold text-foreground group-hover:underline">
-              {t(tile.titleKey)}
-            </h3>
-            <p className="mt-2 text-sm text-muted-foreground">{t(tile.bodyKey)}</p>
-          </Link>
-        ))}
+      <div className="mt-8 grid gap-4 sm:grid-cols-2">
+        <Link to="/$locale/machine-builder" params={{ locale }}
+          className="rounded-xl bg-primary p-6 text-primary-foreground transition hover:opacity-95">
+          <h2 className="text-lg font-semibold">✨ {t("nav.machineBuilder")}</h2>
+          <p className="mt-1 text-sm text-primary-foreground/80">{sidtext("machine-builder", locale)[1]}</p>
+        </Link>
+        <Link to="/$locale/products" params={{ locale }}
+          className="rounded-xl border border-border bg-card p-6 transition hover:border-info">
+          <h2 className="text-lg font-semibold">🔎 {t("nav.products")}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">{t("app.tileProductsBody")}</p>
+        </Link>
       </div>
 
-      <p className="mt-10 text-xs text-muted-foreground">
-        <Link to="/$locale" params={{ locale }} className="underline">
-          ← {t("common.back")}
-        </Link>
-        {" · "}
-        <Link to="/$locale/admin/import" params={{ locale }} className="underline">
-          {t("nav.admin")}
-        </Link>
-        {" · "}
-        <Link to="/$locale/settings" params={{ locale }} className="underline">
-          {t("nav.settings")}
-        </Link>
-      </p>
+      <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {KONTO.map(({ sida, to, emoji }) => {
+          const [titel, text] = sidtext(sida, locale);
+          return (
+            <Link key={sida} to={to as never} params={{ locale } as never}
+              className="group rounded-xl border border-border bg-card p-5 transition hover:border-info">
+              <h2 className="font-semibold text-foreground group-hover:underline">{emoji} {titel}</h2>
+              <p className="mt-1.5 text-sm text-muted-foreground">{text}</p>
+            </Link>
+          );
+        })}
+      </div>
     </div>
   );
 }

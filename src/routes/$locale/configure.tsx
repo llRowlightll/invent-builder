@@ -40,7 +40,7 @@ const TEXT: Record<Sprak, {
   },
   en: {
     titel: "Product configurator — cylinders, valves and grippers",
-    beskrivning: (n) => `Configure ${n} product families step by step: choose dimensions and options and get the part number instantly. Price and lead time come in the quote within 1–2 business days.`,
+    beskrivning: (n) => `Configure ${n} product families step by step: choose dimensions and options and get the part number instantly. Price and lead time come in the quote within 1–2 working days.`,
     h1: "Product configurator",
     intro: "Choose a product family and configure your item step by step — get your order code instantly.",
     alla: "All", slag: "Stroke", sok: "Search series, e.g. DSBC or CP96",
@@ -49,7 +49,7 @@ const TEXT: Record<Sprak, {
   },
   de: {
     titel: "Produktkonfigurator — Zylinder, Ventile und Greifer",
-    beskrivning: (n) => `${n} Produktfamilien Schritt für Schritt konfigurieren: Abmessungen und Optionen wählen und sofort die Bestellnummer erhalten. Preis und Lieferzeit erhalten Sie im Angebot innerhalb von 1–2 Werktagen.`,
+    beskrivning: (n) => `${n} Produktfamilien Schritt für Schritt konfigurieren: Abmessungen und Optionen wählen und sofort die Bestellnummer erhalten. Preis und Lieferzeit erhalten Sie im Angebot innerhalb von 1–2 Arbeitstagen.`,
     h1: "Produktkonfigurator",
     intro: "Wählen Sie eine Produktfamilie und konfigurieren Sie Ihren Artikel Schritt für Schritt — die Bestellnummer erhalten Sie sofort.",
     alla: "Alle", slag: "Hub", sok: "Serie suchen, z. B. DSBC oder CP96",
@@ -58,7 +58,7 @@ const TEXT: Record<Sprak, {
   },
   es: {
     titel: "Configurador de productos — cilindros, válvulas y pinzas",
-    beskrivning: (n) => `Configure ${n} familias de productos paso a paso: elija dimensiones y opciones y obtenga la referencia al instante. El precio y el plazo de entrega llegan en la oferta en 1–2 días hábiles.`,
+    beskrivning: (n) => `Configure ${n} familias de productos paso a paso: elija dimensiones y opciones y obtenga la referencia al instante. El precio y el plazo de entrega llegan en la oferta en 1–2 días laborables.`,
     h1: "Configurador de productos",
     intro: "Elija una familia de productos y configure su artículo paso a paso — obtenga su código de pedido al instante.",
     alla: "Todos", slag: "Carrera", sok: "Buscar serie, p. ej. DSBC o CP96",
