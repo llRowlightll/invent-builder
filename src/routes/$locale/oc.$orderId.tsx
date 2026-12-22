@@ -50,7 +50,7 @@ function docRef(orderId: string) {
   return `OC-${orderId.slice(0, 8).toUpperCase()}`;
 }
 
-export default function PublicOCPage() {
+function PublicOCPage() {
   const { locale, orderId } = Route.useParams();
   const [company, setCompany] = useState<CompanySettings | null>(null);
   const [order, setOrder] = useState<Order | null>(null);
@@ -222,7 +222,7 @@ export default function PublicOCPage() {
                 </tr>
               </tbody>
             </table>
-            {momsnot(moms, "sv") && <p className="mt-2 text-[11px] text-muted-foreground leading-snug">{momsnot(moms, "sv")}</p>}
+            {momsnot(moms, "sv") && <p className="mt-2 text-xs text-muted-foreground leading-snug">{momsnot(moms, "sv")}</p>}
           </div>
 
           {/* Terms */}
@@ -252,7 +252,7 @@ export default function PublicOCPage() {
               {co.bankgiro && <div>Bankgiro: {co.bankgiro}</div>}
               {co.vat && <div>Momsreg.nr: {co.vat}</div>}
             </div>
-            <div className="text-right text-muted-foreground text-[11px] max-w-48">
+            <div className="text-right text-muted-foreground text-xs max-w-48">
               <p>Tack för din beställning!</p>
               <p className="mt-1">Vid frågor, kontakta oss via e-post eller telefon.</p>
             </div>

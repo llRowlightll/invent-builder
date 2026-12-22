@@ -1,3 +1,4 @@
+import { oversatt } from "@/lib/oversatt";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { makeT, type Locale } from "@/lib/i18n";
@@ -23,7 +24,7 @@ export const Route = createFileRoute("/$locale/configurator/schema/$schemaId")({
   head: ({ params }) => {
     const t = makeT(params.locale as Locale);
     return {
-      meta: [{ title: `${t("configurator.title")} — ${params.schemaId}` }],
+      meta: [{ name: "robots", content: "noindex, nofollow" }, { title: `${t("configurator.title")} — ${params.schemaId}` }],
     };
   },
   component: ConfiguratorRunner,
@@ -63,7 +64,7 @@ function ConfiguratorRunner() {
         // sidan visade "This page didn't load".
         const sj = normalizeSchema(s.schema_json);
         setSchema(sj);
-        setTitle((locale === "sv" ? s.title_sv : s.title_en) ?? schemaId);
+        setTitle((oversatt(locale, s.title_sv, s.title_en)) ?? schemaId);
         setValues(defaultsFromSchema(sj));
       }
       setRules((r as ConfigRule[]) ?? []);
@@ -147,7 +148,7 @@ function ConfiguratorRunner() {
                   i === stepIdx ? "bg-foreground text-background" : "hover:bg-accent"
                 }`}
               >
-                {i + 1}. {locale === "sv" ? s.title_sv : s.title_en}
+                {i + 1}. {oversatt(locale, s.title_sv, s.title_en)}
               </button>
             </li>
           ))}
@@ -163,7 +164,7 @@ function ConfiguratorRunner() {
           </li>
         </ol>
         <div className="mt-6 rounded-md border border-border bg-card p-3">
-          <div className="text-[10px] uppercase tracking-widest text-muted-foreground">
+          <div className="text-[11px] uppercase tracking-widest text-muted-foreground">
             {t("configurator.orderCode")}
           </div>
           <div className="mt-1 font-mono text-xs break-all">{orderCode}</div>
@@ -174,7 +175,7 @@ function ConfiguratorRunner() {
         {!isOverview && current && (
           <div className="rounded-lg border border-border bg-card p-6">
             <h2 className="text-lg font-semibold">
-              {locale === "sv" ? current.title_sv : current.title_en}
+              {oversatt(locale, current.title_sv, current.title_en)}
             </h2>
             <div className="mt-5 grid sm:grid-cols-2 gap-4">
               {(current.fields ?? []).map((f) => (
@@ -255,7 +256,7 @@ function FieldInput({
   locale: Locale;
   onChange: (v: unknown) => void;
 }) {
-  const label = locale === "sv" ? field.label_sv : field.label_en;
+  const label = oversatt(locale, field.label_sv, field.label_en);
   if (field.type === "select" && field.options) {
     return (
       <label className="block text-sm">

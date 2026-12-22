@@ -1,3 +1,4 @@
+import { oversatt } from "./oversatt.ts";
 /**
  * Momsraden på offert och orderbekräftelse. Själva regeln finns i databasen
  * (momstyp/momssats i 20261113060000_momsregel.sql) så att ordern, sidorna
@@ -14,11 +15,11 @@ export function momsrad(b: Momsbesked, locale: string): string {
   const procent = `${Math.round(b.sats * 100)} %`;
   switch (b.typ) {
     case "omvand":
-      return sv ? "Moms 0 % – omvänd betalningsskyldighet" : "VAT 0 % – reverse charge";
+      return oversatt(locale, "Moms 0 % – omvänd betalningsskyldighet", "VAT 0 % – reverse charge");
     case "export":
-      return sv ? "Moms 0 % – export utanför EU" : "VAT 0 % – export outside the EU";
+      return oversatt(locale, "Moms 0 % – export utanför EU", "VAT 0 % – export outside the EU");
     default:
-      return sv ? `Moms ${procent}` : `VAT ${procent}`;
+      return oversatt(locale, "Moms {0}", "VAT {0}", [procent]);
   }
 }
 
@@ -26,14 +27,10 @@ export function momsrad(b: Momsbesked, locale: string): string {
 export function momsnot(b: Momsbesked, locale: string): string | null {
   const sv = locale === "sv";
   if (b.typ === "omvand") {
-    return sv
-      ? "Omvänd betalningsskyldighet enligt artikel 196 i mervärdesskattedirektivet (2006/112/EG): köparen redovisar momsen. Gäller med giltigt momsregistreringsnummer."
-      : "Reverse charge under Article 196 of the VAT Directive (2006/112/EC): the buyer accounts for the VAT. Applies with a valid VAT registration number.";
+    return oversatt(locale, "Omvänd betalningsskyldighet enligt artikel 196 i mervärdesskattedirektivet (2006/112/EG): köparen redovisar momsen. Gäller med giltigt momsregistreringsnummer.", "Reverse charge under Article 196 of the VAT Directive (2006/112/EC): the buyer accounts for the VAT. Applies with a valid VAT registration number.");
   }
   if (b.typ === "export") {
-    return sv
-      ? "Export utanför EU: ingen svensk moms. Tull och importmoms betalas av mottagaren."
-      : "Export outside the EU: no Swedish VAT. Customs duty and import VAT are paid by the recipient.";
+    return oversatt(locale, "Export utanför EU: ingen svensk moms. Tull och importmoms betalas av mottagaren.", "Export outside the EU: no Swedish VAT. Customs duty and import VAT are paid by the recipient.");
   }
   return null;
 }

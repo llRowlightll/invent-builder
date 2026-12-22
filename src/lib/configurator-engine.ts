@@ -1,3 +1,4 @@
+import { oversatt } from "./oversatt.ts";
 // Tiny JSON-logic-ish evaluator for configurator rules.
 // Supported ops: ==, !=, <, <=, >, >=, and, or, not, var, in
 export type LogicNode =
@@ -212,7 +213,7 @@ export function validate(
     if (evalLogic(r.if_json, values)) {
       out.push({
         level: r.severity,
-        message: locale === "sv" ? r.message_sv : r.message_en,
+        message: oversatt(locale, r.message_sv, r.message_en),
         goto_step: r.goto_step,
       });
     }

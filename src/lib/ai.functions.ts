@@ -217,7 +217,7 @@ export const aiAskKnowledge = createServerFn({ method: "POST" })
       // Bara de källor modellen säger att den använde (se skiljKallrad).
       const delat = skiljKallrad(svar.text.trim(), sources);
       // Hellre ett kortare svar som slutar på en hel rad än ett som slutar mitt i ett ord.
-      const answer = svar.klippt ? avslutaKlipptSvar(delat.svar, isSv) : delat.svar;
+      const answer = svar.klippt ? avslutaKlipptSvar(delat.svar, data.locale ?? "sv") : delat.svar;
       return { answer, sources: delat.kallor, source: "ai" };
     }
 

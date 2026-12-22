@@ -1,3 +1,4 @@
+import { oversatt } from "@/lib/oversatt";
 import { Statusmarke, Statusprick } from "@/components/design/Statusmarke";
 import type { Tillstand } from "@/lib/design/status";
 
@@ -31,8 +32,8 @@ const BERAKNINGSSTATUS: Record<string, { text: [string, string]; tillstand: Till
 };
 
 export function Resultatstatus({ locale, resultat }: { locale: string; resultat: ResultatData }) {
-  const sv = locale === "sv";
-  const tx = (s: string, e: string) => (sv ? s : e);
+  const tx = (s: string, e: string, varden?: readonly unknown[]) => oversatt(locale, s, e, varden);
+  const par = (p?: readonly [string, string]) => (p ? tx(p[0], p[1]) : undefined);
   const statusar: Array<{ ja: boolean; namn: string; nej: string }> = [
     { ja: resultat.status.underlagKomplett, namn: tx("Underlag komplett", "Data complete"), nej: tx("Uppgifter saknas eller väntar på ditt besked.", "Data missing or awaiting your decision.") },
     { ja: resultat.status.dimensioneringUtford, namn: tx("Dimensionering utförd", "Sizing performed"), nej: tx("Bygger på en preliminär uppskattning.", "Based on a preliminary estimate.") },
@@ -74,7 +75,7 @@ export function Resultatstatus({ locale, resultat }: { locale: string; resultat:
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-medium text-foreground">{b.namn}</span>
                     {b.resultat && <span className="tabular text-foreground">{b.resultat}</span>}
-                    <Statusmarke tillstand={st?.tillstand ?? "komplettering"} text={st ? st.text[sv ? 0 : 1] : b.status} locale={locale} />
+                    <Statusmarke tillstand={st?.tillstand ?? "komplettering"} text={par(st?.text) ?? b.status} locale={locale} />
                   </div>
                   <p className="mt-1 max-w-prose text-xs text-muted-foreground">{b.metod}</p>
                 </li>

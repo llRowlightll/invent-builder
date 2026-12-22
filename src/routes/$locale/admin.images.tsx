@@ -55,7 +55,7 @@ const PROVIDER_META: Record<
   },
 };
 
-export default function AdminImagesPage() {
+function AdminImagesPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [provider, setProvider] = useState<Provider>("pollinations");

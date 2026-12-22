@@ -83,9 +83,9 @@ Deno.test("inte en cylinder, eller okänd typ: null så att sidan inte påstår 
 
 Deno.test("borrEtikett säger 'samma' bara när den är lika", () => {
   const a = p("A", "a", "Gripper", { bore_mm: "16" });
-  assertEquals(borrEtikett(a, p("B", "b", "Gripper", { bore_mm: "16" }), true), "Samma borrning Ø16");
-  assertEquals(borrEtikett(a, p("C", "c", "Gripper", { bore_mm: "12,16,20" }), true), "Finns i Ø16");
-  assertEquals(borrEtikett(a, p("D", "d", "Gripper", { bore_mm: "17" }), true), "Närliggande storlek Ø17 — jämför");
+  assertEquals(borrEtikett(a, p("B", "b", "Gripper", { bore_mm: "16" }), "sv"), "Samma borrning Ø16");
+  assertEquals(borrEtikett(a, p("C", "c", "Gripper", { bore_mm: "12,16,20" }), "sv"), "Finns i Ø16");
+  assertEquals(borrEtikett(a, p("D", "d", "Gripper", { bore_mm: "17" }), "sv"), "Närliggande storlek Ø17 — jämför");
 });
 
 Deno.test("en rad per familj -- slagvarianter av samma serie visas inte två gånger", () => {

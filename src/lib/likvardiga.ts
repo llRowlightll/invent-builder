@@ -18,6 +18,7 @@
  *     har den, "samma borrning" bara när den är lika, annars "finns i".
  *     Slaglängd nämns inte -- familjerader anger största slag, inte ett slag.
  */
+import { oversatt } from "./oversatt.ts";
 import type { ProductRow } from "./types";
 
 export type Cylindergrupp =
@@ -39,8 +40,8 @@ const GRUPPNAMN: Record<Cylindergrupp, [string, string]> = {
   patron: ["Patroncylinder", "Cartridge cylinder"],
 };
 
-export function gruppnamn(g: Cylindergrupp, sv: boolean): string {
-  return GRUPPNAMN[g][sv ? 0 : 1];
+export function gruppnamn(g: Cylindergrupp, locale: string): string {
+  return oversatt(locale, ...GRUPPNAMN[g]);
 }
 
 /** ISO-standarden i ett fritt värde ("ISO 15552 / VDMA", "ISO 6432 (Ø8–25)"). */
@@ -188,8 +189,8 @@ export function likvardigaCylindrar(produkt: ProductRow, katalog: ProductRow[], 
     }
 
     const sammaStd = !!egen.standard && egen.standard === g.standard;
-    const typSv = sammaStd ? `Samma standard (${egen.standard})` : gruppnamn(egen.grupp, true);
-    const typEn = sammaStd ? `Same standard (${egen.standard})` : gruppnamn(egen.grupp, false);
+    const typSv = sammaStd ? `Samma standard (${egen.standard})` : gruppnamn(egen.grupp, "sv");
+    const typEn = sammaStd ? `Same standard (${egen.standard})` : gruppnamn(egen.grupp, "en");
     traffar.push({
       p: k,
       poang: (sammaStd ? 0 : 10) + borrPoang,
@@ -222,15 +223,15 @@ export function likvardigaCylindrar(produkt: ProductRow, katalog: ProductRow[], 
  * Etikett för alternativ som inte är cylindrar (gripdon m.fl. från
  * get_similar_products): "samma borrning" bara när den är lika.
  */
-export function borrEtikett(produkt: ProductRow, kand: ProductRow, sv: boolean): string | null {
+export function borrEtikett(produkt: ProductRow, kand: ProductRow, locale: string): string | null {
   const a = borrningar(produkt.specs?.bore_mm?.value);
   const b = borrningar(kand.specs?.bore_mm?.value);
   if (a.enstaka.length !== 1 || antal(a) !== 1 || antal(b) === 0) return null;
   const d = a.enstaka[0];
   const r = rymmer(b, d);
-  if (r === 0) return sv ? `Samma borrning Ø${d}` : `Same bore Ø${d}`;
-  if (r !== null) return sv ? `Finns i Ø${d}` : `Available in Ø${d}`;
-  return sv ? `Närliggande storlek ${borrText(b)} — jämför` : `Nearby size ${borrText(b)} — compare`;
+  if (r === 0) return oversatt(locale, "Samma borrning Ø{0}", "Same bore Ø{0}", [d]);
+  if (r !== null) return oversatt(locale, "Finns i Ø{0}", "Available in Ø{0}", [d]);
+  return oversatt(locale, "Närliggande storlek {0} — jämför", "Nearby size {0} — compare", [borrText(b)]);
 }
 
 /**

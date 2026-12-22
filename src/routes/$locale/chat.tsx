@@ -1,3 +1,5 @@
+import { oversatt } from "@/lib/oversatt";
+import { sidMeta } from "@/lib/sidmeta";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { aiVarning } from "@/lib/ai-varning";
 import { useEffect, useRef, useState } from "react";
@@ -24,28 +26,7 @@ export const Route = createFileRoute("/$locale/chat")({
   validateSearch: (search: Record<string, unknown>) => ({
     q: typeof search.q === "string" ? search.q : undefined,
   }),
-  head: ({ params }) => {
-    const locale = params.locale;
-    const t = makeT(locale as Locale);
-    // Kanonisk adress och språkversioner saknades (indexeringen 2026-11-19).
-    const beskrivning: Record<string, string> = {
-      sv: "AI-ingenjören hjälper dig hitta rätt industrikomponent. Beskriv din applikation på svenska eller engelska.",
-      en: "The AI engineer helps you find the right industrial component. Describe your application in your own words.",
-      de: "Der KI-Ingenieur hilft Ihnen, die richtige Industriekomponente zu finden. Beschreiben Sie Ihre Anwendung mit eigenen Worten.",
-      es: "El ingeniero de IA le ayuda a encontrar el componente industrial adecuado. Describa su aplicación con sus propias palabras.",
-    };
-    return {
-      meta: [
-        { title: `${t("nav.chat")} — ${t("common.appName")}` },
-        { name: "description", content: beskrivning[locale] ?? beskrivning.en },
-        { property: "og:url", content: `${SITE}/${locale}/chat` },
-      ],
-      links: [
-        { rel: "canonical", href: `${SITE}/${locale}/chat` },
-        ...hreflangLinks("chat"),
-      ],
-    };
-  },
+  head: ({ params }) => sidMeta("chat", params.locale),
   component: ChatPage,
 });
 
@@ -110,19 +91,19 @@ function buildHistory(msgs: Msg[]): ChatMessage[] {
 }
 
 /** Generate smart follow-up chip suggestions based on what the AI found */
-function generateFollowups(aiResult: AiSearchResult, isSv: boolean): string[] {
+function generateFollowups(aiResult: AiSearchResult, locale: string): string[] {
   const chips: string[] = [];
   if (!aiResult.brand_slug) {
-    chips.push(isSv ? "Vilket märke föredrar du?" : "Which brand do you prefer?");
+    chips.push(oversatt(locale, "Vilket märke föredrar du?", "Which brand do you prefer?"));
   }
   if (aiResult.category_slug?.includes("cylinder")) {
-    chips.push(isSv ? "Behövs kapslingsklass IP67?" : "Do you need IP67 rating?");
+    chips.push(oversatt(locale, "Behövs kapslingsklass IP67?", "Do you need IP67 rating?"));
   }
   if (aiResult.category_slug?.includes("electric") || aiResult.category_slug?.includes("servo")) {
-    chips.push(isSv ? "Vilket fieldbus — PROFINET eller EtherNet/IP?" : "Which fieldbus — PROFINET or EtherNet/IP?");
+    chips.push(oversatt(locale, "Vilket fieldbus — PROFINET eller EtherNet/IP?", "Which fieldbus — PROFINET or EtherNet/IP?"));
   }
   if (!aiResult.category_slug?.includes("vacuum") && !aiResult.category_slug?.includes("gripper")) {
-    chips.push(isSv ? "Visa relaterade tillbehör och ventiler" : "Show related accessories and valves");
+    chips.push(oversatt(locale, "Visa relaterade tillbehör och ventiler", "Show related accessories and valves"));
   }
   return chips.slice(0, 2);
 }
@@ -328,9 +309,9 @@ function ChatPage() {
       if (physics.isSystem) {
         // Pick & place — return each subsystem separately
         const systemDef = [
-          { label: isSv ? "Linjäraxel (horisontell rörelse)" : "Linear axis (horizontal)", cats: ["cylinder", "rodless", "electric-actuator", "linear"] },
-          { label: isSv ? "Vertikal axel / lyftcylinder" : "Vertical axis / lift cylinder", cats: ["cylinder", "compact"] },
-          { label: isSv ? "Gripklo (end effector)" : "Gripper (end effector)", cats: ["gripper"] },
+          { label: oversatt(locale, "Linjäraxel (horisontell rörelse)", "Linear axis (horizontal)"), cats: ["cylinder", "rodless", "electric-actuator", "linear"] },
+          { label: oversatt(locale, "Vertikal axel / lyftcylinder", "Vertical axis / lift cylinder"), cats: ["cylinder", "compact"] },
+          { label: oversatt(locale, "Gripklo (end effector)", "Gripper (end effector)"), cats: ["gripper"] },
         ];
 
         for (const sys of systemDef) {
@@ -386,9 +367,7 @@ function ChatPage() {
         // client-side), then replace an intro placeholder with ranked main-actuator
         // options from groq-advisor — the SAME hardened, catalog-grounded pipeline
         // machine-builder uses, instead of chat's own free-text design generation.
-        const introText = isSv
-          ? `Pick & place-system — hämtar rekommenderade komponenter...`
-          : `Pick & place system — fetching recommended components...`;
+        const introText = oversatt(locale, "Pick & place-system — hämtar rekommenderade komponenter...", "Pick & place system — fetching recommended components...");
         setMsgs((m) => [...m, { role: "assistant", text: introText }]);
 
         for (const grp of systemGroups) {
@@ -434,7 +413,7 @@ function ChatPage() {
         // den -- och en extern stötdämpare skulle "realisera" de resterande
         // 40 mm. Motorn har slag-, kraft- och miljöfilter, skriver bara om det
         // som står i datat och redovisar det som inte uppfylls som nackdel.
-        const vantar = isSv ? "Väljer komponenter mot kraven…" : "Selecting components against the requirements…";
+        const vantar = oversatt(locale, "Väljer komponenter mot kraven…", "Selecting components against the requirements…");
         setMsgs((m) => [...m, { role: "assistant", text: vantar }]);
         const svar = await advisorOptionsCall(q, locale).catch(() => null);
         const valda = new Set((svar?.options ?? []).map((o) => o.sku));
@@ -456,19 +435,15 @@ function ChatPage() {
         const ovriga = deduped.filter((p) => !valda.has(p.sku)).slice(0, 4);
         if (ovriga.length > 0) {
           const rubrik = svar?.options?.length
-            ? (isSv ? "Fler artiklar i katalogen för samma sökning:" : "More catalogue items for the same search:")
-            : (isSv
-              ? "Artiklar i katalogen för sökningen. Motiveringen kunde inte hämtas just nu, så de är inte prövade mot dina krav:"
-              : "Catalogue items for the search. The analysis could not be fetched right now, so they have not been checked against your requirements:");
+            ? (oversatt(locale, "Fler artiklar i katalogen för samma sökning:", "More catalogue items for the same search:"))
+            : (oversatt(locale, "Artiklar i katalogen för sökningen. Motiveringen kunde inte hämtas just nu, så de är inte prövade mot dina krav:", "Catalogue items for the search. The analysis could not be fetched right now, so they have not been checked against your requirements:"));
           setMsgs((m) => [
             ...m,
-            { role: "assistant", text: rubrik, followups: generateFollowups(aiResult, isSv) },
+            { role: "assistant", text: rubrik, followups: generateFollowups(aiResult, locale) },
             { role: "products" as MsgRole, products: ovriga, aiResult },
           ]);
         } else if (!svar?.options?.length) {
-          const noMatch = isSv
-            ? `Inga produkter i katalogen uppfyller de beräknade kraven (min borr ${physics.minBore_mm ?? "—"} mm, min slag ${physics.minStroke_mm ?? "—"} mm). Kontakta oss via Rådgivaren för en offert på rätt storlek.`
-            : `No products in the catalog meet the calculated requirements (min bore ${physics.minBore_mm ?? "—"} mm, min stroke ${physics.minStroke_mm ?? "—"} mm). Contact us via the Advisor for a custom quote.`;
+          const noMatch = oversatt(locale, "Inga produkter i katalogen uppfyller de beräknade kraven (min borr {0} mm, min slag {1} mm). Kontakta oss via Rådgivaren för en offert på rätt storlek.", "No products in the catalog meet the calculated requirements (min bore {0} mm, min stroke {1} mm). Contact us via the Advisor for a custom quote.", [physics.minBore_mm ?? "—", physics.minStroke_mm ?? "—"]);
           setMsgs((m) => [...m, { role: "assistant", text: noMatch }]);
         }
       }
@@ -488,7 +463,7 @@ function ChatPage() {
     const history = buildHistory(msgs);
     // Use the already-computed data URL (from handleImageSelect) — no objectURL to revoke
     const preview = imagePreview ?? "";
-    const label = question.trim() || (isSv ? "Identifiera denna komponent" : "Identify this component");
+    const label = question.trim() || (oversatt(locale, "Identifiera denna komponent", "Identify this component"));
     setMsgs((m) => [...m, { role: "user", text: label, imagePreview: preview || undefined }]);
     setBusy(true);
     setImageFile(null);
@@ -511,14 +486,14 @@ function ChatPage() {
           if (found.length) {
             setMsgs((m) => [...m, {
               role: "assistant",
-              text: isSv ? `Hittade ${found.length} relaterade produkter:` : `Found ${found.length} related products:`,
+              text: oversatt(locale, "Hittade {0} relaterade produkter:", "Found {0} related products:", [found.length]),
             }, { role: "products", products: found, aiResult }]);
           }
         }
       }
     } catch (err) {
       console.error("Vision chat error:", err);
-      setMsgs((m) => [...m, { role: "assistant", text: isSv ? "Bildanalys misslyckades." : "Image analysis failed." }]);
+      setMsgs((m) => [...m, { role: "assistant", text: oversatt(locale, "Bildanalys misslyckades.", "Image analysis failed.") }]);
     }
     setBusy(false);
     setTimeout(() => inputRef.current?.focus(), 100);
@@ -559,6 +534,8 @@ function ChatPage() {
 
   return (
     <div className="container-page py-6 max-w-4xl">
+      <h1 className="text-2xl font-semibold tracking-tight">{t("chatPage.title")}</h1>
+      <p className="mt-1 mb-4 max-w-2xl text-sm text-muted-foreground">{t("chatPage.leadSv")}</p>
 
       {/* Input — always at top */}
       <div className="rounded-xl border border-border bg-card overflow-hidden">
@@ -566,14 +543,15 @@ function ChatPage() {
         {imagePreview && (
           <div className="px-3 pt-3 flex items-start gap-2">
             <div className="relative">
-              <img src={imagePreview} alt="Vald bild" className="h-16 w-16 object-cover rounded-md border border-border" />
+              <img src={imagePreview} alt="" className="h-16 w-16 object-cover rounded-md border border-border" />
               <button
                 onClick={clearImage}
-                className="absolute -top-1.5 -right-1.5 size-4 rounded-full bg-destructive text-white text-[10px] flex items-center justify-center leading-none"
+                aria-label={oversatt(locale, "Ta bort bilden", "Remove the image")}
+                className="absolute -top-1.5 -right-1.5 size-4 rounded-full bg-destructive text-white text-[11px] flex items-center justify-center leading-none"
               >✕</button>
             </div>
             <p className="text-xs text-muted-foreground pt-1">
-              {isSv ? "Bild bifogad — skriv en fråga eller skicka direkt för identifiering" : "Image attached — add a question or send for identification"}
+              {oversatt(locale, "Bild bifogad — skriv en fråga eller skicka direkt för identifiering", "Image attached — add a question or send for identification")}
             </p>
           </div>
         )}
@@ -590,7 +568,7 @@ function ChatPage() {
           <button
             onClick={() => imageInputRef.current?.click()}
             disabled={busy}
-            title={isSv ? "Bifoga bild på komponent eller maskin" : "Attach image of component or machine"}
+            title={oversatt(locale, "Bifoga bild på komponent eller maskin", "Attach image of component or machine")}
             className={`px-2.5 py-2.5 rounded-md border transition flex-shrink-0 text-base ${
               imageFile
                 ? "border-info bg-info/10 text-info"
@@ -604,8 +582,9 @@ function ChatPage() {
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && send()}
+            aria-label={t("chatPage.inputPlaceholder")}
             placeholder={imageFile
-              ? (isSv ? "Vad vill du veta om bilden? (valfritt)" : "What do you want to know about the image? (optional)")
+              ? (oversatt(locale, "Vad vill du veta om bilden? (valfritt)", "What do you want to know about the image? (optional)"))
               : t("chatPage.inputPlaceholder")}
             className="flex-1 px-3 py-2.5 rounded-md border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-info/50"
             autoFocus
@@ -621,7 +600,7 @@ function ChatPage() {
             {t("chatPage.sendButton")}
           </button>
         </div>
-        <p className="px-3 pb-2 -mt-1 text-[11px] text-muted-foreground">{aiVarning(locale)}</p>
+        <p className="px-3 pb-2 -mt-1 text-xs text-muted-foreground">{aiVarning(locale)}</p>
 
         {/* Compare bar */}
         {compare.length > 0 && (
@@ -641,7 +620,7 @@ function ChatPage() {
         {/* Example chips — only before first search */}
         {visibleMsgs.length === 0 && (
           <div className="px-3 pb-3 border-t border-border pt-2">
-            <p className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground mb-2">
+            <p className="text-xs uppercase tracking-[0.14em] text-muted-foreground mb-2">
               {t("chatPage.tryExample")}
             </p>
             <div className="flex flex-wrap gap-1.5">
@@ -649,7 +628,7 @@ function ChatPage() {
                 <button
                   key={q}
                   onClick={() => { setText(q); inputRef.current?.focus(); }}
-                  className="text-[11px] px-2.5 py-1 rounded-full border border-border text-muted-foreground hover:border-info hover:text-info transition"
+                  className="text-xs px-2.5 py-1 rounded-full border border-border text-muted-foreground hover:border-info hover:text-info transition"
                 >
                   {q}
                 </button>
@@ -708,7 +687,7 @@ function ChatPage() {
                     )}
                     <div className="space-y-2">
                       {m.advisorOptions.map((opt) => (
-                        <AdvisorOptionCard key={opt.sku} opt={opt} requirements={m.advisorRequirements ?? null} isSv={isSv} locale={locale} fraga={m.advisorFraga ?? ""} />
+                        <AdvisorOptionCard key={opt.sku} opt={opt} requirements={m.advisorRequirements ?? null} locale={locale} fraga={m.advisorFraga ?? ""} />
                       ))}
                     </div>
                   </div>
@@ -726,7 +705,7 @@ function ChatPage() {
                         {m.sources && m.sources.length > 0 && (
                           <div className="mt-2 pt-2 border-t border-border/50 flex flex-wrap gap-1">
                             {m.sources.map((s, si) => (
-                              <span key={si} className="text-[10px] px-1.5 py-0.5 rounded bg-info/10 text-info/80 font-mono">
+                              <span key={si} className="text-[11px] px-1.5 py-0.5 rounded bg-info/10 text-info/80 font-mono">
                                 <FileText className="size-3 inline -mt-0.5 mr-0.5" aria-hidden />{s}
                               </span>
                             ))}
@@ -740,7 +719,7 @@ function ChatPage() {
                           <button
                             key={q}
                             onClick={() => { setText(q); inputRef.current?.focus(); }}
-                            className="text-[11px] px-3 py-1.5 rounded-full border border-info/40 text-info hover:bg-info/10 transition bg-info/5"
+                            className="text-xs px-3 py-1.5 rounded-full border border-info/40 text-info hover:bg-info/10 transition bg-info/5"
                           >
                             {q} →
                           </button>
@@ -782,8 +761,8 @@ const ADVISOR_BADGE_COLORS: Record<string, string> = {
   "Alternativa": "bg-muted text-muted-foreground",
 };
 
-function AdvisorOptionCard({ opt, requirements, isSv, locale, fraga }: {
-  opt: AdvisorOption; requirements: AdvisorRequirements | null; isSv: boolean; locale: string; fraga: string;
+function AdvisorOptionCard({ opt, requirements, locale, fraga }: {
+  opt: AdvisorOption; requirements: AdvisorRequirements | null; locale: string; fraga: string;
 }) {
   // Det som måste läggas till för att alternativet ska hålla, t.ex. bromsen
   // när personal står under lasten. Det får inte bara stå i rutan överst.
@@ -794,7 +773,7 @@ function AdvisorOptionCard({ opt, requirements, isSv, locale, fraga }: {
     <div className="rounded-xl border border-border bg-card p-4">
       <div className="flex items-start justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-2 flex-wrap">
-          <span className={`text-[11px] px-2 py-0.5 rounded-full font-semibold ${ADVISOR_BADGE_COLORS[opt.badge] ?? "bg-muted text-muted-foreground"}`}>
+          <span className={`text-xs px-2 py-0.5 rounded-full font-semibold ${ADVISOR_BADGE_COLORS[opt.badge] ?? "bg-muted text-muted-foreground"}`}>
             {opt.badge}
           </span>
           <span className="font-semibold text-sm text-foreground">{opt.name}</span>
@@ -807,7 +786,7 @@ function AdvisorOptionCard({ opt, requirements, isSv, locale, fraga }: {
           onClick={() => { try { if (fraga.trim()) sessionStorage.setItem("mv_starta", fraga); } catch { /* blockerad lagring */ } }}
           className="text-info text-xs font-medium shrink-0 hover:underline"
         >
-          {isSv ? "Fullständig stycklista →" : "Full BOM →"}
+          {oversatt(locale, "Fullständig stycklista →", "Full BOM →")}
         </a>
       </div>
       {tillkommer.map((k, i) => (
@@ -842,17 +821,17 @@ function AdvisorOptionCard({ opt, requirements, isSv, locale, fraga }: {
           {showForce && (
             <AdvisorDimBar
               label={requirements!.pressure_bar
-                ? (isSv ? `Kraft @ ${requirements!.pressure_bar} bar` : `Force @ ${requirements!.pressure_bar} bar`)
-                : (isSv ? "Matningskraft" : "Feed force")}
+                ? (oversatt(locale, "Kraft vid {0} bar", "Force at {0} bar", [requirements!.pressure_bar]))
+                : oversatt(locale, "Matningskraft", "Feed force")}
               required={requirements!.required_force_n!} available={opt.force_n!} unit="N"
-              requiredLabel={isSv ? "Krävs" : "Required"} availableLabel={isSv ? "Ger" : "Delivers"}
+              requiredLabel={oversatt(locale, "Krävs", "Required")} availableLabel={oversatt(locale, "Ger", "Delivers")}
             />
           )}
           {showStroke && (
             <AdvisorDimBar
-              label={isSv ? "Slaglängd" : "Stroke"}
+              label={oversatt(locale, "Slaglängd", "Stroke")}
               required={requirements!.required_stroke_mm!} available={opt.stroke_mm!} unit="mm"
-              requiredLabel={isSv ? "Krävs" : "Required"} availableLabel={isSv ? "Klarar" : "Rated"}
+              requiredLabel={oversatt(locale, "Krävs", "Required")} availableLabel={oversatt(locale, "Klarar", "Rated")}
             />
           )}
         </div>
@@ -871,7 +850,7 @@ function AdvisorDimBar({ label, required, available, unit, requiredLabel, availa
   const margin = required > 0 ? available / required : null;
   return (
     <div className="min-w-[140px] flex-1">
-      <div className="flex items-baseline justify-between text-[11px] mb-1">
+      <div className="flex items-baseline justify-between text-xs mb-1">
         <span className="text-muted-foreground">{label}</span>
         <span className={`font-semibold ${meets ? "text-success-deep" : "text-destructive"}`}>
           {margin != null ? `${margin.toFixed(1)}×` : meets ? "✓" : "⚠"}
@@ -881,7 +860,7 @@ function AdvisorDimBar({ label, required, available, unit, requiredLabel, availa
         <div className={`absolute inset-y-0 left-0 rounded-full ${meets ? "bg-success" : "bg-destructive/70"}`} style={{ width: `${availPct}%` }} />
         <div className="absolute inset-y-0 w-[2px] bg-foreground/50" style={{ left: `${reqPct}%` }} />
       </div>
-      <div className="flex items-center justify-between text-[10px] text-muted-foreground mt-0.5">
+      <div className="flex items-center justify-between text-[11px] text-muted-foreground mt-0.5">
         <span>{requiredLabel} {required.toLocaleString()} {unit}</span>
         <span>{availableLabel} {available.toLocaleString()} {unit}</span>
       </div>
@@ -925,11 +904,11 @@ function ProductCard({
       </div>
       <div className="p-3 flex flex-col flex-1">
       <div className="flex justify-between items-start gap-1">
-        <div className="text-[10px] text-info font-medium uppercase tracking-wider">{p.brand.name}</div>
+        <div className="text-[11px] text-info font-medium uppercase tracking-wider">{p.brand.name}</div>
         <button
           onClick={onCompare}
           title={tCard("productsPage.compareLink")}
-          className={`text-[10px] px-1.5 py-0.5 rounded border transition ${
+          className={`text-[11px] px-1.5 py-0.5 rounded border transition ${
             inCompare
               ? "border-info bg-info/10 text-info"
               : "border-border text-muted-foreground hover:border-info hover:text-info"
@@ -950,7 +929,7 @@ function ProductCard({
       {Object.keys(p.specs).length > 0 && (
         <div className="mt-2 flex flex-wrap gap-1">
           {synligaSpecar(p.specs).slice(0, 2).map(([k, v]) => (
-            <span key={k} className="text-[10px] bg-surface-alt px-1.5 py-0.5 rounded text-muted-foreground">
+            <span key={k} className="text-[11px] bg-surface-alt px-1.5 py-0.5 rounded text-muted-foreground">
               {specEtikett(k, locale)}: {specVarde(k, v, locale)}
             </span>
           ))}
@@ -962,7 +941,7 @@ function ProductCard({
           <button
             type="button"
             onClick={handleAddToCart}
-            className={`text-[11px] font-medium transition ${added ? "text-success-deep" : "text-muted-foreground hover:text-info"}`}
+            className={`text-xs font-medium transition ${added ? "text-success-deep" : "text-muted-foreground hover:text-info"}`}
           >
             {added ? "✓" : "+"}
           </button>

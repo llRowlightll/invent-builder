@@ -37,7 +37,7 @@ const FIELDS: Field[] = [
   { key: "bankgiro",  label: "Bankgiro",              placeholder: "123-4567" },
 ];
 
-export default function AdminSettingsPage() {
+function AdminSettingsPage() {
   const { locale } = Route.useParams();
   const { isAdmin, authLoading } = useAdminGuard();
 

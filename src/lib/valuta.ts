@@ -1,3 +1,4 @@
+import { oversatt, talsprak } from "./oversatt.ts";
 /**
  * Omräkning av en offert från kronor till kundens valuta.
  *
@@ -40,11 +41,9 @@ export function valutanot(
 ): string | null {
   if (!arValuta(v.valuta) || !v.kurs) return null;
   const sv = locale === "sv";
-  const kurs = v.kurs.toLocaleString(sv ? "sv-SE" : "en-GB", { maximumFractionDigits: 4 });
-  const paslag = (v.paslag ?? STANDARD_PASLAG).toLocaleString(sv ? "sv-SE" : "en-GB");
-  return sv
-    ? `Priser i ${v.valuta}, omräknade från SEK med Riksbankens kurs ${kurs} kr/${v.valuta}${v.datum ? ` (${v.datum})` : ""} och ${paslag} % valutapåslag.`
-    : `Prices in ${v.valuta}, converted from SEK at the Riksbank rate of ${kurs} SEK/${v.valuta}${v.datum ? ` (${v.datum})` : ""} plus a ${paslag} % currency surcharge.`;
+  const kurs = v.kurs.toLocaleString(talsprak(locale), { maximumFractionDigits: 4 });
+  const paslag = (v.paslag ?? STANDARD_PASLAG).toLocaleString(talsprak(locale));
+  return oversatt(locale, "Priser i {0}, omräknade från SEK med Riksbankens kurs {1} kr/{0}{2} och {3} % valutapåslag.", "Prices in {0}, converted from SEK at the Riksbank rate of {1} SEK/{0}{2} plus a {3} % currency surcharge.", [v.valuta, kurs, v.datum ? ` (${v.datum})` : "", paslag]);
 }
 
 /**

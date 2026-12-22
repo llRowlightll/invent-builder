@@ -124,7 +124,7 @@
   /* Industrial orange accent */
   --gold: oklch(0.72 0.15 55);
   --gold-foreground: oklch(0.18 0.02 265);
-  --info: oklch(0.586 0.17 42);  /* 4.50:1 mot vitt — text-info används 210 ggr */
+  --info: oklch(0.55 0.16 42);   /* 5,2:1 mot vitt, 4,5:1 på info/10 */
 
   /* Status — signalfärger, en betydelse var */
   --warning: oklch(0.83 0.15 90);        /* #F2C94C */
@@ -160,8 +160,8 @@
   --danger-surface: oklch(0.965 0.025 25);
   --danger-deep: oklch(0.5 0.19 27);     /* 5,9:1 mot vitt */
 
-  --cta: oklch(0.586 0.17 42);           /* = info: vit text klarar 4,5:1 */
-  --cta-hover: oklch(0.54 0.165 42);
+  --cta: oklch(0.55 0.16 42);            /* = info: vit text 5,2:1 */
+  --cta-hover: oklch(0.5 0.155 42);
   --cta-foreground: oklch(0.99 0.005 95);
 
   --border: oklch(0.22 0.04 265 / 0.12);

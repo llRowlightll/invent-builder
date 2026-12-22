@@ -1,22 +1,19 @@
+import { oversatt } from "@/lib/oversatt";
+import { inloggningsfel, internAdress } from "@/lib/inloggningsfel";
+import { sidMeta } from "@/lib/sidmeta";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { makeT, type Locale } from "@/lib/i18n";
 import { MailCheck } from "lucide-react";
-import { textParam } from "@/lib/sokparam";
+import { textparametrar } from "@/lib/sokparam";
+
+// Utanför rutten: skriven på plats tappar TypeScript parametrarnas namn.
+const lasAdressen = textparametrar("redirect");
 
 export const Route = createFileRoute("/$locale/login")({
-  validateSearch: z.object({ redirect: textParam() }),
-  head: ({ params }) => {
-    const t = makeT(params.locale as Locale);
-    return {
-      meta: [
-        { title: `${t("auth.loginTitle")} — ${t("common.appName")}` },
-        { name: "description", content: t("auth.loginSubtitle") },
-      ],
-    };
-  },
+  validateSearch: lasAdressen,
+  head: ({ params }) => sidMeta("login", params.locale),
   component: LoginPage,
 });
 
@@ -43,11 +40,12 @@ function LoginPage() {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     setLoading(false);
     if (error) {
-      setError(error.message);
+      setError(inloggningsfel(error, locale));
       return;
     }
-    if (redirect) {
-      navigate({ to: redirect as never });
+    const tillbaka = internAdress(redirect);
+    if (tillbaka) {
+      navigate({ to: tillbaka as never });
     } else {
       navigate({ to: "/$locale/app", params: { locale } });
     }
@@ -70,27 +68,23 @@ function LoginPage() {
           onClick={() => { setShowForgot(false); setForgotSent(false); }}
           className="text-xs text-muted-foreground hover:text-info mb-6 flex items-center gap-1"
         >
-          ← {locale === "sv" ? "Tillbaka till inloggning" : "Back to login"}
+          ← {oversatt(locale, "Tillbaka till inloggning", "Back to login")}
         </button>
         <h1 className="text-2xl font-semibold tracking-tight">
-          {locale === "sv" ? "Återställ lösenord" : "Reset password"}
+          {oversatt(locale, "Återställ lösenord", "Reset password")}
         </h1>
         <p className="text-sm text-muted-foreground mt-1">
-          {locale === "sv"
-            ? "Ange din e-post så skickar vi en återställningslänk."
-            : "Enter your email and we'll send you a reset link."}
+          {oversatt(locale, "Ange din e-post så skickar vi en återställningslänk.", "Enter your email and we'll send you a reset link.")}
         </p>
 
         {forgotSent ? (
           <div className="mt-8 rounded-xl border border-success bg-success-surface p-5 text-center space-y-2">
             <MailCheck className="size-8 mx-auto text-info" aria-hidden />
             <p className="font-semibold text-foreground">
-              {locale === "sv" ? "Kolla din inkorg!" : "Check your inbox!"}
+              {oversatt(locale, "Kolla din inkorg!", "Check your inbox!")}
             </p>
             <p className="text-sm text-muted-foreground">
-              {locale === "sv"
-                ? `Vi har skickat en återställningslänk till ${forgotEmail}`
-                : `We've sent a reset link to ${forgotEmail}`}
+              {oversatt(locale, "Vi har skickat en återställningslänk till {0}", "We've sent a reset link to {0}", [forgotEmail])}
             </p>
           </div>
         ) : (
@@ -102,7 +96,8 @@ function LoginPage() {
                 autoFocus
                 value={forgotEmail}
                 onChange={(e) => setForgotEmail(e.target.value)}
-                placeholder="du@foretag.se"
+                autoComplete="email"
+                placeholder={oversatt(locale, "namn@foretag.se", "name@company.com")}
                 className="w-full rounded-md border border-input bg-card px-3 py-2 text-sm"
               />
             </Field>
@@ -113,7 +108,7 @@ function LoginPage() {
             >
               {forgotLoading
                 ? t("common.loading")
-                : locale === "sv" ? "Skicka återställningslänk" : "Send reset link"}
+                : oversatt(locale, "Skicka återställningslänk", "Send reset link")}
             </button>
           </form>
         )}
@@ -130,6 +125,7 @@ function LoginPage() {
           <input
             type="email"
             required
+            autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             className="w-full rounded-md border border-input bg-card px-3 py-2 text-sm"
@@ -137,24 +133,26 @@ function LoginPage() {
         </Field>
         <div>
           <div className="flex items-center justify-between mb-1.5">
-            <span className="text-xs uppercase tracking-wider text-muted-foreground">{t("auth.password")}</span>
+            <label htmlFor="losenord" className="text-xs uppercase tracking-wider text-muted-foreground">{t("auth.password")}</label>
             <button
               type="button"
               onClick={() => { setShowForgot(true); setForgotEmail(email); }}
               className="text-xs text-info hover:underline"
             >
-              {locale === "sv" ? "Glömt lösenordet?" : "Forgot password?"}
+              {oversatt(locale, "Glömt lösenordet?", "Forgot password?")}
             </button>
           </div>
           <input
+            id="losenord"
             type="password"
             required
+            autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             className="w-full rounded-md border border-input bg-card px-3 py-2 text-sm"
           />
         </div>
-        {error && <p className="text-sm text-destructive">{error}</p>}
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <button
           type="submit"
           disabled={loading}

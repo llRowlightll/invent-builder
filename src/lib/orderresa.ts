@@ -1,8 +1,9 @@
+import { oversatt, talsprak } from "./oversatt.ts";
 /**
  * Kundens spårning: tolkning av orderns_resa (migration 20261112190000).
  * Ren logik utan IO, så att den kan provas (tests/orderresa.test.ts).
  */
-type Sprak = "sv" | "en";
+type Sprak = string;
 
 export interface ResaSteg { kod: string; klar: boolean; delvis?: boolean; tid: string | null }
 export interface ResaRad {
@@ -52,35 +53,33 @@ export function arbetsdagarTill(datum: string, idag: Date = new Date()): number 
 export function etaText(r: Pick<Resa, "eta" | "eta_kalla">, sprak: Sprak, idag: Date = new Date()): { datum: string; om: string | null } | null {
   if (!r.eta) return null;
   const dt = new Date(`${r.eta.slice(0, 10)}T12:00:00`);
-  const datum = dt.toLocaleDateString(sprak === "sv" ? "sv-SE" : "en-GB", { weekday: "long", day: "numeric", month: "long" });
+  const datum = dt.toLocaleDateString(talsprak(sprak), { weekday: "long", day: "numeric", month: "long" });
   const ca = r.eta_kalla === "uppskattning";
   if (r.eta_kalla === "levererad") return { datum, om: null };
   const n = arbetsdagarTill(r.eta, idag);
-  let om: string;
-  if (sprak === "sv") {
-    om = n <= 0 ? (ca ? "Uppskattat till idag" : "Idag") : `Om ${ca ? "ca " : ""}${n} arbetsdag${n === 1 ? "" : "ar"}`;
-  } else {
-    om = n <= 0 ? (ca ? "Estimated today" : "Today") : `In ${ca ? "about " : ""}${n} working day${n === 1 ? "" : "s"}`;
-  }
-  return { datum: ca ? `${sprak === "sv" ? "ca " : "approx. "}${datum}` : datum, om };
+  const om = n <= 0
+    ? (ca ? oversatt(sprak, "Uppskattat till idag", "Estimated today") : oversatt(sprak, "Idag", "Today"))
+    : n === 1
+      ? (ca ? oversatt(sprak, "Om ca 1 arbetsdag", "In about 1 working day") : oversatt(sprak, "Om 1 arbetsdag", "In 1 working day"))
+      : (ca ? oversatt(sprak, "Om ca {0} arbetsdagar", "In about {0} working days", [n]) : oversatt(sprak, "Om {0} arbetsdagar", "In {0} working days", [n]));
+  return { datum: ca ? `${oversatt(sprak, "ca ", "approx. ")}${datum}` : datum, om };
 }
 
 /** Chippen per artikel. */
 export function radstatus(r: ResaRad, sprak: Sprak): { text: string; klass: string } {
-  const sv = sprak === "sv";
   const datum = r.bekraftad_leverans
-    ? new Date(`${r.bekraftad_leverans}T12:00:00`).toLocaleDateString(sv ? "sv-SE" : "en-GB", { day: "numeric", month: "short" })
+    ? new Date(`${r.bekraftad_leverans}T12:00:00`).toLocaleDateString(talsprak(sprak), { day: "numeric", month: "short" })
     : null;
   switch (r.status) {
-    case "delivered": return { text: sv ? "Levererad" : "Delivered", klass: "bg-success-surface text-success-deep" };
-    case "shipped": return { text: sv ? "På väg" : "On its way", klass: "bg-info-surface text-info" };
+    case "delivered": return { text: oversatt(sprak, "Levererad", "Delivered"), klass: "bg-success-surface text-success-deep" };
+    case "shipped": return { text: oversatt(sprak, "På väg", "On its way"), klass: "bg-info-surface text-info" };
     case "acknowledged":
-      if (r.skickat > 0) return { text: sv ? `${r.skickat} av ${r.qty} på väg` : `${r.skickat} of ${r.qty} on its way`, klass: "bg-info-surface text-info" };
-      return { text: datum ? (sv ? `Bekräftad · ${datum}` : `Confirmed · ${datum}`) : (sv ? "Bekräftad" : "Confirmed"), klass: "bg-success-surface text-success-deep" };
-    case "backordered": return { text: sv ? "Restnoterad" : "Backordered", klass: "bg-warning-surface text-warning-deep" };
-    case "cancelled": return { text: sv ? "Struken" : "Cancelled", klass: "bg-muted text-muted-foreground" };
-    case "returned": return { text: sv ? "Returnerad" : "Returned", klass: "bg-muted text-muted-foreground" };
-    case "ordered": return { text: sv ? "Beställd" : "Ordered", klass: "bg-muted text-foreground" };
-    default: return { text: sv ? "Mottagen" : "Received", klass: "bg-muted text-foreground" };
+      if (r.skickat > 0) return { text: oversatt(sprak, "{0} av {1} på väg", "{0} of {1} on its way", [r.skickat, r.qty]), klass: "bg-info-surface text-info" };
+      return { text: datum ? (oversatt(sprak, "Bekräftad · {0}", "Confirmed · {0}", [datum])) : (oversatt(sprak, "Bekräftad", "Confirmed")), klass: "bg-success-surface text-success-deep" };
+    case "backordered": return { text: oversatt(sprak, "Restnoterad", "Backordered"), klass: "bg-warning-surface text-warning-deep" };
+    case "cancelled": return { text: oversatt(sprak, "Struken", "Cancelled"), klass: "bg-muted text-muted-foreground" };
+    case "returned": return { text: oversatt(sprak, "Returnerad", "Returned"), klass: "bg-muted text-muted-foreground" };
+    case "ordered": return { text: oversatt(sprak, "Beställd", "Ordered"), klass: "bg-muted text-foreground" };
+    default: return { text: oversatt(sprak, "Mottagen", "Received"), klass: "bg-muted text-foreground" };
   }
 }

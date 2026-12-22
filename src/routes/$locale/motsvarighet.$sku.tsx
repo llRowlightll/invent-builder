@@ -1,6 +1,8 @@
+import { oversatt } from "@/lib/oversatt";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { ArrowLeftRight } from "lucide-react";
 import { loadCatalog } from "@/lib/catalog";
+import { noteraDatafel } from "@/lib/datafel";
 import { categoryName } from "@/lib/categories";
 import { borrningar, cylindergrupp, gruppnamn, likvardigaCylindrar, motsvarighetsrepresentant } from "@/lib/likvardiga";
 import { hittaArtikel } from "@/lib/ersattning";
@@ -90,6 +92,7 @@ export const Route = createFileRoute("/$locale/motsvarighet/$sku")({
     try {
       katalog = await loadCatalog();
     } catch {
+      noteraDatafel();
       return { produkt: null, rader: [], grupp: null, representant: null };
     }
     // Typskyltens kod är sällan vårt artikelnummer. Kundgranskningen
@@ -104,8 +107,8 @@ export const Route = createFileRoute("/$locale/motsvarighet/$sku")({
     const g = cylindergrupp(produkt);
     return {
       produkt,
-      rader: lika.map((x) => ({ p: x.p, etikett: sv ? x.etikett.sv : x.etikett.en })),
-      grupp: g ? gruppnamn(g.grupp, sv) : null,
+      rader: lika.map((x) => ({ p: x.p, etikett: oversatt(params.locale, x.etikett.sv, x.etikett.en) })),
+      grupp: g ? gruppnamn(g.grupp, params.locale) : null,
       representant: motsvarighetsrepresentant(produkt, katalog).sku,
     };
   },
@@ -203,7 +206,7 @@ function Motsvarighet() {
                       <Link to="/$locale/product/$sku" params={{ locale, sku: r.p.sku }} className="text-info hover:underline">
                         {produktnamn(r.p, locale)}
                       </Link>
-                      <div className="font-mono text-[11px] text-muted-foreground">{r.p.sku}</div>
+                      <div className="font-mono text-xs text-muted-foreground">{r.p.sku}</div>
                     </td>
                     <td className="px-3 py-2 text-xs">{r.etikett}</td>
                     <td className="px-3 py-2 whitespace-nowrap">{v(r.p, "bore_mm")}</td>

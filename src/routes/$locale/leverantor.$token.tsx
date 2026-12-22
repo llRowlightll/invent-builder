@@ -113,7 +113,7 @@ function belopp(n: number | null, valuta: string) {
   return `${n.toLocaleString("sv-SE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${valuta}`;
 }
 
-export default function LeverantorSida() {
+function LeverantorSida() {
   const { locale, token } = Route.useParams();
   const t = locale === "sv" ? T.sv : T.en;
   const [po, setPo] = useState<Inkopsorder | null>(null);

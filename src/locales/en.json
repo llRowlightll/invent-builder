@@ -49,7 +49,11 @@
     "assemblies": "Assemblies",
     "new": "What's New",
     "profile": "Profile",
-    "menu": "Menu"
+    "menu": "Menu",
+    "language": "Language",
+    "skipToContent": "Skip to content",
+    "addedToCart": "Added to cart",
+    "viewCart": "View cart"
   },
   "landing": {
     "heroTitle": "Find the right industrial component. Fast.",
@@ -313,7 +317,8 @@
     "filterBoreNote": "A series counts when the size is available in it. Stroke is chosen on the product page."
   },
   "chatPage": {
-    "leadSv": "Describe what you need — I search the full catalog and explain why.",
+    "title": "AI engineer",
+    "leadSv": "Describe what you need. I search the full catalogue and explain why.",
     "greetingSv": "Hi! Describe what you need and I'll find the right components for you. For example: \"50mm bore cylinder for 20kg load\" or \"vacuum gripper for glass surfaces\".",
     "noMatchSv": "No exact matches found. Try a different keyword, e.g. product name or category.",
     "errorSv": "Something went wrong. Please try again.",
@@ -354,8 +359,8 @@
     "checkEmailTitle": "Confirm your email",
     "checkEmailBody": "Check your inbox! Click the confirmation link and then sign in — your profile is already filled in.",
     "checkEmailNote": "The link takes you directly to your profile. Nothing more to do right now.",
-    "passwordMinLength": "Password must be at least 6 characters.",
-    "passwordPlaceholder": "At least 6 characters",
+    "passwordMinLength": "Password must be at least 8 characters.",
+    "passwordPlaceholder": "At least 8 characters",
     "invalidOrgNumber": "Invalid organisation number — please check the format (e.g. 556123-4567).",
     "orgNumberRequired": "Organisation number is required for Swedish companies."
   },
@@ -572,7 +577,7 @@
     "browseProducts": "Browse products",
     "onlyDiffs": "Show differences only",
     "showAll": "Show all rows",
-    "addToList": "Add to shopping list",
+    "addToList": "Add to cart",
     "viewProduct": "View product",
     "mixedWarning": "Mixed categories",
     "specsNotComp": "Specifications may not be comparable",
@@ -854,7 +859,11 @@
     "sumExVat": "Total excl. VAT",
     "vat": "VAT 25%",
     "totalIncVat": "Total incl. VAT",
-    "rowsIndicative": "{n} line(s) have an indicative price, confirmed in the order confirmation."
+    "rowsIndicative": "{n} line(s) have an indicative price, confirmed in the order confirmation.",
+    "clearSearch": "Clear search",
+    "decrease": "Decrease quantity",
+    "increase": "Increase quantity",
+    "remove": "Remove"
   },
   "configuratorPage": {
     "title": "EA Linear Axis",

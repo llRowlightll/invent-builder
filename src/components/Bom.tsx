@@ -34,7 +34,7 @@ export function BomTable({
               <td className="p-3 font-mono text-xs">{it.product.sku}</td>
               <td className="p-3">
                 {it.product.name}
-                <div className="text-[11px] text-muted-foreground">{it.why}</div>
+                <div className="text-xs text-muted-foreground">{it.why}</div>
               </td>
               <td className="p-3 text-right">{it.qty}</td>
               <td className="p-3 text-right text-xs text-muted-foreground">

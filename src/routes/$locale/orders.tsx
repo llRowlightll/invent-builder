@@ -1,3 +1,5 @@
+import { oversatt, talsprak } from "@/lib/oversatt";
+import { sidMeta } from "@/lib/sidmeta";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { makeT, type Locale } from "@/lib/i18n";
@@ -6,12 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { ClipboardList, FileText, Inbox, Package, Receipt, Truck } from "lucide-react";
 
 export const Route = createFileRoute("/$locale/orders")({
-  head: () => ({
-    meta: [
-      { title: "Mina ordrar — Maskinval" },
-      { name: "robots", content: "noindex" },
-    ],
-  }),
+  head: ({ params }) => sidMeta("orders", params.locale),
   component: OrdersPage,
 });
 
@@ -27,12 +24,12 @@ interface RfqRow {
   created_at: string;
 }
 
-const RFQ_STATUS_META: Record<string, { dot: string; text: string; label: string }> = {
-  new:        { dot: "bg-info",                       text: "text-info",                        label: "Mottagen" },
-  processing: { dot: "bg-warning",     text: "text-warning-deep",       label: "Under behandling" },
-  quoted:     { dot: "bg-quoted",    text: "text-quoted",      label: "Offert skickad" },
-  accepted:   { dot: "bg-success",    text: "text-success",      label: "Accepterad" },
-  rejected:   { dot: "bg-destructive",               text: "text-destructive",                 label: "Avvisad" },
+const RFQ_STATUS_META: Record<string, { dot: string; text: string; label: [sv: string, en: string] }> = {
+  new:        { dot: "bg-info",                       text: "text-info",                        label: ["Mottagen", "Received"] },
+  processing: { dot: "bg-warning",     text: "text-warning-deep",       label: ["Under behandling", "Being processed"] },
+  quoted:     { dot: "bg-quoted",    text: "text-quoted",      label: ["Offert skickad", "Quote sent"] },
+  accepted:   { dot: "bg-success",    text: "text-success",      label: ["Accepterad", "Accepted"] },
+  rejected:   { dot: "bg-destructive",               text: "text-destructive",                 label: ["Avvisad", "Declined"] },
 };
 
 interface OrderItem {
@@ -106,7 +103,7 @@ function StatusBar({ status }: { status: string }) {
 function OrderCard({ order, t, locale }: { order: OrderRow; t: (k: string) => string; locale: Locale }) {
   const [expanded, setExpanded] = useState(false);
   const items = Array.isArray(order.items) ? order.items : [];
-  const locStr = locale === "sv" ? "sv-SE" : locale;
+  const locStr = talsprak(locale);
   const fmt = (n: number) => n.toLocaleString(locStr, { style: "currency", currency: order.currency || "SEK", maximumFractionDigits: 0 });
 
   return (
@@ -152,7 +149,7 @@ function OrderCard({ order, t, locale }: { order: OrderRow; t: (k: string) => st
 
         <div className="mt-3 flex flex-wrap gap-4 text-xs text-muted-foreground">
           <a href={`/${locale}/order/${order.id}`} className="font-semibold text-info hover:opacity-80">
-            <Truck className="size-3.5 inline -mt-0.5 mr-1" aria-hidden />{locale === "sv" ? "Följ ordern" : "Track order"} →
+            <Truck className="size-3.5 inline -mt-0.5 mr-1" aria-hidden />{oversatt(locale, "Följ ordern", "Track order")} →
           </a>
           {order.estimated_delivery && (
             <span><Package className="size-3.5 inline -mt-0.5 mr-1" aria-hidden />{t("ordersPage.deliveryDate")}: <strong className="text-foreground">
@@ -174,7 +171,7 @@ function OrderCard({ order, t, locale }: { order: OrderRow; t: (k: string) => st
           )}
           {order.invoice_number && (
             <span><Receipt className="size-3.5 inline -mt-0.5 mr-1" aria-hidden />{t("ordersPage.invoiceNumber")}: <strong className="text-foreground">{order.invoice_number}</strong>
-              {order.invoice_due_date && <> · Förfaller {new Date(order.invoice_due_date).toLocaleDateString(locStr, { month:"short", day:"numeric" })}</>}
+              {order.invoice_due_date && <> · {oversatt(locale, "Förfaller", "Due")} {new Date(order.invoice_due_date).toLocaleDateString(locStr, { month:"short", day:"numeric" })}</>}
             </span>
           )}
         </div>
@@ -188,7 +185,7 @@ function OrderCard({ order, t, locale }: { order: OrderRow; t: (k: string) => st
           )}
           <button onClick={() => setExpanded(v => !v)}
             className="text-xs px-3 py-1.5 rounded-md border border-border hover:border-primary text-muted-foreground hover:text-foreground transition">
-            {expanded ? "▲ Dölj" : `▼ Artiklar (${items.length})`}
+            {expanded ? `▲ ${oversatt(locale, "Dölj", "Hide")}` : `▼ ${t("ordersPage.items")} (${items.length})`}
           </button>
           <Link
             to="/$locale/claims"
@@ -196,7 +193,7 @@ function OrderCard({ order, t, locale }: { order: OrderRow; t: (k: string) => st
             search={{ order: order.id }}
             className="text-xs px-3 py-1.5 rounded-md border border-border hover:border-destructive text-muted-foreground hover:text-destructive transition"
           >
-            ⚠ {locale === "sv" ? "Reklamera" : "File a claim"}
+            ⚠ {oversatt(locale, "Reklamera", "File a claim")}
           </Link>
         </div>
       </div>
@@ -235,7 +232,7 @@ function OrderCard({ order, t, locale }: { order: OrderRow; t: (k: string) => st
   );
 }
 
-export function OrdersPage() {
+function OrdersPage() {
   const { locale } = Route.useParams();
   const t = makeT(locale as Locale);
   const { user } = useAuth();
@@ -317,7 +314,7 @@ export function OrdersPage() {
           >
             {t2 === "orders"
               ? `${t("ordersPage.myOrders")} ${orders.length > 0 ? `(${orders.length})` : ""}`
-              : `${locale === "sv" ? "Förfrågningar" : "Requests"} ${rfqs.length > 0 ? `(${rfqs.length})` : ""}`}
+              : `${oversatt(locale, "Förfrågningar", "Requests")} ${rfqs.length > 0 ? `(${rfqs.length})` : ""}`}
           </button>
         ))}
       </div>
@@ -349,18 +346,18 @@ export function OrdersPage() {
           <div className="text-center py-20 border-2 border-dashed border-border rounded-xl">
             <Inbox className="size-10 mx-auto mb-3 text-muted-foreground" aria-hidden />
             <p className="text-muted-foreground text-sm">
-              {locale === "sv" ? "Inga förfrågningar ännu." : "No requests yet."}
+              {oversatt(locale, "Inga förfrågningar ännu.", "No requests yet.")}
             </p>
             <Link to="/$locale/shopping-list" params={{ locale }}
               className="mt-4 inline-block text-sm text-info hover:underline">
-              {locale === "sv" ? "Skapa offertförfrågan →" : "Create a quote request →"}
+              {oversatt(locale, "Skapa offertförfrågan →", "Create a quote request →")}
             </Link>
           </div>
         ) : (
           <div className="space-y-3">
             {rfqs.map(rfq => {
               const meta = RFQ_STATUS_META[rfq.status ?? "new"] ?? RFQ_STATUS_META.new;
-              const locStr = locale === "sv" ? "sv-SE" : locale;
+              const locStr = talsprak(locale);
               return (
                 <Link
                   key={rfq.id}
@@ -376,27 +373,27 @@ export function OrdersPage() {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-3 flex-wrap">
                       <span className="font-semibold text-foreground group-hover:text-info transition">
-                        {rfq.title ?? `${locale === "sv" ? "Förfrågan" : "Request"} #${rfq.id.slice(0,8).toUpperCase()}`}
+                        {rfq.title ?? `${oversatt(locale, "Förfrågan", "Request")} #${rfq.id.slice(0,8).toUpperCase()}`}
                       </span>
-                      <span className="text-[11px] text-muted-foreground shrink-0">
+                      <span className="text-xs text-muted-foreground shrink-0">
                         {new Date(rfq.created_at).toLocaleDateString(locStr, { year:"numeric", month:"short", day:"numeric" })}
                       </span>
                     </div>
                     <div className="flex items-center gap-3 mt-1 flex-wrap">
                       <span className={`text-xs font-medium ${meta.text}`}>
-                        {meta.label}
+                        {oversatt(locale, ...meta.label)}
                       </span>
                       {rfq.quote_amount && (
                         <span className="text-xs text-muted-foreground">
-                          {locale === "sv" ? "Offert:" : "Quote:"}{" "}
+                          {oversatt(locale, "Offert:", "Quote:")}{" "}
                           <strong className="text-foreground">
                             {rfq.quote_amount.toLocaleString(locStr, { style:"currency", currency: rfq.quote_currency ?? "SEK", maximumFractionDigits:0 })}
                           </strong>
                         </span>
                       )}
                       {rfq.status === "quoted" && (
-                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-gold-surface text-gold-deep border border-gold font-semibold animate-pulse">
-                          {locale === "sv" ? "Svar krävs" : "Action required"}
+                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-gold-surface text-gold-deep border border-gold font-semibold animate-pulse">
+                          {oversatt(locale, "Svar krävs", "Action required")}
                         </span>
                       )}
                       {!rfq.quote_amount && rfq.message && (

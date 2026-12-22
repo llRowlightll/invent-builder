@@ -1,3 +1,7 @@
+import { ORDLISTA_PLC } from "@/lib/oversattningar-plc";
+import { oversatt } from "@/lib/oversatt";
+import { talsprak } from "@/lib/oversatt";
+import { sidMeta } from "@/lib/sidmeta";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
@@ -13,18 +17,13 @@ import { Statusmarke } from "@/components/design/Statusmarke";
  * utan maskinbyggarens komponenter.
  */
 export const Route = createFileRoute("/$locale/plc/")({
-  head: () => ({
-    meta: [
-      { title: "Styrning & programmering — Maskinval" },
-      { name: "robots", content: "noindex" },
-    ],
-  }),
+  head: ({ params }) => sidMeta("plc", params.locale),
   component: PlcIngang,
 });
 
 function PlcIngang() {
   const { locale } = Route.useParams();
-  const tx = (sv: string, en: string) => (locale === "sv" ? sv : en);
+  const tx = (sv: string, en: string, varden?: readonly unknown[]) => oversatt(locale, sv, en, varden, ORDLISTA_PLC);
   const { user, loading: authLaddar } = useAuth();
   const navigate = useNavigate();
   const [val, setVal] = useState<"projekt" | "maskin" | null>(null);
@@ -98,7 +97,7 @@ function PlcIngang() {
         <section className="mt-10 max-w-3xl" aria-labelledby="plc-steg">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 id="plc-steg" className="text-lg font-semibold text-foreground">{tx("Underlagets steg", "The documentation's steps")}</h2>
-            <span className="text-xs text-muted-foreground">{tx(`${finns} av ${STEG.length} finns i dag`, `${finns} of ${STEG.length} available today`)}</span>
+            <span className="text-xs text-muted-foreground">{tx("{0} av {1} finns i dag", "{0} of {1} available today", [finns, STEG.length])}</span>
           </div>
           <ol className="kort mt-4 divide-y divide-line">
             {STEG.map((s) => (
@@ -132,10 +131,7 @@ function PlcIngang() {
     <div className="container-page py-10 max-w-3xl">
       <h1 className="text-2xl font-semibold tracking-tight text-primary">{tx("Styrning & programmering", "Control & programming")}</h1>
       <p className="text-sm text-muted-foreground mt-2 max-w-2xl">
-        {tx(
-          `Programmeringsunderlag för en maskin, steg för steg. I dag finns ${STEG.filter((s) => s.finns).map((s) => s.sv.toLowerCase()).join(" och ")}; resten av stegen kommer. Underlaget är ett utkast att granska och inte godkänt för maskindrift.`,
-          `Programming documentation for a machine, step by step. Available today: ${STEG.filter((s) => s.finns).map((s) => s.en.toLowerCase()).join(" and ")}; the remaining steps are coming. It is a draft to review and is not approved for machine operation.`,
-        )}
+        {tx("Programmeringsunderlag för en maskin, steg för steg. I dag finns {0}; resten av stegen kommer. Underlaget är ett utkast att granska och inte godkänt för maskindrift.", "Programming documentation for a machine, step by step. Available today: {1}; the remaining steps are coming. It is a draft to review and is not approved for machine operation.", [STEG.filter((s) => s.finns).map((s) => s.sv.toLowerCase()).join(" och "), STEG.filter((s) => s.finns).map((s) => s.en.toLowerCase()).join(" and ")])}
       </p>
 
       <h2 className="text-base font-semibold text-foreground mt-8 mb-3">{tx("Vad vill du göra?", "What do you want to do?")}</h2>
@@ -191,7 +187,7 @@ function PlcIngang() {
                     <span className="text-xs text-muted-foreground shrink-0">
                       {p.typ === "befintlig_maskin" ? tx("Befintlig maskin", "Existing machine") : tx("Maskinbyggaren", "Machine builder")}
                       {" · "}
-                      {new Date(p.updated_at).toLocaleDateString(locale === "sv" ? "sv-SE" : "en-GB")}
+                      {new Date(p.updated_at).toLocaleDateString(talsprak(locale))}
                     </span>
                   </Link>
                 </li>

@@ -1,24 +1,20 @@
+import { oversatt, talsprak } from "@/lib/oversatt";
+import { sidMeta } from "@/lib/sidmeta";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { z } from "zod";
 import { makeT, type Locale } from "@/lib/i18n";
 import { supabase } from "@/integrations/supabase/client";
 import { rensaUtkast, useUtkast } from "@/lib/utkast";
 import { useAuth } from "@/lib/auth-context";
 import { Lock } from "lucide-react";
-import { textParam } from "@/lib/sokparam";
+import { textparametrar } from "@/lib/sokparam";
+
+// Utanför rutten: skriven på plats tappar TypeScript parametrarnas namn.
+const lasAdressen = textparametrar("order");
 
 export const Route = createFileRoute("/$locale/claims")({
-  validateSearch: z.object({ order: textParam() }),
-  head: ({ params }) => {
-    const t = makeT(params.locale as Locale);
-    return {
-      meta: [
-        { title: `${t("claimsPage.title")} — ${t("common.appName")}` },
-        { name: "description", content: t("claimsPage.subtitle") },
-      ],
-    };
-  },
+  validateSearch: lasAdressen,
+  head: ({ params }) => sidMeta("claims", params.locale),
   component: ClaimsPage,
 });
 
@@ -179,7 +175,7 @@ function ClaimsPage() {
     }).select("id").single();
 
     setSubmitting(false);
-    if (error) { setSubmitError(error.message); return; }
+    if (error) { console.error("claims", error.message); setSubmitError(oversatt(locale, "Det gick inte att spara. Försök igen eller mejla info@maskinval.se.", "It could not be saved. Try again or email info@maskinval.se.")); return; }
 
     // Kvittens. Raden är redan skriven, så funktionen läser om statusen och
     // adressen ur den med servernyckeln -- den litar inte på något härifrån.
@@ -287,7 +283,7 @@ function ClaimsPage() {
                   onChange={(e) => setFType(e.target.value)}
                   className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                 >
-                  <option value="">— Välj —</option>
+                  <option value="">{oversatt(locale, "Välj …", "Choose …")}</option>
                   {CLAIM_TYPES.map((ct) => (
                     <option key={ct.v} value={ct.v}>{t(`claimsPage.${ct.key}` as never)}</option>
                   ))}
@@ -314,14 +310,14 @@ function ClaimsPage() {
                   className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                 >
                   <option value="">
-                    {locale === "sv" ? "— Ingen specifik order —" : "— No specific order —"}
+                    {oversatt(locale, "— Ingen specifik order —", "— No specific order —")}
                   </option>
                   {orders.map((o) => {
                     const amount = o.total_inc_vat ?? o.total_ex_vat;
                     return (
                       <option key={o.id} value={o.id}>
-                        {orderRef(o.id)} · {new Date(o.created_at).toLocaleDateString(locale === "sv" ? "sv-SE" : locale)}
-                        {amount ? ` · ${amount.toLocaleString(locale === "sv" ? "sv-SE" : locale, { style: "currency", currency: o.currency || "SEK", maximumFractionDigits: 0 })}` : ""}
+                        {orderRef(o.id)} · {new Date(o.created_at).toLocaleDateString(talsprak(locale))}
+                        {amount ? ` · ${amount.toLocaleString(talsprak(locale), { style: "currency", currency: o.currency || "SEK", maximumFractionDigits: 0 })}` : ""}
                       </option>
                     );
                   })}
@@ -334,7 +330,7 @@ function ClaimsPage() {
                   disabled={!selectedOrder || selectedOrder.items.length === 0}
                   className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm disabled:opacity-50"
                 >
-                  <option value="">{locale === "sv" ? "— Hela ordern —" : "— Whole order —"}</option>
+                  <option value="">{oversatt(locale, "— Hela ordern —", "— Whole order —")}</option>
                   {(selectedOrder?.items ?? []).map((item) => (
                     <option key={item.sku} value={item.sku}>{item.sku} · {item.name}</option>
                   ))}
@@ -344,9 +340,7 @@ function ClaimsPage() {
 
             {selectedOrder && eligibility && !eligibility.eligible && (
               <div className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2.5 text-xs text-amber-800">
-                {locale === "sv"
-                  ? `⚠️ Den här ordern lades för mer än ${CLAIM_WINDOW_MONTHS} månader sedan. Reklamationstiden i våra villkor är ${CLAIM_WINDOW_MONTHS} månader från leverans, eller tillverkarens garantitid om den är längre. Vi går ändå igenom ärendet.`
-                  : `⚠️ This order was placed more than ${CLAIM_WINDOW_MONTHS} months ago. The claims period in our terms is ${CLAIM_WINDOW_MONTHS} months from delivery, or the manufacturer's warranty period if longer. We'll still review it.`}
+                {oversatt(locale, "⚠️ Den här ordern lades för mer än {0} månader sedan. Reklamationstiden i våra villkor är {0} månader från leverans, eller tillverkarens garantitid om den är längre. Vi går ändå igenom ärendet.", "⚠️ This order was placed more than {0} months ago. The claims period in our terms is {0} months from delivery, or the manufacturer's warranty period if longer. We'll still review it.", [CLAIM_WINDOW_MONTHS])}
               </div>
             )}
 
@@ -366,7 +360,7 @@ function ClaimsPage() {
                 type="email"
                 value={fContact}
                 onChange={(e) => setFContact(e.target.value)}
-                placeholder="din@email.se"
+                placeholder={oversatt(locale, "namn@foretag.se", "name@company.com")}
                 className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
               />
             </Field>
@@ -379,7 +373,7 @@ function ClaimsPage() {
                 onClick={() => setShowForm(false)}
                 className="px-4 py-2 rounded-md border border-border text-sm text-muted-foreground hover:border-info hover:text-foreground transition"
               >
-                Avbryt
+                {t("common.cancel")}
               </button>
               <button
                 type="submit"
@@ -416,20 +410,20 @@ function ClaimsPage() {
               >
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${STATUS_COLORS[c.status] ?? "bg-muted"}`}>
+                    <span className={`text-[11px] px-2 py-0.5 rounded-full font-medium ${STATUS_COLORS[c.status] ?? "bg-muted"}`}>
                       {t(`claimsPage.status_${c.status}` as never)}
                     </span>
-                    <span className={`text-[10px] ${URGENCY_COLORS[c.urgency] ?? ""}`}>
+                    <span className={`text-[11px] ${URGENCY_COLORS[c.urgency] ?? ""}`}>
                       {t(`claimsPage.urgency_${c.urgency}` as never)}
                     </span>
                     {c.claim_type && (
-                      <span className="text-[10px] text-muted-foreground">
+                      <span className="text-[11px] text-muted-foreground">
                         {t(`claimsPage.type_${c.claim_type}` as never)}
                       </span>
                     )}
                   </div>
                   <div className="font-medium text-sm text-foreground mt-1">{c.title}</div>
-                  <div className="text-[11px] text-muted-foreground mt-0.5 flex gap-3">
+                  <div className="text-xs text-muted-foreground mt-0.5 flex gap-3">
                     {c.order_ref && <span>Ref: {c.order_ref}</span>}
                     {c.sku && <span>SKU: <span className="tabular">{c.sku}</span></span>}
                     <span>{new Date(c.created_at).toLocaleDateString("sv-SE")}</span>
@@ -443,18 +437,18 @@ function ClaimsPage() {
               {selectedClaim?.id === c.id && (
                 <div className="border-t border-border px-4 pb-4 pt-3 space-y-3">
                   <div>
-                    <div className="text-xs uppercase tracking-wider text-muted-foreground mb-1">Beskrivning</div>
+                    <div className="text-xs uppercase tracking-wider text-muted-foreground mb-1">{t("claimsPage.fieldDescription")}</div>
                     <p className="text-sm text-foreground/80 whitespace-pre-wrap">{c.description}</p>
                   </div>
                   {c.resolution_note && (
                     <div className="rounded-md border border-success bg-success-surface p-3">
-                      <div className="text-xs uppercase tracking-wider text-muted-foreground mb-1">Svar från Maskinval</div>
+                      <div className="text-xs uppercase tracking-wider text-muted-foreground mb-1">{oversatt(locale, "Svar från Maskinval", "Reply from Maskinval")}</div>
                       <p className="text-sm text-foreground/80">{c.resolution_note}</p>
                     </div>
                   )}
-                  <div className="text-[11px] text-muted-foreground">
-                    Ärende-ID: <span className="font-mono">{c.id.slice(0, 8)}</span>
-                    {" · "}Senast uppdaterat: {new Date(c.updated_at).toLocaleDateString("sv-SE")}
+                  <div className="text-xs text-muted-foreground">
+                    {oversatt(locale, "Ärende-ID", "Case ID")}: <span className="font-mono">{c.id.slice(0, 8)}</span>
+                    {" · "}{oversatt(locale, "Senast uppdaterad", "Last updated")}: {new Date(c.updated_at).toLocaleDateString(talsprak(locale))}
                   </div>
                 </div>
               )}

@@ -1,3 +1,4 @@
+import { oversatt } from "@/lib/oversatt";
 import { ChevronDown, CloudCheck, CloudOff, LoaderCircle } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Tillstand } from "@/lib/design/status";
@@ -87,7 +88,7 @@ export function Projektpanel({ variant, rubrik, beskrivning, sparstatus, sektion
 }) {
   const sv = locale === "sv";
   const synliga = sektioner.filter((s) => s.poster.length > 0);
-  const tom = tomText ?? (sv ? "Kraven visas här när beskrivningen är tolkad." : "The requirements appear here once the description is interpreted.");
+  const tom = tomText ?? (oversatt(locale, "Kraven visas här när beskrivningen är tolkad.", "The requirements appear here once the description is interpreted."));
   const innehall = (
     <>
       {beskrivning && <p className="line-clamp-3 text-[13px] leading-snug text-muted-foreground">{beskrivning}</p>}

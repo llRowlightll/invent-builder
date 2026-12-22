@@ -50,7 +50,7 @@ function docRef(id: string) {
   return `OE-${id.slice(0, 8).toUpperCase()}`;
 }
 
-export default function PublicOffertPage() {
+function PublicOffertPage() {
   const { locale, rfqId } = Route.useParams();
   const [company, setCompany] = useState<CompanySettings | null>(null);
   const [rfq, setRfq] = useState<Rfq | null>(null);
@@ -289,8 +289,8 @@ export default function PublicOffertPage() {
                 </tr>
               </tbody>
             </table>
-            {momsnot(moms, "sv") && <p className="mt-2 text-[11px] text-muted-foreground leading-snug">{momsnot(moms, "sv")}</p>}
-            {valuta && valutanot(valuta, "sv") && <p className="mt-1 text-[11px] text-muted-foreground leading-snug">{valutanot(valuta, "sv")}</p>}
+            {momsnot(moms, "sv") && <p className="mt-2 text-xs text-muted-foreground leading-snug">{momsnot(moms, "sv")}</p>}
+            {valuta && valutanot(valuta, "sv") && <p className="mt-1 text-xs text-muted-foreground leading-snug">{valutanot(valuta, "sv")}</p>}
           </div>
 
           {/* Villkoren blir en del av avtalet först när de hänvisats till innan det ingås. */}

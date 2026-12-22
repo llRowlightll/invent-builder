@@ -49,7 +49,11 @@
     "assemblies": "Ensamblajes",
     "new": "Novedades",
     "profile": "Perfil",
-    "menu": "Menú"
+    "menu": "Menú",
+    "language": "Idioma",
+    "skipToContent": "Saltar al contenido",
+    "addedToCart": "Añadido al carrito",
+    "viewCart": "Ver carrito"
   },
   "landing": {
     "heroTitle": "El componente industrial correcto. Rápido.",
@@ -313,7 +317,8 @@
     "filterBoreNote": "Una serie cuenta cuando el tamaño está disponible en ella. La carrera se elige en la página del producto."
   },
   "chatPage": {
-    "leadSv": "Describa lo que necesita — busco en todo el catálogo y explico por qué.",
+    "title": "Ingeniero de IA",
+    "leadSv": "Describa lo que necesita. Busco en todo el catálogo y explico por qué.",
     "greetingSv": "¡Hola! Describa lo que necesita y encontraré los componentes correctos para usted. Por ejemplo: \"cilindro de 50mm de diámetro para carga de 20kg\" o \"gripper de vacío para superficies de vidrio\".",
     "noMatchSv": "No se encontraron coincidencias exactas. Pruebe con una palabra clave diferente, p.ej. nombre de producto o categoría.",
     "errorSv": "Algo salió mal. Por favor, inténtelo de nuevo.",
@@ -325,7 +330,7 @@
     "compareSpecBySpec": "Comparar spec por spec",
     "datasheet": "Ficha técnica →",
     "sendButton": "Enviar",
-    "inputPlaceholder": "Describa lo que necesita, p.ej. \"cilindro de 63mm para carga de 40kg\"…"
+    "inputPlaceholder": "Describa lo que necesita, p. ej. \"cilindro de 63 mm para una carga de 40 kg\"…"
   },
   "signupPage": {
     "step1Label": "Datos de cuenta",
@@ -354,8 +359,8 @@
     "checkEmailTitle": "Confirme su correo",
     "checkEmailBody": "¡Revise su bandeja de entrada! Haga clic en el enlace de confirmación y luego inicie sesión — su perfil ya está completado.",
     "checkEmailNote": "El enlace le lleva directamente a su perfil. Nada más que hacer por ahora.",
-    "passwordMinLength": "La contraseña debe tener al menos 6 caracteres.",
-    "passwordPlaceholder": "Al menos 6 caracteres",
+    "passwordMinLength": "La contraseña debe tener al menos 8 caracteres.",
+    "passwordPlaceholder": "Al menos 8 caracteres",
     "invalidOrgNumber": "Número de organización no válido — compruebe el formato (p.ej. 556123-4567).",
     "orgNumberRequired": "El número de organización es obligatorio para empresas suecas."
   },
@@ -568,11 +573,11 @@
     "addProduct": "Añadir producto",
     "remove": "Eliminar",
     "emptyTitle": "No hay productos para comparar",
-    "emptyHint": "Ve al catálogo de productos y añade productos para compararlos aquí.",
+    "emptyHint": "Vaya al catálogo de productos y añada productos para compararlos aquí.",
     "browseProducts": "Ver productos",
     "onlyDiffs": "Mostrar solo diferencias",
     "showAll": "Mostrar todas las filas",
-    "addToList": "Añadir a la lista",
+    "addToList": "Añadir al carrito",
     "viewProduct": "Ver producto",
     "mixedWarning": "Categorías mezcladas",
     "specsNotComp": "Las especificaciones pueden no ser comparables",
@@ -854,7 +859,11 @@
     "sumExVat": "Total sin IVA",
     "vat": "IVA 25 %",
     "totalIncVat": "Total con IVA",
-    "rowsIndicative": "{n} línea(s) con precio orientativo, que se confirma en la confirmación del pedido."
+    "rowsIndicative": "{n} línea(s) con precio orientativo, que se confirma en la confirmación del pedido.",
+    "clearSearch": "Borrar búsqueda",
+    "decrease": "Reducir cantidad",
+    "increase": "Aumentar cantidad",
+    "remove": "Eliminar"
   },
   "configuratorPage": {
     "title": "EA Eje lineal",

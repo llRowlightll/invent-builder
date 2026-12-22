@@ -1,3 +1,5 @@
+import { oversatt } from "@/lib/oversatt";
+import { sidMeta } from "@/lib/sidmeta";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -9,15 +11,7 @@ import { BomTable, ValidationList } from "@/components/Bom";
 import { aiExtractRequirements, aiExplain } from "@/lib/ai.functions";
 
 export const Route = createFileRoute("/$locale/project")({
-  head: ({ params }) => {
-    const t = makeT(params.locale as Locale);
-    return {
-      meta: [
-        { title: `${t("project.title")} — ${t("common.appName")}` },
-        { name: "description", content: t("project.intro") },
-      ],
-    };
-  },
+  head: ({ params }) => sidMeta("project", params.locale),
   component: ProjectPage,
 });
 
@@ -34,9 +28,7 @@ function ProjectPage() {
     {
       role: "assistant",
       text:
-        locale === "sv"
-          ? "Hej! Beskriv vad du vill flytta så föreslår jag en Bästa och en Billigaste lösning."
-          : "Hi! Describe what you need to move and I'll propose a Best and a Cheapest bundle.",
+        oversatt(locale, "Hej! Beskriv vad du vill flytta så föreslår jag en Bästa och en Billigaste lösning.", "Hi! Describe what you need to move and I'll propose a Best and a Cheapest bundle."),
     },
   ]);
   const [best, setBest] = useState<SelectionResult | null>(null);
@@ -79,9 +71,7 @@ function ProjectPage() {
           {
             role: "assistant",
             text:
-              locale === "sv"
-                ? `Genererat BÄSTA och BILLIGASTE paket. Orderkoder ${b.orderCode} / ${c.orderCode}.`
-                : `Generated BEST and CHEAPEST bundles. Order codes ${b.orderCode} / ${c.orderCode}.`,
+              oversatt(locale, "Genererat BÄSTA och BILLIGASTE paket. Orderkoder {0} / {1}.", "Generated BEST and CHEAPEST bundles. Order codes {0} / {1}.", [b.orderCode, c.orderCode]),
           },
         ]);
         const ctx = `BEST:\n${b.items.map((i) => `${i.role} ${i.product.sku}`).join("\n")}\n\nCHEAPEST:\n${c.items.map((i) => `${i.role} ${i.product.sku}`).join("\n")}`;
@@ -138,7 +128,7 @@ function ProjectPage() {
       <section className="lg:col-span-7 space-y-6">
         {explanation && (
           <div className="rounded-md border border-border bg-card p-4 text-sm">
-            <div className="text-[10px] uppercase tracking-widest text-muted-foreground mb-1">
+            <div className="text-[11px] uppercase tracking-widest text-muted-foreground mb-1">
               {t("project.why")}
             </div>
             {explanation}

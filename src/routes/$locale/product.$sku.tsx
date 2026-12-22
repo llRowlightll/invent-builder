@@ -1,3 +1,4 @@
+import { oversatt, talsprak } from "@/lib/oversatt";
 import { createFileRoute, Link, notFound, useNavigate, useParams } from "@tanstack/react-router";
 import { harLogga } from "@/lib/brand-logos";
 import { useEffect, useState } from "react";
@@ -15,7 +16,7 @@ import { beskrivning, kallor, produktnamn, specEtikett, specVarde, synligaSpecar
 import { ExternalLink, FileText, Settings } from "lucide-react";
 import { tillverkarlank } from "@/lib/tillverkarlank";
 import { borrEtikett, borrningar, cylinderstandard, likvardigaCylindrar } from "@/lib/likvardiga";
-import { formatBelopp, inklMoms, prisErbjudande, type PubliktPris } from "@/lib/priser";
+import { forpackningsText, formatBelopp, inklMoms, prisErbjudande, type PubliktPris } from "@/lib/priser";
 import { tolkaFrakt } from "@/lib/korgpris";
 import { hamtaPublikaPriser } from "@/lib/priser-hamta";
 import { serieGrannar } from "@/lib/lankar";
@@ -31,6 +32,18 @@ const META_ORD: Record<string, { suffix: string; erbjudande: string; komponent: 
   de: { suffix: "Daten & Bestellung", erbjudande: "Technische Daten vergleichen und Angebot über Maskinval anfordern.", komponent: "Komponente für die Industrieautomation" },
   es: { suffix: "datos y pedido", erbjudande: "Compare especificaciones y solicite una oferta a través de Maskinval.", komponent: "componente de automatización industrial" },
 };
+
+/** SMC:s kopplingar säljs i förpackning; priset och antalet i korgen gäller den. */
+const FORPACKNING_TEXT: Record<string, string> = {
+  sv: "Säljs i förpackning om {n} st. Priset gäller hela förpackningen, {s} per styck exkl. moms. Antalet i korgen är antal förpackningar.",
+  en: "Sold in packs of {n}. The price is for the whole pack, {s} each excl. VAT. The quantity in the cart is the number of packs.",
+  de: "Verkauf in Packungen à {n} Stück. Der Preis gilt für die ganze Packung, {s} pro Stück zzgl. MwSt. Die Menge im Warenkorb ist die Anzahl der Packungen.",
+  es: "Se vende en paquetes de {n} unidades. El precio es por paquete completo, {s} por unidad sin IVA. La cantidad del carrito es el número de paquetes.",
+};
+function styckpris(p: PubliktPris, locale: Locale): string {
+  const tal = (p.pris / p.forpackning).toLocaleString(talsprak(locale), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return oversatt(locale, "{0} kr", "{0} SEK", [tal]);
+}
 
 export const Route = createFileRoute("/$locale/product/$sku")({
   head: ({ params, loaderData }) => {
@@ -67,6 +80,7 @@ export const Route = createFileRoute("/$locale/product/$sku")({
       // Priset inklusive moms, samma som sidan och Googles produktfil visar.
       const prisRad = pris && !pris.fran
         ? t("productPage.priceIncVat").replace("{p}", formatBelopp(inklMoms(pris.pris), locale as Locale))
+          + (pris.forpackning > 1 ? ` (${forpackningsText(pris.forpackning, locale as Locale)})` : "")
         : "";
       const prisText = prisRad && !prisRad.endsWith(".") ? `${prisRad}.` : prisRad;
       const bas = egen || `${displayName} (${sku}) — ${categoryName(product.category.slug, locale, product.category.name)}.`;
@@ -234,14 +248,14 @@ function ProductDetail() {
       const cylindrar = likvardigaCylindrar(product, cat);
       if (cylindrar) {
         setAlternatives(cylindrar.map((x) => x.p));
-        setAltBasis(Object.fromEntries(cylindrar.map((x) => [x.p.sku, isSv ? x.etikett.sv : x.etikett.en])));
+        setAltBasis(Object.fromEntries(cylindrar.map((x) => [x.p.sku, oversatt(locale, x.etikett.sv, x.etikett.en)])));
       } else {
         setAlternatives(traffar.map((x) => x.p));
         setAltBasis(Object.fromEntries(traffar.map((x) => [x.p.sku,
           x.basis === "dimension"
-            ? (isSv ? "Samma gänga och slangdimension" : "Same thread and tube size")
-            : (x.basis.startsWith("bore") && borrEtikett(product, x.p, isSv))
-              || (isSv ? "Samma produkttyp — jämför specifikationerna" : "Same product type — compare specs"),
+            ? (oversatt(locale, "Samma gänga och slangdimension", "Same thread and tube size"))
+            : (x.basis.startsWith("bore") && borrEtikett(product, x.p, locale))
+              || (oversatt(locale, "Samma produkttyp — jämför specifikationerna", "Same product type — compare specs")),
         ])));
       }
       // Show a "Configure" button when this product's family has a configurator.
@@ -435,6 +449,7 @@ function ProductDetail() {
             företagskunden. Ett dagspris (kontrollerat inom 72 h) är priset
             kunden betalar; ett äldre är indikativt (villkoren avsnitt 3). */}
         {pris ? (
+          <>
           <div className="flex justify-between gap-3">
             <span className="text-muted-foreground">{t("productPage.priceRow")}</span>
             <span className="text-right">
@@ -446,6 +461,14 @@ function ProductDetail() {
               </span>
             </span>
           </div>
+          {pris.forpackning > 1 && (
+            <p className="rounded-md bg-surface-alt px-3 py-2 text-xs text-foreground">
+              {(FORPACKNING_TEXT[locale] ?? FORPACKNING_TEXT.en)
+                .replaceAll("{n}", String(pris.forpackning))
+                .replace("{s}", styckpris(pris, locale as Locale))}
+            </p>
+          )}
+          </>
         ) : (
           <Row k={t("productPage.priceRow")} v={t("productPage.priceOnQuote")} />
         )}
@@ -495,7 +518,7 @@ function ProductDetail() {
           {/* Källan för ett värde är ingen egenskap -- den hör hemma som not. */}
           {kallor(product.specs, locale).map((kl) => (
             <p key={kl.egenskap} className="mt-2 text-xs text-muted-foreground">
-              {isSv ? "Källa" : "Source"}, {kl.egenskap.toLowerCase()}: {kl.text.replace(/\s*(?:Kunskapsbasen|Knowledge base)\s+\d{4}-\d{2}-\d{2}\.?\s*$/i, "")}
+              {oversatt(locale, "Källa", "Source")}, {kl.egenskap.toLowerCase()}: {kl.text.replace(/\s*(?:Kunskapsbasen|Knowledge base)\s+\d{4}-\d{2}-\d{2}\.?\s*$/i, "")}
             </p>
           ))}
           <HittaLiknande product={product} locale={locale as Locale} />
@@ -518,7 +541,7 @@ function ProductDetail() {
                   className="block rounded-md border border-border bg-card px-3 py-2 hover:border-info transition"
                 >
                   <span className="block text-sm text-foreground line-clamp-1">{g.namn}</span>
-                  <span className="block font-mono text-[11px] text-muted-foreground">{g.sku}</span>
+                  <span className="block font-mono text-xs text-muted-foreground">{g.sku}</span>
                 </Link>
               </li>
             ))}
@@ -569,7 +592,7 @@ function ProductDetail() {
                 <div>
                   <ProductMini p={r} locale={locale} as="div" />
                   {altBasis[r.sku] && (
-                    <div className="mt-1 text-[11px] text-muted-foreground">{altBasis[r.sku]}</div>
+                    <div className="mt-1 text-xs text-muted-foreground">{altBasis[r.sku]}</div>
                   )}
                 </div>
               </li>

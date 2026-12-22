@@ -1,3 +1,5 @@
+import { oversatt, talsprak } from "@/lib/oversatt";
+import { sidMeta } from "@/lib/sidmeta";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { aiVarning } from "@/lib/ai-varning";
 import { lazy, Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
@@ -7,6 +9,8 @@ const Machine3DScene = lazy(() =>
 );
 import { makeT, type Locale } from "@/lib/i18n";
 import { loadCatalog } from "@/lib/catalog";
+import { antalForpackningar } from "@/lib/priser";
+import { hamtaPublikaPriser } from "@/lib/priser-hamta";
 import { produktnamn } from "@/lib/spec-format";
 import { supabase } from "@/integrations/supabase/client";
 import { rensaUtkast, useUtkast } from "@/lib/utkast";
@@ -36,15 +40,7 @@ export const Route = createFileRoute("/$locale/machine-builder")({
   // ?fabrikat=smc förväljer "bara SMC", så en länk kan leda rakt in i det läget.
   validateSearch: (search: Record<string, unknown>): { fabrikat?: string } =>
     typeof search.fabrikat === "string" ? { fabrikat: search.fabrikat } : {},
-  head: ({ params }) => {
-    const t = makeT(params.locale as Locale);
-    return {
-      meta: [
-        { title: `${t("nav.machineBuilder")} — ${t("common.appName")}` },
-        { name: "description", content: t("machineBuilder.metaDesc") },
-      ],
-    };
-  },
+  head: ({ params }) => sidMeta("machine-builder", params.locale),
   component: MachineBuilderPage,
 });
 
@@ -391,7 +387,7 @@ function MachineBuilderPage() {
         });
       }
       setBomTitle(proj.name);
-      setBomExplanation((locale === "sv" ? "Laddat från sparat projekt: " : "Loaded from saved project: ") + proj.name);
+      setBomExplanation((oversatt(locale, "Laddat från sparat projekt: ", "Loaded from saved project: ")) + proj.name);
       setSelected({ id: "loaded", name: proj.name, desc: "", tags: [] } as never);
       setStep("result");
     } catch {
@@ -541,7 +537,7 @@ function MachineBuilderPage() {
   // ── Projektöversikten och stegen ────────────────────────────────────────
   // Kravbilden räknas i webbläsaren ur samma modul som motorn (kravbild.ts),
   // så panelen visar vad som uppfattats redan medan beskrivningen skrivs.
-  const lamnasOppen = isSv ? "Lämnas öppen" : "Left open";
+  const lamnasOppen = oversatt(locale, "Lämnas öppen", "Left open");
   const vetInte = t("machineBuilder.dontKnow");
   const uppskjuten = useDeferredValue(description);
   const oversikt = useMemo(() => byggProjektoversikt({
@@ -576,23 +572,23 @@ function MachineBuilderPage() {
   const sparstatus: Sparstatus = !user
     ? {
         lage: "osparat",
-        text: isSv ? "Inte sparat. Logga in för att spara projektet." : "Not saved. Sign in to save the project.",
+        text: oversatt(locale, "Inte sparat. Logga in för att spara projektet.", "Not saved. Sign in to save the project."),
         atgard: <Link to="/$locale/login" params={{ locale }} className="font-medium text-info hover:underline">{t("auth.submitLogin")}</Link>,
       }
     : projektId && autoSaved
-    ? { lage: "sparat", text: isSv ? "Sparat i projektet" : "Saved to the project" }
+    ? { lage: "sparat", text: oversatt(locale, "Sparat i projektet", "Saved to the project") }
     : step === "result"
-    ? { lage: "sparar", text: isSv ? "Sparar …" : "Saving …" }
-    : { lage: "osparat", text: isSv ? "Sparas som projekt när resultatet är klart." : "Saved as a project once the result is ready." };
+    ? { lage: "sparar", text: oversatt(locale, "Sparar …", "Saving …") }
+    : { lage: "osparat", text: oversatt(locale, "Sparas som projekt när resultatet är klart.", "Saved as a project once the result is ready.") };
 
   const panel = {
-    rubrik: isSv ? "Projektöversikt" : "Project overview",
+    rubrik: oversatt(locale, "Projektöversikt", "Project overview"),
     beskrivning: step === "describe" ? undefined : description.trim(),
     sparstatus,
     sektioner: oversikt.sektioner.map(sek => ({ ...sek, poster: sek.poster.map(p => ({ ...p })) })),
     locale,
     sammanfattning: oversikt.sammanfattning,
-    tomText: isSv ? "Börja skriva, så visas det maskinbyggaren uppfattar här." : "Start typing and what the machine builder picks up appears here.",
+    tomText: oversatt(locale, "Börja skriva, så visas det maskinbyggaren uppfattar här.", "Start typing and what the machine builder picks up appears here."),
   };
 
   return (
@@ -605,7 +601,7 @@ function MachineBuilderPage() {
         <p className="mt-1 text-sm text-muted-foreground">{t("machineBuilder.subtitle")}</p>
       </div>
 
-      <Stegnavigering steg={stegLista} onValj={gaTillSteg} locale={locale} etikett={isSv ? "Maskinbyggarens steg" : "Machine builder steps"} className="mt-5" />
+      <Stegnavigering steg={stegLista} onValj={gaTillSteg} locale={locale} etikett={oversatt(locale, "Maskinbyggarens steg", "Machine builder steps")} className="mt-5" />
 
       {fabrikat && step !== "describe" && (
         <div role="status" className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-primary/25 bg-primary/5 px-4 py-2.5 text-sm">
@@ -835,7 +831,7 @@ function DescribeStep({ t, locale, description, setDescription, fabrikat, setFab
               >
                 {slug ? fabrikatsnamnAv(slug) : t("machineBuilder.brandLockAll")}
                 {antal ? (
-                  <span className={"font-mono text-[11px] tabular-nums " + (vald ? "text-primary-foreground/80" : "text-muted-foreground")}>
+                  <span className={"font-mono text-xs tabular-nums " + (vald ? "text-primary-foreground/80" : "text-muted-foreground")}>
                     {antal}
                   </span>
                 ) : null}
@@ -861,7 +857,7 @@ function DescribeStep({ t, locale, description, setDescription, fabrikat, setFab
           autoFocus
           className="mt-1 block w-full resize-y rounded-xl bg-transparent px-3 py-2 text-[15px] leading-relaxed text-foreground placeholder:text-muted-foreground/80 focus:outline-none"
         />
-        <p className="px-3 pb-1 text-[11px] text-muted-foreground">{aiVarning(locale)}</p>
+        <p className="px-3 pb-1 text-xs text-muted-foreground">{aiVarning(locale)}</p>
         <div className="flex flex-wrap items-center gap-2 border-t border-line px-3 pt-3 pb-1.5">
           <input
             ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden
@@ -881,15 +877,15 @@ function DescribeStep({ t, locale, description, setDescription, fabrikat, setFab
               <button
                 type="button"
                 onClick={() => setThumbs(prev => prev.filter((_, j) => j !== i))}
-                className="absolute -top-1.5 -right-1.5 h-4 w-4 rounded-full bg-secondary text-secondary-foreground text-[9px] leading-4 text-center border border-border"
+                className="absolute -top-1.5 -right-1.5 h-4 w-4 rounded-full bg-secondary text-secondary-foreground text-[11px] leading-4 text-center border border-border"
                 aria-label="×"
               >×</button>
             </span>
           ))}
           {/* Tipset får en egen rad på smal skärm i stället för att pressas
               till en smal spalt mellan knapparna. */}
-          <span className="order-last w-full text-[11px] text-muted-foreground sm:order-none sm:w-auto sm:min-w-0 sm:flex-1">{imgError || t("machineBuilder.imageHint")}</span>
-          <span className="ml-auto hidden text-[11px] text-muted-foreground [@media(hover:hover)]:sm:inline">{t("machineBuilder.cmdEnterHint")}</span>
+          <span className="order-last w-full text-xs text-muted-foreground sm:order-none sm:w-auto sm:min-w-0 sm:flex-1">{imgError || t("machineBuilder.imageHint")}</span>
+          <span className="ml-auto hidden text-xs text-muted-foreground [@media(hover:hover)]:sm:inline">{t("machineBuilder.cmdEnterHint")}</span>
           <button
             onClick={onSubmit}
             disabled={!description.trim() || imgBusy}
@@ -990,7 +986,7 @@ function QuestionsStep({ t, locale, description, summary, questions, answers, se
   const vetInte = t("machineBuilder.dontKnow");
   // "Lämnas öppen" (manualen 4.2): frågan besvaras inte nu och följer med som
   // en öppen fråga. Skiljt från "Vet inte", som är ett svar.
-  const lamnasOppen = isSv ? "Lämnas öppen" : "Left open";
+  const lamnasOppen = oversatt(locale, "Lämnas öppen", "Left open");
   function lamnaOppen(q: Question) {
     if (egnaSvar.has(q.id)) {
       const kvar = new Set(egnaSvar);
@@ -1040,13 +1036,13 @@ function QuestionsStep({ t, locale, description, summary, questions, answers, se
         {questions.map((q, i) => (
           <div key={q.id} className="px-5 py-5 sm:px-6">
             <div className="flex items-start gap-2 mb-3">
-              <span className="size-5 rounded-full bg-primary/10 text-primary text-[10px] flex items-center justify-center shrink-0 mt-0.5 font-semibold">{i + 1}</span>
+              <span className="size-5 rounded-full bg-primary/10 text-primary text-[11px] flex items-center justify-center shrink-0 mt-0.5 font-semibold">{i + 1}</span>
               <div>
                 <div className="text-sm font-medium">{q.label}</div>
                 {q.hint && <div className="text-xs text-muted-foreground mt-0.5">{q.hint}</div>}
                 {q.varfor && (
                   <details className="mt-1 text-xs">
-                    <summary className="cursor-pointer text-info hover:underline w-fit">{isSv ? "Varför behöver vi detta?" : "Why do we need this?"}</summary>
+                    <summary className="cursor-pointer text-info hover:underline w-fit">{oversatt(locale, "Varför behöver vi detta?", "Why do we need this?")}</summary>
                     <p className="mt-1 text-muted-foreground max-w-prose">{q.varfor}</p>
                   </details>
                 )}
@@ -1194,7 +1190,7 @@ function QuestionsStep({ t, locale, description, summary, questions, answers, se
           {/* En avstängd knapp säger varför (rorelse-skillen). */}
           {!allAnswered && kvar > 0 && (
             <span className="text-xs text-muted-foreground" aria-live="polite">
-              {isSv ? `${kvar} ${kvar === 1 ? "fråga" : "frågor"} kvar` : `${kvar} ${kvar === 1 ? "question" : "questions"} left`}
+              {oversatt(locale, "{0} {1} kvar", "{0} {2} left", [kvar, kvar === 1 ? "fråga" : "frågor", kvar === 1 ? "question" : "questions"])}
             </span>
           )}
           <button
@@ -1223,7 +1219,7 @@ function OptionsStep({ t, locale, summary, sakerhet, options, requirements, onSe
   requirements: Requirements | null; onSelect: (o: ActuatorOption) => void; onBack: () => void;
 }) {
   const isSv = locale === "sv";
-  const tx = (sv: string, en: string) => (isSv ? sv : en);
+  const tx = (sv: string, en: string, varden?: readonly unknown[]) => oversatt(locale, sv, en, varden);
 
   // Ett kravutfall mot en uppskattning är preliminärt, inte grönt (brief punkt 6).
   const kravTillstand = (k: { krav: string; utfall: string }): Tillstand =>
@@ -1245,7 +1241,7 @@ function OptionsStep({ t, locale, summary, sakerhet, options, requirements, onSe
   if (requirements?.required_stroke_mm) grund.push({ text: `${tx("Slag", "Stroke")} ${requirements.required_stroke_mm} mm` });
   if (requirements?.required_torque_nm) grund.push({ text: `${tx("Vridmoment", "Torque")} ${requirements.required_torque_nm} Nm` });
   if (requirements?.required_rotation_deg) grund.push({ text: `${tx("Vinkel", "Angle")} ${requirements.required_rotation_deg}°` });
-  if (requirements?.pressure_bar) grund.push({ text: `${tx("Tryck", "Pressure")} ${String(requirements.pressure_bar).replace(".", isSv ? "," : ".")} bar`, ...(requirements.pressure_assumed ? { tillstand: "preliminart" as const, tag: tx("antaget", "assumed") } : {}) });
+  if (requirements?.pressure_bar) grund.push({ text: `${tx("Tryck", "Pressure")} ${String(requirements.pressure_bar).replace(".", oversatt(locale, ",", "."))} bar`, ...(requirements.pressure_assumed ? { tillstand: "preliminart" as const, tag: tx("antaget", "assumed") } : {}) });
 
   return (
     <div className="space-y-5">
@@ -1288,7 +1284,7 @@ function OptionsStep({ t, locale, summary, sakerhet, options, requirements, onSe
                   <div className="min-w-0">
                     <h3 className="text-base font-semibold text-foreground">{opt.name}</h3>
                     {opt.orsak && KUNDLOSNING_ORSAK[opt.orsak] && (
-                      <p className="mt-0.5 text-[13px] font-medium text-foreground/80">{KUNDLOSNING_ORSAK[opt.orsak][isSv ? 0 : 1]}</p>
+                      <p className="mt-0.5 text-[13px] font-medium text-foreground/80">{tx(...KUNDLOSNING_ORSAK[opt.orsak])}</p>
                     )}
                   </div>
                   <Statusmarke tillstand="forslag" text={tx("Kundlösning", "Custom solution")} locale={locale} />
@@ -1327,13 +1323,13 @@ function OptionsStep({ t, locale, summary, sakerhet, options, requirements, onSe
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 id={`alt-${opt.sku}`} className="break-words text-base font-semibold text-foreground">{namn}</h3>
-                    {opt.badge && <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">{opt.badge}</span>}
+                    {opt.badge && <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">{opt.badge}</span>}
                   </div>
                   <p className="mt-0.5 text-[13px] text-muted-foreground">
                     {funktion && <>{funktion} · </>}<span className="font-mono text-xs">{opt.sku}</span>
                   </p>
                 </div>
-                <Statusmarke tillstand={h} text={helhetText[h] ? helhetText[h][isSv ? 0 : 1] : undefined} locale={locale} />
+                <Statusmarke tillstand={h} text={helhetText[h] ? tx(...helhetText[h]) : undefined} locale={locale} />
               </div>
 
               {/* Kravuppfyllelsen: det som inte håller först. */}
@@ -1416,7 +1412,7 @@ function OptionsStep({ t, locale, summary, sakerhet, options, requirements, onSe
 
 function SpecChip({ label, value }: { label: string; value: string }) {
   return (
-    <span className="rounded-md bg-muted px-2 py-1 text-[11px] text-muted-foreground">
+    <span className="rounded-md bg-muted px-2 py-1 text-xs text-muted-foreground">
       <span className="font-medium text-foreground tabular-nums">{value}</span> {label}
     </span>
   );
@@ -1464,7 +1460,7 @@ function DimensioningBar({ label, required, available, unit, requiredLabel, avai
 
   return (
     <div className="min-w-[160px] flex-1">
-      <div className="flex items-baseline justify-between text-[11px] mb-1">
+      <div className="flex items-baseline justify-between text-xs mb-1">
         <span className="text-muted-foreground">{label}</span>
         <span className={`font-semibold ${textFarg}`}>
           {!meets ? "⚠" : avviker ? `+${Math.round((margin! - 1) * 100)}%` : margin != null ? `${margin.toFixed(1)}×` : "✓"}
@@ -1481,7 +1477,7 @@ function DimensioningBar({ label, required, available, unit, requiredLabel, avai
           title={`${requiredLabel}: ${required} ${unit}`}
         />
       </div>
-      <div className="flex items-center justify-between text-[10px] text-muted-foreground mt-0.5">
+      <div className="flex items-center justify-between text-[11px] text-muted-foreground mt-0.5">
         <span>{requiredLabel} {required.toLocaleString()} {unit}</span>
         <span>{availableLabel} {available.toLocaleString()} {unit}</span>
       </div>
@@ -1510,16 +1506,14 @@ function DimensioningPanel({ locale, requirements, option, bordered = true }: {
         <div className="space-y-1">
           <DimensioningBar
             label={requirements.pressure_bar
-              ? (isSv
-                ? `Kraft @ ${requirements.pressure_bar} bar${requirements.pressure_assumed ? " (antaget)" : ""}`
-                : `Force @ ${requirements.pressure_bar} bar${requirements.pressure_assumed ? " (assumed)" : ""}`)
-              : (isSv ? "Matningskraft" : "Feed force")}
+              ? `${oversatt(locale, "Kraft vid {0} bar", "Force at {0} bar", [requirements.pressure_bar])}${requirements.pressure_assumed ? ` (${oversatt(locale, "antaget", "assumed")})` : ""}`
+              : (oversatt(locale, "Matningskraft", "Feed force"))}
             required={requirements.required_force_n!}
             available={option.force_n!}
             unit="N"
             // En uträknad kraft är en uppskattning, inte ett krav (lådsorteringstestet).
-            requiredLabel={requirements.force_preliminary ? (isSv ? "Uppskattning" : "Estimate") : (isSv ? "Krävs" : "Required")}
-            availableLabel={isSv ? "Ger" : "Delivers"}
+            requiredLabel={requirements.force_preliminary ? (oversatt(locale, "Uppskattning", "Estimate")) : (oversatt(locale, "Krävs", "Required"))}
+            availableLabel={oversatt(locale, "Ger", "Delivers")}
             preliminar={requirements.force_preliminary === true}
           />
           {/* Uträkningen bakom kravet, så att den går att granska. */}
@@ -1530,36 +1524,34 @@ function DimensioningPanel({ locale, requirements, option, bordered = true }: {
       )}
       {showTorque && (
         <DimensioningBar
-          label={isSv ? "Vridmoment" : "Torque"}
+          label={oversatt(locale, "Vridmoment", "Torque")}
           required={requirements.required_torque_nm!}
           available={option.torque_nm!}
           unit="Nm"
-          requiredLabel={isSv ? "Krävs" : "Required"}
-          availableLabel={isSv ? "Ger" : "Delivers"}
+          requiredLabel={oversatt(locale, "Krävs", "Required")}
+          availableLabel={oversatt(locale, "Ger", "Delivers")}
         />
       )}
       {showRotation && (
         <DimensioningBar
-          label={isSv ? "Rörelseomfång" : "Rotation range"}
+          label={oversatt(locale, "Rörelseomfång", "Rotation range")}
           required={requirements.required_rotation_deg!}
           available={option.rotation_deg!}
           unit="°"
-          requiredLabel={isSv ? "Krävs" : "Required"}
-          availableLabel={isSv ? "Klarar" : "Rated"}
+          requiredLabel={oversatt(locale, "Krävs", "Required")}
+          availableLabel={oversatt(locale, "Klarar", "Rated")}
         />
       )}
       {showStroke && (
         <DimensioningBar
-          label={isSv ? "Slaglängd" : "Stroke"}
+          label={oversatt(locale, "Slaglängd", "Stroke")}
           required={requirements.required_stroke_mm!}
           available={option.stroke_mm!}
           unit="mm"
-          requiredLabel={isSv ? "Krävs" : "Required"}
-          availableLabel={isSv ? "Klarar" : "Rated"}
+          requiredLabel={oversatt(locale, "Krävs", "Required")}
+          availableLabel={oversatt(locale, "Klarar", "Rated")}
           overskottAr="avvikelse"
-          avvikelseNot={isSv
-            ? "Avviker från önskad slaglängd. Rörelsen måste begränsas mekaniskt eller med justerbart ändstopp."
-            : "Deviates from the requested stroke. The motion must be limited mechanically or with an adjustable end stop."}
+          avvikelseNot={oversatt(locale, "Avviker från önskad slaglängd. Rörelsen måste begränsas mekaniskt eller med justerbart ändstopp.", "Deviates from the requested stroke. The motion must be limited mechanically or with an adjustable end stop.")}
         />
       )}
     </div>
@@ -1587,18 +1579,18 @@ function esc(v: unknown): string {
 // cirkulerar hos kundens inköp och konstruktion, alltså precis den artefakt
 // där ett utelämnat förbehåll gör mest skada. Att ha kontrollen och inte
 // skicka med den är sämre än att inte ha den.
-function exportBomCsv(bom: BomLine[], title: string) {
-  const header = "SKU,Namn,Antal,Roll,Motivering,Status,Statusskäl";
+function exportBomCsv(bom: BomLine[], title: string, locale: string) {
+  const header = oversatt(locale, "SKU,Namn,Antal,Roll,Motivering,Status,Statusskäl", "SKU,Name,Quantity,Role,Reason,Status,Status reason");
   const cit = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
   const rows = bom.map(l =>
-    [l.sku, cit(l.product?.name ?? ""), l.quantity, cit(l.role), cit(l.reason),
-     cit(radensText(radStatus(l), "sv")), cit(l.verifieringsskal ?? "")].join(",")
+    [l.sku, cit(visatNamn(l.product, locale) ?? ""), l.quantity, cit(l.role), cit(l.reason),
+     cit(radensText(radStatus(l), locale)), cit(l.verifieringsskal ?? "")].join(",")
   );
-  const blob = new Blob([header + "\n" + rows.join("\n")], { type: "text/csv;charset=utf-8;" });
+  const blob = new Blob(["\ufeff" + header + "\n" + rows.join("\n")], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `stycklista-${title.replace(/[^a-z0-9]/gi, "-").toLowerCase()}.csv`;
+  a.download = `${oversatt(locale, "stycklista", "bom")}-${title.replace(/[^a-z0-9]/gi, "-").toLowerCase()}.csv`;
   a.click();
   URL.revokeObjectURL(url);
 }
@@ -1608,34 +1600,35 @@ const PDF_KLASS: Partial<Record<Tillstand, string>> = {
   bekraftat: "status-ok", komplettering: "status-block", uppfyllerInte: "status-fel", ejProvat: "status-neutral",
 };
 
-function exportBomPdf(bom: BomLine[], title: string, explanation: string, selected: ActuatorOption, dom: Dom | null) {
+function exportBomPdf(bom: BomLine[], title: string, explanation: string, selected: ActuatorOption, dom: Dom | null, locale: string) {
+  const tx = (sv: string, en: string, varden?: readonly unknown[]) => esc(oversatt(locale, sv, en, varden));
   const rows = bom.map(l => {
     const blockerar = l.verifiering ? BLOCKERANDE_STATUS.has(l.verifiering) : false;
     return `
     <tr${blockerar ? ' class="blockerar"' : ""}>
       <td>${esc(l.sku)}</td>
-      <td>${l.product?.name ? esc(l.product.name) : (l.sku === "SPECIFY" ? "<em>Specificera variant / kräver offert</em>" : "<em>Ej i katalog</em>")}</td>
+      <td>${l.product?.name ? esc(visatNamn(l.product, locale)) : (l.sku === "SPECIFY" ? `<em>${tx("Specificera variant, kräver offert", "Specify version, requires a quote")}</em>` : `<em>${tx("Ej i katalogen", "Not in the catalogue")}</em>`)}</td>
       <td style="text-align:center">${esc(l.quantity)}</td>
       <td>${esc(l.role)}</td>
       <td>${esc(l.reason)}</td>
-      <td>${l.verifiering ? `<span class="status ${PDF_KLASS[radensTillstand(radStatus(l))] ?? "status-neutral"}">${esc(radensText(radStatus(l), "sv"))}</span>` : ""}${
+      <td>${l.verifiering ? `<span class="status ${PDF_KLASS[radensTillstand(radStatus(l))] ?? "status-neutral"}">${esc(radensText(radStatus(l), locale))}</span>` : ""}${
         l.verifieringsskal ? `<div class="skal">${esc(l.verifieringsskal)}</div>` : ""}</td>
     </tr>`;
   }).join("");
 
   const domBanner = dom && !dom.bestallningsklar ? `
 <div class="dom">
-  <strong>Denna stycklista är inte klar att beställa.</strong>
+  <strong>${tx("Stycklistan är inte klar att beställa.", "This bill of materials is not ready to order.")}</strong>
   <ul>${dom.blockerande.map(b =>
     `<li><strong>${esc(b.sku)}</strong> — ${esc(b.role)}: ${esc(b.skal)}</li>`).join("")}</ul>
-  <p>Kontakta Maskinval så går vi igenom alternativen tillsammans.</p>
+  <p>${tx("Kontakta Maskinval så går vi igenom alternativen tillsammans.", "Contact Maskinval and we will go through the options together.")} info@maskinval.se</p>
 </div>` : "";
 
   const html = `<!DOCTYPE html>
-<html lang="sv">
+<html lang="${locale}">
 <head>
 <meta charset="utf-8"/>
-<title>Stycklista — ${title}</title>
+<title>${tx("Stycklista", "Bill of materials")} — ${esc(title)}</title>
 <style>
   body { font-family: Arial, sans-serif; font-size: 12px; color: #111; margin: 32px; }
   h1 { font-size: 20px; margin-bottom: 4px; }
@@ -1662,29 +1655,29 @@ function exportBomPdf(bom: BomLine[], title: string, explanation: string, select
 </style>
 </head>
 <body>
-<h1>Stycklista — ${title}</h1>
+<h1>${tx("Stycklista", "Bill of materials")} — ${esc(title)}</h1>
 <div class="meta">
-  Genererad ${new Date().toLocaleDateString("sv-SE")} &nbsp;·&nbsp; Maskinval
+  ${tx("Skapad", "Created")} ${new Date().toLocaleDateString(talsprak(locale))} &nbsp;·&nbsp; Maskinval
 </div>
 <p style="margin-bottom:16px;font-size:12px;color:#444;">${esc(explanation)}</p>
 ${domBanner}
 <div>
-  <span class="chip">Huvudkomponent: ${esc(selected.name)}</span>
+  <span class="chip">${tx("Huvudkomponent", "Main component")}: ${esc(selected.name)}</span>
   <span class="chip">${esc(selected.sku)}</span>
-  ${selected.bore_mm ? `<span class="chip">Kolvdiameter: ${selected.bore_mm} mm</span>` : ""}
-  ${selected.stroke_mm ? `<span class="chip">Slag: ${selected.stroke_mm} mm</span>` : ""}
-  ${selected.force_n ? `<span class="chip">Kraft: ${selected.force_n} N</span>` : ""}
+  ${selected.bore_mm ? `<span class="chip">${tx("Borrning", "Bore")}: ${selected.bore_mm} mm</span>` : ""}
+  ${selected.stroke_mm ? `<span class="chip">${tx("Slaglängd", "Stroke")}: ${selected.stroke_mm} mm</span>` : ""}
+  ${selected.force_n ? `<span class="chip">${tx("Kraft", "Force")}: ${selected.force_n} N</span>` : ""}
 </div>
 <table>
   <thead>
     <tr>
-      <th>SKU</th><th>Namn</th><th style="text-align:center">Antal</th><th>Roll</th><th>Motivering</th><th>Status</th>
+      <th>SKU</th><th>${tx("Namn", "Name")}</th><th style="text-align:center">${tx("Antal", "Quantity")}</th><th>${tx("Roll", "Role")}</th><th>${tx("Motivering", "Reason")}</th><th>${tx("Status", "Status")}</th>
     </tr>
   </thead>
   <tbody>${rows}</tbody>
 </table>
 <div class="footer">
-  ${bom.length} artiklar totalt &nbsp;·&nbsp; maskinval.se
+  ${tx("{0} artiklar totalt", "{0} items in total", [bom.length])} &nbsp;·&nbsp; maskinval.se
 </div>
 <script>window.onload = function() { window.print(); }</script>
 </body>
@@ -2017,7 +2010,7 @@ function ResultStep({ t, locale, title, explanation, resultat, selected, require
       // skapades en kopia med det nya namnet, och anteckningen ersatte
       // maskinens beskrivning i kopian.
       const { error } = await supabase.from("projects").update({ name: projectName.trim() }).eq("id", projektId);
-      if (error) { setProjectSaving(false); setProjectSaveError(error.message); return; }
+      if (error) { console.error("projects", error.message); setProjectSaving(false); setProjectSaveError(oversatt(locale, "Det gick inte att spara. Försök igen eller mejla info@maskinval.se.", "It could not be saved. Try again or email info@maskinval.se.")); return; }
     } else {
       const bomSnapshot = activeBom.map(l => ({
         sku: l.sku, role: l.role, qty: l.quantity,
@@ -2036,7 +2029,7 @@ function ResultStep({ t, locale, title, explanation, resultat, selected, require
         bom_lines: bomSnapshot,
         bom_id: bomId,
       }).select("id").single();
-      if (!data) { setProjectSaving(false); setProjectSaveError("inget svar"); return; }
+      if (!data) { setProjectSaving(false); setProjectSaveError(oversatt(locale, "Det gick inte att spara. Försök igen eller mejla info@maskinval.se.", "It could not be saved. Try again or email info@maskinval.se.")); return; }
       onProjektSparat(data.id);
     }
     setProjectSaving(false);
@@ -2067,10 +2060,13 @@ function ResultStep({ t, locale, title, explanation, resultat, selected, require
       // anonymous caller can't satisfy the rfqs SELECT policy to read back a
       // plain insert's result, which is why every real guest submission has
       // been failing at this exact step until now.
+      // Stycklistan räknar stycken; det som säljs i förpackning räknas om.
+      const radpriser = await hamtaPublikaPriser(activeBom.map(l => l.sku));
       const itemsPayload = activeBom
         .map(l => {
           const product = l.product ?? catalog.find(p => p.sku === l.sku);
-          return product ? { product_id: product.id, qty: l.quantity, role: l.role } : null;
+          const qty = antalForpackningar(l.quantity, radpriser[l.sku]?.forpackning ?? 1);
+          return product ? { product_id: product.id, qty, role: l.role } : null;
         })
         .filter((x): x is NonNullable<typeof x> => x !== null);
 
@@ -2118,9 +2114,7 @@ function ResultStep({ t, locale, title, explanation, resultat, selected, require
       }).catch(console.error);
     } catch (e) {
       console.error(e);
-      setRfqError(locale === "sv"
-        ? "Kunde inte skicka förfrågan. Försök igen."
-        : "Could not submit request. Please try again.");
+      setRfqError(oversatt(locale, "Kunde inte skicka förfrågan. Försök igen.", "Could not submit request. Please try again."));
     } finally {
       setRfqLoading(false);
     }
@@ -2151,7 +2145,7 @@ function ResultStep({ t, locale, title, explanation, resultat, selected, require
       {requirements && (requirements.required_force_n != null || requirements.required_stroke_mm != null) && (
         <div className="kort px-5 py-4">
           <h3 className="mb-3 text-sm font-semibold text-foreground">
-            {locale === "sv" ? "Dimensionering: " : "Dimensioning: "}<span className="font-normal text-muted-foreground">{selected.name}</span>
+            {oversatt(locale, "Dimensionering: ", "Dimensioning: ")}<span className="font-normal text-muted-foreground">{selected.name}</span>
           </h3>
           <DimensioningPanel locale={locale} requirements={requirements} option={selected} bordered={false} />
         </div>
@@ -2192,13 +2186,13 @@ function ResultStep({ t, locale, title, explanation, resultat, selected, require
               </a>
             )}
             <button
-              onClick={() => exportBomCsv(activeBom, title)}
+              onClick={() => exportBomCsv(activeBom, title, locale)}
               className="text-xs px-3 py-1.5 rounded-md border border-border hover:border-info transition"
             >
               ↓ CSV
             </button>
             <button
-              onClick={() => exportBomPdf(activeBom, title, explanation, selected, dom)}
+              onClick={() => exportBomPdf(activeBom, title, explanation, selected, dom, locale)}
               className="text-xs px-3 py-1.5 rounded-md bg-primary text-primary-foreground hover:opacity-90 transition"
             >
               ↓ PDF
@@ -2294,12 +2288,12 @@ function ResultStep({ t, locale, title, explanation, resultat, selected, require
                               <Link
                                 to="/$locale/configurator/$family"
                                 params={{ locale, family: fam } as never}
-                                className="text-[10px] px-1.5 py-0.5 rounded bg-foreground text-background font-semibold hover:opacity-90 inline-flex items-center gap-1"
+                                className="text-[11px] px-1.5 py-0.5 rounded bg-foreground text-background font-semibold hover:opacity-90 inline-flex items-center gap-1"
                               ><Settings className="size-3 inline -mt-0.5 mr-1" aria-hidden />{t("common.configure")}</Link>
                             ) : null;
                           })()}
                           {isSwapped && (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-success-surface text-success-deep font-semibold">
+                            <span className="text-[11px] px-1.5 py-0.5 rounded bg-success-surface text-success-deep font-semibold">
                               {t("machineBuilder.altSwappedBadge")}
                             </span>
                           )}
@@ -2334,7 +2328,7 @@ function ResultStep({ t, locale, title, explanation, resultat, selected, require
                             />
                             {line.verifieringsskal && (
                               <details className="mt-1 text-xs">
-                                <summary className="cursor-pointer text-info hover:underline w-fit">{locale === "sv" ? "Vad som prövats" : "What was checked"}</summary>
+                                <summary className="cursor-pointer text-info hover:underline w-fit">{oversatt(locale, "Vad som prövats", "What was checked")}</summary>
                                 <p className="mt-1 text-muted-foreground max-w-xs">{line.verifieringsskal}</p>
                                 {line.kontroller && line.kontroller.length > 0 && (
                                   <ul className="mt-1 space-y-0.5">
@@ -2372,10 +2366,10 @@ function ResultStep({ t, locale, title, explanation, resultat, selected, require
                                 : "border-border bg-card text-foreground hover:border-info/60"
                             }`}
                           >
-                            <span className="text-muted-foreground text-[10px]">{alt.brand.name}</span>
+                            <span className="text-muted-foreground text-[11px]">{alt.brand.name}</span>
                             <span className="font-medium truncate max-w-[140px]">{produktnamn(alt, locale).split(" ").slice(0,4).join(" ")}</span>
-                            {bore && <span className="font-mono text-[10px] text-muted-foreground">⌀{bore}</span>}
-                            {stroke && <span className="font-mono text-[10px] text-muted-foreground">{stroke}mm</span>}
+                            {bore && <span className="font-mono text-[11px] text-muted-foreground">⌀{bore}</span>}
+                            {stroke && <span className="font-mono text-[11px] text-muted-foreground">{stroke}mm</span>}
                             {isChosen && <span className="text-info">✓</span>}
                           </button>
                         );
@@ -2391,13 +2385,13 @@ function ResultStep({ t, locale, title, explanation, resultat, selected, require
                         <tr key={`eco-${i}`} className="border-b border-border/60 bg-surface-alt/50">
                           <td colSpan={5} className="px-4 py-2.5">
                             <div className="space-y-1.5">
-                              <p className="text-[11px] text-muted-foreground mb-1">{t("machineBuilder.altProductsHint")}</p>
+                              <p className="text-xs text-muted-foreground mb-1">{t("machineBuilder.altProductsHint")}</p>
                               {TIERS.map(({ key, icon, label, hint }) => {
                                 const items = tiers[key];
                                 if (!items.length) return null;
                                 return (
                                   <div key={key} className="flex items-center gap-2 flex-wrap min-h-[28px]">
-                                    <span className="text-[10px] font-semibold text-muted-foreground w-32 shrink-0 flex items-center gap-1" title={hint}>
+                                    <span className="text-[11px] font-semibold text-muted-foreground w-32 shrink-0 flex items-center gap-1" title={hint}>
                                       <span>{icon}</span> {label}
                                     </span>
                                     {items.map(alt => <AltChip key={alt.sku} alt={alt} tier={key} />)}
@@ -2408,7 +2402,7 @@ function ResultStep({ t, locale, title, explanation, resultat, selected, require
                                 <div className="pt-0.5">
                                   <button
                                     onClick={() => setChosenAlt(prev => ({ ...prev, [i]: null }))}
-                                    className="text-[11px] text-muted-foreground hover:text-foreground transition"
+                                    className="text-xs text-muted-foreground hover:text-foreground transition"
                                   >
                                     {t("machineBuilder.altResetSwap")}
                                   </button>
@@ -2440,9 +2434,7 @@ function ResultStep({ t, locale, title, explanation, resultat, selected, require
                 (dom.kontrollerat.med_luckor ?? 0) === 0 && (dom.kontrollerat.underlag_saknas ?? 0) === 0 &&
                 (dom.kontrollerat.konfiguration ?? 0) === 0 &&
                 ` — ${t("machineBuilder.nothingChecked")}`}
-              {(dom.kontrollerat.med_luckor ?? 0) > 0 && (locale === "sv"
-                ? ` · ${dom.kontrollerat.med_luckor} med krav som inte kunde prövas`
-                : ` · ${dom.kontrollerat.med_luckor} with requirements that could not be checked`)}
+              {(dom.kontrollerat.med_luckor ?? 0) > 0 && (oversatt(locale, " · {0} med krav som inte kunde prövas", " · {0} with requirements that could not be checked", [dom.kontrollerat.med_luckor]))}
             </span>
           )}
         </div>
@@ -2459,7 +2451,7 @@ function ResultStep({ t, locale, title, explanation, resultat, selected, require
             <div className="font-semibold text-sm">✓ {t("machineBuilder.quoteThankYou")}</div>
             {rfqId && (
               <div className="text-xs opacity-80">
-                Referens: <span className="font-mono font-semibold">{rfqId}</span>. Vi återkommer inom 1–2 arbetsdagar.
+                {oversatt(locale, "Referens", "Reference")}: <span className="font-mono font-semibold">{rfqId}</span>. {oversatt(locale, "Vi återkommer inom 1–2 arbetsdagar.", "We will get back to you within 1–2 working days.")}
               </div>
             )}
           </div>
@@ -2479,23 +2471,23 @@ function ResultStep({ t, locale, title, explanation, resultat, selected, require
                   className="h-11 w-full px-3 rounded-lg border border-input bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-cta/40" />
               </label>
               <label className="block">
-                <span className="mb-1 block text-xs font-medium text-muted-foreground">{locale === "sv" ? "Företag (valfritt)" : "Company (optional)"}</span>
+                <span className="mb-1 block text-xs font-medium text-muted-foreground">{oversatt(locale, "Företag (valfritt)", "Company (optional)")}</span>
                 <input autoComplete="organization" value={rfqCompany} onChange={e => setRfqCompany(e.target.value)}
                   className="h-11 w-full px-3 rounded-lg border border-input bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-cta/40" />
               </label>
               <label className="block">
-                <span className="mb-1 block text-xs font-medium text-muted-foreground">{locale === "sv" ? "Telefon (valfritt)" : "Phone (optional)"}</span>
+                <span className="mb-1 block text-xs font-medium text-muted-foreground">{oversatt(locale, "Telefon (valfritt)", "Phone (optional)")}</span>
                 <input type="tel" autoComplete="tel" value={rfqPhone} onChange={e => setRfqPhone(e.target.value)}
                   className="h-11 w-full px-3 rounded-lg border border-input bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-cta/40" />
               </label>
               <label className="block">
-                <span className="mb-1 block text-xs font-medium text-muted-foreground">{t("ordersPage.poNumber")} {locale === "sv" ? "(valfritt)" : "(optional)"}</span>
+                <span className="mb-1 block text-xs font-medium text-muted-foreground">{t("ordersPage.poNumber")} {oversatt(locale, "(valfritt)", "(optional)")}</span>
                 <input value={rfqPoNumber} onChange={e => setRfqPoNumber(e.target.value)}
-                  placeholder={locale === "sv" ? "t.ex. från SAP eller Ariba" : "e.g. from SAP or Ariba"}
+                  placeholder={oversatt(locale, "t.ex. från SAP eller Ariba", "e.g. from SAP or Ariba")}
                   className="h-11 w-full px-3 rounded-lg border border-input bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-cta/40 font-mono" />
               </label>
               <label className="block">
-                <span className="mb-1 block text-xs font-medium text-muted-foreground">{locale === "sv" ? "Organisationsnummer (valfritt)" : "Company registration number (optional)"}</span>
+                <span className="mb-1 block text-xs font-medium text-muted-foreground">{oversatt(locale, "Organisationsnummer (valfritt)", "Company registration number (optional)")}</span>
                 <input value={rfqOrgNumber} onChange={e => setRfqOrgNumber(e.target.value)}
                   placeholder="556000-0000"
                   className="h-11 w-full px-3 rounded-lg border border-input bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-cta/40 font-mono" />
@@ -2565,12 +2557,10 @@ function ResultStep({ t, locale, title, explanation, resultat, selected, require
         </span>
         <div className="min-w-0 flex-1">
         <h3 className="font-semibold text-foreground">
-          {locale === "sv" ? "Komplettera maskinen med styrning och programmering" : "Complete the machine with control and programming"}
+          {oversatt(locale, "Komplettera maskinen med styrning och programmering", "Complete the machine with control and programming")}
         </h3>
         <p className="text-sm text-muted-foreground mt-1">
-          {locale === "sv"
-            ? "Vi återanvänder maskinens krav och komponenter. Du kompletterar endast det som saknas."
-            : "We reuse the machine's requirements and components. You only add what is missing."}
+          {oversatt(locale, "Vi återanvänder maskinens krav och komponenter. Du kompletterar endast det som saknas.", "We reuse the machine's requirements and components. You only add what is missing.")}
         </p>
         <div className="mt-3">
           {user ? (
@@ -2580,11 +2570,11 @@ function ResultStep({ t, locale, title, explanation, resultat, selected, require
                 params={{ locale: locale as Locale, projektId }}
                 className="inline-flex h-10 items-center px-4 rounded-lg bg-primary text-primary-foreground text-sm font-semibold shadow-xs hover:bg-primary/90 active:translate-y-px transition-[background-color,transform]"
               >
-                {locale === "sv" ? "Lägg till PLC & programmering" : "Add PLC & programming"}
+                {oversatt(locale, "Lägg till PLC & programmering", "Add PLC & programming")}
               </Link>
             ) : (
               <span className="text-sm text-muted-foreground" aria-live="polite">
-                {locale === "sv" ? "Sparar projektet …" : "Saving the project …"}
+                {oversatt(locale, "Sparar projektet …", "Saving the project …")}
               </span>
             )
           ) : (
@@ -2607,7 +2597,7 @@ function ResultStep({ t, locale, title, explanation, resultat, selected, require
               className="inline-flex h-10 items-center gap-1.5 px-4 rounded-lg border border-primary/30 bg-surface text-primary text-sm font-semibold shadow-xs hover:border-primary/60 transition-colors"
             >
               <Lock className="size-4" aria-hidden />
-              {locale === "sv" ? "Logga in och lägg till PLC & programmering" : "Sign in and add PLC & programming"}
+              {oversatt(locale, "Logga in och lägg till PLC & programmering", "Sign in and add PLC & programming")}
             </Link>
           )}
         </div>
@@ -2646,12 +2636,12 @@ function ResultStep({ t, locale, title, explanation, resultat, selected, require
               </div>}
             </div>
             {projectSaveError && (
-              <p role="alert" className="mt-4 text-sm text-destructive">{t("projects.saveFailed")} ({projectSaveError})</p>
+              <p role="alert" className="mt-4 text-sm text-destructive">{projectSaveError}</p>
             )}
             <div className="flex justify-end gap-2 mt-5">
               <button onClick={() => setShowSaveModal(false)}
                 className="px-4 py-2 text-sm rounded-md border border-border hover:bg-muted transition">
-                Avbryt
+                {t("common.cancel")}
               </button>
               <button onClick={saveProject} disabled={!projectName.trim() || projectSaving}
                 className="px-4 py-2 text-sm rounded-md bg-primary text-primary-foreground hover:bg-primary/90 transition disabled:opacity-40">
@@ -2750,22 +2740,22 @@ function classifyRole(role: string, sku: string): NodeType {
   return "other";
 }
 
-const NODE_META: Record<NodeType, { label: string; color: string; fill: string; icon: string }> = {
-  supply:   { label: "Lufttillförsel",  color: "#64748b", fill: "#f1f5f9", icon: "◎" },
-  frl:      { label: "FRL-enhet",       color: "#0ea5e9", fill: "#e0f2fe", icon: "⧖" },
-  valve:    { label: "Styrventil",      color: "#6366f1", fill: "#eef2ff", icon: "⇌" },
-  check_valve:  { label: "Backslagsventil",  color: "#b45309", fill: "#fef3c7", icon: "⊣" },
-  flow_control: { label: "Strypbackventil",  color: "#0d9488", fill: "#ccfbf1", icon: "⧗" },
-  actuator: { label: "Aktuator",        color: "#0284c7", fill: "#dbeafe", icon: "⇒" },
-  sensor:   { label: "Sensor",          color: "#16a34a", fill: "#dcfce7", icon: "◈" },
-  fitting:  { label: "Anslutning/Slang",color: "#94a3b8", fill: "#f8fafc", icon: "⊕" },
-  drive:    { label: "Servostyrning",   color: "#7c3aed", fill: "#f5f3ff", icon: "⟲" },
-  psu:      { label: "Nätaggregat",     color: "#d97706", fill: "#fef9c3", icon: "⏚" },
-  cable:    { label: "Kabel",           color: "#94a3b8", fill: "#f8fafc", icon: "∿" },
-  mount:    { label: "Fäste/Montering", color: "#78716c", fill: "#fafaf9", icon: "⬡" },
-  gripper:  { label: "Gripper",         color: "#0891b2", fill: "#e0f9ff", icon: "⋔" },
-  vacuum:   { label: "Vakuumsystem",    color: "#7e22ce", fill: "#faf5ff", icon: "○" },
-  other:    { label: "Tillbehör",       color: "#94a3b8", fill: "#f8fafc", icon: "·" },
+const NODE_META: Record<NodeType, { label: [sv: string, en: string]; color: string; fill: string; icon: string }> = {
+  supply:   { label: ["Lufttillförsel", "Air supply"], color: "#64748b", fill: "#f1f5f9", icon: "◎" },
+  frl:      { label: ["FRL-enhet", "Air preparation (FRL)"], color: "#0ea5e9", fill: "#e0f2fe", icon: "⧖" },
+  valve:    { label: ["Styrventil", "Directional valve"], color: "#6366f1", fill: "#eef2ff", icon: "⇌" },
+  check_valve:  { label: ["Backslagsventil", "Check valve"], color: "#b45309", fill: "#fef3c7", icon: "⊣" },
+  flow_control: { label: ["Strypbackventil", "Speed controller"], color: "#0d9488", fill: "#ccfbf1", icon: "⧗" },
+  actuator: { label: ["Aktuator", "Actuator"], color: "#0284c7", fill: "#dbeafe", icon: "⇒" },
+  sensor:   { label: ["Sensor", "Sensor"], color: "#16a34a", fill: "#dcfce7", icon: "◈" },
+  fitting:  { label: ["Anslutning/Slang", "Fitting/tubing"], color: "#94a3b8", fill: "#f8fafc", icon: "⊕" },
+  drive:    { label: ["Servostyrning", "Servo drive"], color: "#7c3aed", fill: "#f5f3ff", icon: "⟲" },
+  psu:      { label: ["Nätaggregat", "Power supply"], color: "#d97706", fill: "#fef9c3", icon: "⏚" },
+  cable:    { label: ["Kabel", "Cable"], color: "#94a3b8", fill: "#f8fafc", icon: "∿" },
+  mount:    { label: ["Fäste/Montering", "Mounting"], color: "#78716c", fill: "#fafaf9", icon: "⬡" },
+  gripper:  { label: ["Gripdon", "Gripper"], color: "#0891b2", fill: "#e0f9ff", icon: "⋔" },
+  vacuum:   { label: ["Vakuumsystem", "Vacuum system"], color: "#7e22ce", fill: "#faf5ff", icon: "○" },
+  other:    { label: ["Tillbehör", "Accessory"], color: "#94a3b8", fill: "#f8fafc", icon: "·" },
 };
 
 function BomSystemView({ bom, connections, selected, locale }: {
@@ -2791,20 +2781,20 @@ function BomSystemView({ bom, connections, selected, locale }: {
    * Riktningen i datan är beroende -> det den beror på, så en kant där raden
    * är `fromIndex` läses "den här sitter på/styrs av X".
    */
-  const RELATION_TEXT: Record<string, { egen: string; omvänd: string }> = {
-    air_supply:    { egen: "Matas från",  omvänd: "Matar" },
-    controlled_by: { egen: "Styrs av",    omvänd: "Styr" },
-    mounted_on:    { egen: "Sitter på",   omvänd: "Bär" },
-    senses:        { egen: "Avkänner",    omvänd: "Avkänns av" },
-    accessory:     { egen: "Hör till",    omvänd: "Tillbehör" },
-    requires:      { egen: "Kräver",      omvänd: "Krävs av" },
+  const RELATION_TEXT: Record<string, { egen: [string, string]; omvänd: [string, string] }> = {
+    air_supply:    { egen: ["Matas från", "Supplied by"],  omvänd: ["Matar", "Supplies"] },
+    controlled_by: { egen: ["Styrs av", "Controlled by"],    omvänd: ["Styr", "Controls"] },
+    mounted_on:    { egen: ["Sitter på", "Mounted on"],   omvänd: ["Bär", "Carries"] },
+    senses:        { egen: ["Avkänner", "Senses"],    omvänd: ["Avkänns av", "Sensed by"] },
+    accessory:     { egen: ["Hör till", "Belongs to"],    omvänd: ["Tillbehör", "Accessory:"] },
+    requires:      { egen: ["Kräver", "Requires"],      omvänd: ["Krävs av", "Required by"] },
   };
   const namn = (i: number) => visatNamn(bom[i]?.product, locale) ?? bom[i]?.role ?? bom[i]?.sku ?? "";
   const kopplingarFör = (idx: number) => connections.flatMap(c => {
     const t = RELATION_TEXT[c.relation];
     if (!t) return [];
-    if (c.fromIndex === idx) return [`${t.egen} ${namn(c.toIndex)}`];
-    if (c.toIndex === idx) return [`${t.omvänd} ${namn(c.fromIndex)}`];
+    if (c.fromIndex === idx) return [`${oversatt(locale, ...t.egen)} ${namn(c.toIndex)}`];
+    if (c.toIndex === idx) return [`${oversatt(locale, ...t.omvänd)} ${namn(c.fromIndex)}`];
     return [];
   });
 
@@ -2844,7 +2834,7 @@ function BomSystemView({ bom, connections, selected, locale }: {
       <div className="px-4 py-3 border-b border-border flex items-center justify-between flex-wrap gap-2">
         <div className="text-sm font-medium flex items-center gap-2">
           <span className="text-info">◈</span>
-          Systemöversikt — {bom.length} komponenter
+          {oversatt(locale, "Systemöversikt: {0} komponenter", "System overview: {0} components", [bom.length])}
         </div>
         <div className="flex gap-1 bg-surface-alt rounded-md p-0.5">
           {/* "3D Maskin" är dold sedan 2026-11-16: scenen var en fast mall
@@ -2854,7 +2844,7 @@ function BomSystemView({ bom, connections, selected, locale }: {
           {(["diagram", "cards"] as const).map(v => (
             <button key={v} onClick={() => setView(v)}
               className={`text-xs px-3 py-1 rounded transition ${view === v ? "bg-card shadow-sm font-medium text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
-              {v === "diagram" ? "⎔ Systemschema" : "⊞ Komponentkort"}
+              {v === "diagram" ? oversatt(locale, "Systemschema", "System diagram") : oversatt(locale, "Komponentkort", "Component cards")}
             </button>
           ))}
         </div>
@@ -2903,8 +2893,8 @@ function BomSystemView({ bom, connections, selected, locale }: {
               hasSensors={classified.some(c => c.nodeType === "sensor")}
             />
           </Suspense>
-          <div className="absolute bottom-3 right-3 text-[10px] text-muted-foreground bg-card/80 backdrop-blur px-2 py-1 rounded-md border border-border">
-            Dra för att rotera · Scroll för att zooma
+          <div className="absolute bottom-3 right-3 text-[11px] text-muted-foreground bg-card/80 backdrop-blur px-2 py-1 rounded-md border border-border">
+            {oversatt(locale, "Dra för att rotera, skrolla för att zooma", "Drag to rotate, scroll to zoom")}
           </div>
         </div>
       )}
@@ -2918,7 +2908,7 @@ function BomSystemView({ bom, connections, selected, locale }: {
       {/* Active component detail strip */}
       {active !== null && bom[active] && (
         <div className="border-t border-border bg-info/5 px-4 py-3 flex items-start gap-3">
-          <span className={`size-6 rounded-full flex items-center justify-center text-[11px] font-bold text-primary-foreground shrink-0`}
+          <span className={`size-6 rounded-full flex items-center justify-center text-xs font-bold text-primary-foreground shrink-0`}
             style={{ background: NODE_META[classified[active]?.nodeType ?? "other"].color }}>
             {active + 1}
           </span>
@@ -2928,13 +2918,13 @@ function BomSystemView({ bom, connections, selected, locale }: {
             {kopplingarFör(active).length > 0 && (
               <div className="flex flex-wrap gap-1.5 mt-1">
                 {kopplingarFör(active).map((k, i) => (
-                  <span key={i} className="text-[11px] px-1.5 py-0.5 rounded bg-info/10 text-info">{k}</span>
+                  <span key={i} className="text-xs px-1.5 py-0.5 rounded bg-info/10 text-info">{k}</span>
                 ))}
               </div>
             )}
             <div className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{bom[active].reason}</div>
           </div>
-          <div className="text-xs text-muted-foreground shrink-0">Antal: <span className="font-semibold text-foreground">{bom[active].quantity}</span></div>
+          <div className="text-xs text-muted-foreground shrink-0">{oversatt(locale, "Antal", "Quantity")}: <span className="font-semibold text-foreground">{bom[active].quantity}</span></div>
           <button onClick={() => setActive(null)} className="text-muted-foreground hover:text-foreground text-lg leading-none shrink-0">×</button>
         </div>
       )}
@@ -2989,8 +2979,8 @@ function SystemDiagram({ pipelineItems, sideItems, feedbackItems, active, setAct
       {/* Flow label */}
       <text x="40" y="28" fontSize="10" fill="#94a3b8" fontFamily="system-ui, sans-serif" letterSpacing="0.12em">
         {isElectric
-          ? (sv ? "ELEKTRISK MATNING OCH STYRNING →" : "ELECTRIC SUPPLY AND CONTROL →")
-          : (sv ? "LUFTFLÖDE (PNEUMATIK) →" : "AIR FLOW (PNEUMATICS) →")}
+          ? (oversatt(locale, "ELEKTRISK MATNING OCH STYRNING →", "ELECTRIC SUPPLY AND CONTROL →"))
+          : (oversatt(locale, "LUFTFLÖDE (PNEUMATIK) →", "AIR FLOW (PNEUMATICS) →"))}
       </text>
 
       {/* Connecting arrows between pipeline nodes */}
@@ -3043,7 +3033,7 @@ function SystemDiagram({ pipelineItems, sideItems, feedbackItems, active, setAct
             {/* Type label */}
             <text x={pos.x + BOX_W / 2} y={pos.y + 34} textAnchor="middle" fontSize="10"
               fill={isActive ? "white" : "#64748b"} fontFamily="system-ui, sans-serif" letterSpacing="0.06em">
-              {meta.label.toUpperCase()}
+              {oversatt(locale, ...meta.label).toUpperCase()}
             </text>
             {/* Product name — truncate */}
             <foreignObject x={pos.x + 6} y={pos.y + 42} width={BOX_W - 12} height={26}>
@@ -3083,7 +3073,7 @@ function SystemDiagram({ pipelineItems, sideItems, feedbackItems, active, setAct
           <g>
             {/* Under raden: linjen från aktuatorn korsar annars rubriken. */}
             <text x={40} y={feedbackRowY + SIDE_H + 16} fontSize="9" fill={feedbackColor} fontFamily="system-ui, sans-serif" letterSpacing="0.12em">
-              {sv ? "GIVARÅTERKOPPLING (SIGNAL TILL STYRNINGEN)" : "SENSOR FEEDBACK (SIGNAL TO THE CONTROLLER)"}
+              {oversatt(locale, "GIVARÅTERKOPPLING (SIGNAL TILL STYRNINGEN)", "SENSOR FEEDBACK (SIGNAL TO THE CONTROLLER)")}
             </text>
             {akt && feedbackItems.map((item, i) => {
               const x = 40 + i * (SIDE_W + 16);
@@ -3108,7 +3098,7 @@ function SystemDiagram({ pipelineItems, sideItems, feedbackItems, active, setAct
                   </text>
                   <text x={x + SIDE_W / 2} y={feedbackRowY + 22} textAnchor="middle" fontSize="9"
                     fill={isActive ? "white" : "#64748b"} fontFamily="system-ui, sans-serif" letterSpacing="0.05em">
-                    {meta.label.toUpperCase()}
+                    {oversatt(locale, ...meta.label).toUpperCase()}
                   </text>
                   <foreignObject x={x + 4} y={feedbackRowY + 28} width={SIDE_W - 8} height={20}>
                     <div style={{ fontSize: "10px", color: isActive ? "white" : "#1e293b", fontFamily: "system-ui, sans-serif", fontWeight: 600, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>
@@ -3132,7 +3122,7 @@ function SystemDiagram({ pipelineItems, sideItems, feedbackItems, active, setAct
           />
           <text x={40} y={sideRowY - 28} fontSize="9" fill="#94a3b8" fontFamily="system-ui, sans-serif"
             letterSpacing="0.12em">
-            TILLBEHÖR &amp; ANSLUTNINGAR
+            {oversatt(locale, "TILLBEHÖR OCH ANSLUTNINGAR", "ACCESSORIES AND FITTINGS")}
           </text>
         </>
       )}
@@ -3159,7 +3149,7 @@ function SystemDiagram({ pipelineItems, sideItems, feedbackItems, active, setAct
             </text>
             <text x={x + SIDE_W / 2} y={sideRowY + 22} textAnchor="middle" fontSize="9"
               fill={isActive ? "white" : "#64748b"} fontFamily="system-ui, sans-serif" letterSpacing="0.05em">
-              {meta.label.toUpperCase()}
+              {oversatt(locale, ...meta.label).toUpperCase()}
             </text>
             <foreignObject x={x + 4} y={sideRowY + 28} width={SIDE_W - 8} height={20}>
               <div style={{
@@ -3177,17 +3167,17 @@ function SystemDiagram({ pipelineItems, sideItems, feedbackItems, active, setAct
       {/* Teckenförklaring: kopplingstyperna skiljs åt (manualen 7.3). */}
       <g fontFamily="system-ui, sans-serif" fontSize="9" fill="#64748b">
         <line x1={40} y1={legendY} x2={64} y2={legendY} stroke={arrowColor} strokeWidth="2" strokeDasharray={isElectric ? "6 3" : "0"} />
-        <text x={70} y={legendY + 3}>{isElectric ? (sv ? "Elektrisk matning/styrning" : "Electric supply/control") : (sv ? "Pneumatik (luftflöde)" : "Pneumatics (air flow)")}</text>
+        <text x={70} y={legendY + 3}>{isElectric ? (oversatt(locale, "Elektrisk matning/styrning", "Electric supply/control")) : (oversatt(locale, "Pneumatik (luftflöde)", "Pneumatics (air flow)"))}</text>
         {feedbackItems.length > 0 && (
           <>
             <line x1={220} y1={legendY} x2={244} y2={legendY} stroke={feedbackColor} strokeWidth="1.5" strokeDasharray="2 4" />
-            <text x={250} y={legendY + 3}>{sv ? "Givaråterkoppling (signal)" : "Sensor feedback (signal)"}</text>
+            <text x={250} y={legendY + 3}>{oversatt(locale, "Givaråterkoppling (signal)", "Sensor feedback (signal)")}</text>
           </>
         )}
         {sideItems.length > 0 && (
           <>
             <line x1={400} y1={legendY} x2={424} y2={legendY} stroke="#cbd5e1" strokeWidth="1" strokeDasharray="4 4" />
-            <text x={430} y={legendY + 3}>{sv ? "Tillbehör och mekanik" : "Accessories and mechanics"}</text>
+            <text x={430} y={legendY + 3}>{oversatt(locale, "Tillbehör och mekanik", "Accessories and mechanics")}</text>
           </>
         )}
       </g>
@@ -3217,15 +3207,15 @@ function ComponentCards({ classified, active, setActive, locale }: {
           >
             {/* Number + type row */}
             <div className="flex items-center gap-2 mb-2">
-              <span className="size-6 rounded-full flex items-center justify-center text-[11px] font-bold text-white shrink-0"
+              <span className="size-6 rounded-full flex items-center justify-center text-xs font-bold text-white shrink-0"
                 style={{ background: meta.color }}>
                 {item.idx + 1}
               </span>
-              <span className="text-[10px] uppercase tracking-wide font-medium truncate"
+              <span className="text-[11px] uppercase tracking-wide font-medium truncate"
                 style={{ color: meta.color }}>
-                {meta.label}
+                {oversatt(locale, ...meta.label)}
               </span>
-              <span className="ml-auto text-[10px] text-muted-foreground shrink-0">×{item.quantity}</span>
+              <span className="ml-auto text-[11px] text-muted-foreground shrink-0">×{item.quantity}</span>
             </div>
 
             {/* Category icon area */}
@@ -3238,10 +3228,10 @@ function ComponentCards({ classified, active, setActive, locale }: {
             <div className="text-xs font-semibold leading-tight line-clamp-2 text-foreground">
               {visatNamn(item.product, locale) ?? item.sku}
             </div>
-            <div className="mt-1 text-[10px] font-mono text-muted-foreground">{item.sku}</div>
+            <div className="mt-1 text-[11px] font-mono text-muted-foreground">{item.sku}</div>
 
             {/* Role badge */}
-            <div className="mt-1.5 text-[10px] text-muted-foreground line-clamp-1 italic">
+            <div className="mt-1.5 text-[11px] text-muted-foreground line-clamp-1 italic">
               {item.role}
             </div>
           </button>
@@ -3640,7 +3630,7 @@ function LoadingCard({ message, form = "fragor", locale }: { message: string; fo
       <div role="status" aria-live="polite" className="flex items-center gap-3 rounded-lg bg-surface-alt px-4 py-3 text-sm text-foreground">
         <span aria-hidden className="size-2 shrink-0 rounded-full bg-cta animate-pulse" />
         <span>{message}</span>
-        <span className="ml-auto text-xs text-muted-foreground">{sv ? "brukar ta 5–15 s" : "usually 5–15 s"}</span>
+        <span className="ml-auto text-xs text-muted-foreground">{oversatt(locale, "brukar ta 5–15 s", "usually 5–15 s")}</span>
       </div>
       {form === "alternativ" ? (
         [0, 1, 2].map(i => (

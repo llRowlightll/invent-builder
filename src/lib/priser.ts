@@ -33,6 +33,12 @@ export interface PubliktPris {
   dagspris: boolean;
   /** ÅÅÅÅ-MM-DD, när leverantörspriset senast kontrollerades. */
   kontrollerad: string | null;
+  /**
+   * Hur många stycken priset gäller: 1 för de flesta, 5 eller 10 för SMC:s
+   * kopplingar som bara säljs i förpackning. Antalet i korgen och på ordern är
+   * antal förpackningar.
+   */
+  forpackning: number;
 }
 
 /** Svensk moms. */
@@ -52,6 +58,7 @@ export function tolkaPrisrad(r: unknown): PubliktPris | null {
   const sku = typeof rad.sku === "string" ? rad.sku : "";
   const pris = Number(rad.pris_exkl_moms);
   if (!sku || !Number.isFinite(pris) || pris <= 0) return null;
+  const antal = Number(rad.forpackning);
   const datum = (v: unknown) => (typeof v === "string" && DATUM.test(v) ? v.slice(0, 10) : null);
   return {
     sku,
@@ -60,7 +67,25 @@ export function tolkaPrisrad(r: unknown): PubliktPris | null {
     prisdatum: datum(rad.prisdatum),
     dagspris: rad.dagspris === true,
     kontrollerad: datum(rad.kontrollerad),
+    forpackning: Number.isInteger(antal) && antal > 1 ? antal : 1,
   };
+}
+
+const FORPACKNING: Record<Locale, (n: number) => string> = {
+  sv: (n) => `förpackning om ${n} st`,
+  en: (n) => `pack of ${n}`,
+  de: (n) => `Packung à ${n} Stück`,
+  es: (n) => `paquete de ${n} uds.`,
+};
+
+/** "förpackning om 10 st", eller tomt när priset gäller ett stycke. */
+export function forpackningsText(n: number, locale: Locale): string {
+  return n > 1 ? (FORPACKNING[locale] ?? FORPACKNING.sv)(n) : "";
+}
+
+/** En stycklista räknar stycken; korgen räknar förpackningar. Alltid uppåt. */
+export function antalForpackningar(stycken: number, forpackning: number): number {
+  return Math.max(1, Math.ceil((Number.isFinite(stycken) ? stycken : 1) / Math.max(1, forpackning)));
 }
 
 const TAL: Record<Locale, string> = { sv: "sv-SE", en: "en-GB", de: "de-DE", es: "es-ES" };
@@ -103,6 +128,10 @@ export function prisErbjudande(p: PubliktPris | null, url: string, lev?: Leveran
       price: pris,
       priceCurrency: "SEK",
       valueAddedTaxIncluded: true,
+      // Priset gäller hela förpackningen (C62 = styck).
+      ...(p.forpackning > 1 && {
+        referenceQuantity: { "@type": "QuantitativeValue", value: p.forpackning, unitCode: "C62" },
+      }),
     },
     itemCondition: "https://schema.org/NewCondition",
     ...(dagar != null && {

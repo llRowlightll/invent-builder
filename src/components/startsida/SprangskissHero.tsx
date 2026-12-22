@@ -29,7 +29,7 @@ const TEXT: Record<string, { rad1: string; rad2: string; bygg: string; katalog: 
   sv: { rad1: "29 delar.", rad2: "Vi vet var varenda en sitter.", bygg: "Bygg din maskin", katalog: "Se katalogen", scrolla: "Scrolla", etikett: "En pneumatisk cylinder som plockas isär i 29 delar när du scrollar", not: "Schematisk ISO 15552-cylinder Ø50" },
   en: { rad1: "29 parts.", rad2: "We know where every one goes.", bygg: "Build your machine", katalog: "Browse the catalogue", scrolla: "Scroll", etikett: "A pneumatic cylinder that comes apart into 29 parts as you scroll", not: "Schematic ISO 15552 cylinder Ø50" },
   de: { rad1: "29 Teile.", rad2: "Wir wissen, wo jedes sitzt.", bygg: "Maschine bauen", katalog: "Zum Katalog", scrolla: "Scrollen", etikett: "Ein Pneumatikzylinder, der beim Scrollen in 29 Teile zerlegt wird", not: "Schematischer ISO-15552-Zylinder Ø50" },
-  es: { rad1: "29 piezas.", rad2: "Sabemos dónde va cada una.", bygg: "Configura tu máquina", katalog: "Ver el catálogo", scrolla: "Desliza", etikett: "Un cilindro neumático que se desmonta en 29 piezas al desplazarte", not: "Cilindro ISO 15552 Ø50 esquemático" },
+  es: { rad1: "29 piezas.", rad2: "Sabemos dónde va cada una.", bygg: "Construir su máquina", katalog: "Ver el catálogo", scrolla: "Deslice", etikett: "Un cilindro neumático que se desmonta en 29 piezas al desplazar la página", not: "Cilindro ISO 15552 Ø50 esquemático" },
 };
 
 const ss = (a: number, b: number, x: number) => {
@@ -179,7 +179,7 @@ export function SprangskissHero({ locale, bakgrund, children }: { locale: Locale
             <Link to="/$locale/machine-builder" params={{ locale }} className="rounded-md bg-gold text-gold-foreground px-5 py-3 text-sm font-semibold transition hover:brightness-105">{tx.bygg}</Link>
             <Link to="/$locale/products" params={{ locale }} className="rounded-md border border-primary-foreground/35 px-5 py-3 text-sm font-semibold transition hover:border-primary-foreground/60">{tx.katalog}</Link>
           </div>
-          <p className="mt-3 text-[11px] tracking-[0.12em] uppercase text-primary-foreground/45">{tx.not}</p>
+          <p className="mt-3 text-xs tracking-[0.12em] uppercase text-primary-foreground/45">{tx.not}</p>
         </div>
         <div ref={raknare} className="sprang-raknare" aria-hidden style={{ opacity: 0 }}>00 / 29</div>
         <div ref={scrolla} className="sprang-scrolla" aria-hidden><i />{tx.scrolla}</div>

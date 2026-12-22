@@ -1,3 +1,4 @@
+import { sidMeta } from "@/lib/sidmeta";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { makeT, type Locale } from "@/lib/i18n";
@@ -8,10 +9,7 @@ import type { ProductRow, SelectionInput, SelectionResult } from "@/lib/types";
 import { BomTable, ValidationList } from "@/components/Bom";
 
 export const Route = createFileRoute("/$locale/wizard")({
-  head: ({ params }) => {
-    const t = makeT(params.locale as Locale);
-    return { meta: [{ title: `${t("nav.wizard")} — ${t("common.appName")}` }] };
-  },
+  head: ({ params }) => sidMeta("wizard", params.locale),
   component: WizardPage,
 });
 

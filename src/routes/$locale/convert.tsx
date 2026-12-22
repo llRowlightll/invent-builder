@@ -1,3 +1,4 @@
+import { sidMeta } from "@/lib/sidmeta";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { makeT, type Locale } from "@/lib/i18n";
@@ -8,10 +9,7 @@ import type { ProductRow, SelectionResult } from "@/lib/types";
 import { BomTable, ValidationList } from "@/components/Bom";
 
 export const Route = createFileRoute("/$locale/convert")({
-  head: ({ params }) => {
-    const t = makeT(params.locale as Locale);
-    return { meta: [{ title: `${t("nav.convert")} — ${t("common.appName")}` }] };
-  },
+  head: ({ params }) => sidMeta("convert", params.locale),
   component: ConvertPage,
 });
 

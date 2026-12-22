@@ -1,3 +1,4 @@
+import { oversatt, talsprak } from "@/lib/oversatt";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { makeT, type Locale } from "@/lib/i18n";
@@ -11,7 +12,7 @@ import { OFFERT_GILTIG_DAGAR, offertGiltigTill } from "@/lib/villkor";
 
 export const Route = createFileRoute("/$locale/rfq/$rfqId")({
   head: ({ params }) => ({
-    meta: [{ title: `RFQ ${params.rfqId.slice(0, 8).toUpperCase()} — ${makeT(params.locale as Locale)("common.appName")}` }],
+    meta: [{ name: "robots", content: "noindex, nofollow" }, { title: `RFQ ${params.rfqId.slice(0, 8).toUpperCase()} — ${makeT(params.locale as Locale)("common.appName")}` }],
   }),
   component: RfqPage,
 });
@@ -195,14 +196,12 @@ function RfqPage() {
       p_id: rfq.id,
       p_decision: decision,
     });
-    if (error) { setAcceptError(error.message); setAccepting(false); return; }
+    if (error) { console.error("respond_to_quote", error.message); setAcceptError(oversatt(locale, "Det gick inte att spara. Försök igen eller mejla info@maskinval.se.", "It could not be saved. Try again or email info@maskinval.se.")); setAccepting(false); return; }
     const result = Array.isArray(data) ? data[0] : data;
     const success = (result as { success?: boolean } | null)?.success ?? false;
     const newOrderId = (result as { order_id?: string } | null)?.order_id ?? null;
     if (!success) {
-      setAcceptError(locale === "sv"
-        ? "Kunde inte uppdatera offerten — den kan redan ha besvarats."
-        : "Could not update the quote — it may already have been responded to.");
+      setAcceptError(oversatt(locale, "Kunde inte uppdatera offerten — den kan redan ha besvarats.", "Could not update the quote — it may already have been responded to."));
       setAccepting(false);
       return;
     }
@@ -226,7 +225,7 @@ function RfqPage() {
   const activeStep = STATUS_STEPS.indexOf(effectiveStatus);
 
   const trackingUrl = rfq.carrier?.toLowerCase().includes("postnord")
-    ? `https://tracking.postnord.com/?id=${rfq.tracking_number}&lang=${locale === "sv" ? "sv" : "en"}`
+    ? `https://tracking.postnord.com/?id=${rfq.tracking_number}&lang=${oversatt(locale, "sv", "en")}`
     : `https://www.google.com/search?q=${encodeURIComponent(`${rfq.carrier} tracking ${rfq.tracking_number}`)}`;
 
   return (
@@ -244,7 +243,7 @@ function RfqPage() {
           <p className="text-sm text-muted-foreground mt-1">
             {t("rfqPage.ref")}: <span className="font-mono font-medium text-foreground">{rfq.id.slice(0, 8).toUpperCase()}</span>
             {" · "}
-            {t("rfqPage.created")}: {new Date(rfq.created_at).toLocaleDateString(locale === "sv" ? "sv-SE" : locale)}
+            {t("rfqPage.created")}: {new Date(rfq.created_at).toLocaleDateString(talsprak(locale))}
           </p>
         </div>
       </div>
@@ -256,9 +255,7 @@ function RfqPage() {
           <div>
             <p className="font-semibold text-foreground">{t("rfqPage.statusRejected")}</p>
             <p className="text-sm text-muted-foreground mt-0.5">
-              {locale === "sv"
-                ? "Vi hade tyvärr inte möjlighet att lämna offert på denna förfrågan. Kontakta oss om du har frågor."
-                : "We were unfortunately unable to quote on this request. Contact us if you have questions."}
+              {oversatt(locale, "Vi hade tyvärr inte möjlighet att lämna offert på denna förfrågan. Kontakta oss om du har frågor.", "We were unfortunately unable to quote on this request. Contact us if you have questions.")}
             </p>
           </div>
         </div>
@@ -271,14 +268,14 @@ function RfqPage() {
               return (
                 <div key={s} className="flex items-center flex-1">
                   <div className="flex flex-col items-center">
-                    <div className={`size-6 rounded-full border-2 flex items-center justify-center text-[10px] font-bold transition ${
+                    <div className={`size-6 rounded-full border-2 flex items-center justify-center text-[11px] font-bold transition ${
                       active ? "bg-info border-info text-primary-foreground scale-110" :
                       done ? "bg-info/20 border-info text-info" :
                       "bg-surface-alt border-border text-muted-foreground"
                     }`}>
                       {done && !active ? "✓" : i + 1}
                     </div>
-                    <span className={`mt-1.5 text-[9px] text-center leading-tight max-w-[50px] ${active ? "font-semibold text-foreground" : done ? "text-info" : "text-muted-foreground"}`}>
+                    <span className={`mt-1.5 text-[11px] text-center leading-tight max-w-[50px] ${active ? "font-semibold text-foreground" : done ? "text-info" : "text-muted-foreground"}`}>
                       {statusLabel(t, s)}
                     </span>
                   </div>
@@ -307,11 +304,11 @@ function RfqPage() {
                     <p className="text-foreground/90">{log.message}</p>
                     {log.estimated_next && (
                       <p className="text-xs text-info mt-0.5">
-                        {locale === "sv" ? "Nästa besked:" : "Next update:"} {log.estimated_next}
+                        {oversatt(locale, "Nästa besked:", "Next update:")} {log.estimated_next}
                       </p>
                     )}
-                    <p className="text-[11px] text-muted-foreground mt-0.5">
-                      {new Date(log.created_at).toLocaleString(locale === "sv" ? "sv-SE" : locale)}
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      {new Date(log.created_at).toLocaleString(talsprak(locale))}
                     </p>
                   </div>
                 </div>
@@ -324,7 +321,7 @@ function RfqPage() {
             <div className={statusLog.length > 0 ? "pt-3 mt-3 border-t border-border" : ""}>
               {askSent ? (
                 <p className="text-sm text-success">
-                  ✓ {locale === "sv" ? "Tack! Vi återkommer så snart vi kan." : "Thanks! We'll get back to you as soon as we can."}
+                  ✓ {oversatt(locale, "Tack! Vi återkommer så snart vi kan.", "Thanks! We'll get back to you as soon as we can.")}
                 </p>
               ) : showAskNote ? (
                 <div className="space-y-2">
@@ -332,24 +329,24 @@ function RfqPage() {
                     value={askNote}
                     onChange={(e) => setAskNote(e.target.value)}
                     rows={2}
-                    placeholder={locale === "sv" ? "Valfritt: skriv din fråga (t.ex. \"finns ett datum?\")" : "Optional: write your question"}
+                    placeholder={oversatt(locale, "Valfritt: skriv din fråga (t.ex. \"finns ett datum?\")", "Optional: write your question")}
                     className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm resize-none"
                   />
                   <div className="flex gap-2">
                     <button onClick={askForUpdate} disabled={asking}
                       className="px-4 py-1.5 rounded-md bg-info text-primary-foreground text-xs font-medium hover:opacity-90 disabled:opacity-50">
-                      {asking ? "…" : locale === "sv" ? "Skicka fråga" : "Send"}
+                      {asking ? "…" : oversatt(locale, "Skicka fråga", "Send")}
                     </button>
                     <button onClick={() => setShowAskNote(false)}
                       className="px-4 py-1.5 rounded-md border border-border text-xs text-muted-foreground hover:text-foreground">
-                      {locale === "sv" ? "Avbryt" : "Cancel"}
+                      {oversatt(locale, "Avbryt", "Cancel")}
                     </button>
                   </div>
                 </div>
               ) : (
                 <button onClick={() => setShowAskNote(true)}
                   className="text-xs px-3 py-1.5 rounded-md border border-border hover:border-info text-muted-foreground hover:text-info transition">
-                  <MessageSquare className="size-4 inline -mt-0.5 mr-1" aria-hidden />{locale === "sv" ? "Fråga om status" : "Ask for an update"}
+                  <MessageSquare className="size-4 inline -mt-0.5 mr-1" aria-hidden />{oversatt(locale, "Fråga om status", "Ask for an update")}
                 </button>
               )}
             </div>
@@ -391,10 +388,10 @@ function RfqPage() {
       {rfq.status === "quoted" && rfq.quote_amount && (
         <div className="mt-4 rounded-xl border border-quoted bg-quoted-surface p-5">
           <p className="text-xs uppercase tracking-wider text-quoted-deep font-semibold mb-1">
-            {locale === "sv" ? "Offertbelopp (inkl. moms och frakt)" : "Quoted price (incl. VAT and freight)"}
+            {oversatt(locale, "Offertbelopp (inkl. moms och frakt)", "Quoted price (incl. VAT and freight)")}
           </p>
           <p className="text-3xl font-bold text-foreground">
-            {rfq.quote_amount.toLocaleString(locale === "sv" ? "sv-SE" : locale, {
+            {rfq.quote_amount.toLocaleString(talsprak(locale), {
               style: "currency",
               currency: rfq.quote_currency ?? "SEK",
               maximumFractionDigits: 0,
@@ -403,14 +400,12 @@ function RfqPage() {
           <p className="text-xs text-muted-foreground mt-2">
             {(() => {
               const till = offertGiltigTill(rfq.quoted_at ?? rfq.created_at)
-                .toLocaleDateString(locale === "sv" ? "sv-SE" : locale);
-              return locale === "sv"
-                ? `Offerten gäller i ${OFFERT_GILTIG_DAGAR} dagar, t.o.m. ${till}. Acceptera nedan för att beställa enligt offerten.`
-                : `The quote is valid for ${OFFERT_GILTIG_DAGAR} days, until ${till}. Accept below to order as quoted.`;
+                .toLocaleDateString(talsprak(locale));
+              return oversatt(locale, "Offerten gäller i {0} dagar, t.o.m. {1}. Acceptera nedan för att beställa enligt offerten.", "The quote is valid for {0} days, until {1}. Accept below to order as quoted.", [OFFERT_GILTIG_DAGAR, till]);
             })()}{" "}
-            {locale === "sv" ? "Genom att acceptera godkänner du våra " : "By accepting you agree to our "}
+            {oversatt(locale, "Genom att acceptera godkänner du våra ", "By accepting you agree to our ")}
             <Link to="/$locale/terms" params={{ locale }} target="_blank" className="underline">
-              {locale === "sv" ? "allmänna villkor" : "terms and conditions"}
+              {oversatt(locale, "allmänna villkor", "terms and conditions")}
             </Link>.
           </p>
           {/* Accept / Reject CTA */}
@@ -420,14 +415,14 @@ function RfqPage() {
               disabled={accepting}
               className="px-5 py-2.5 rounded-md bg-success text-white text-sm font-semibold hover:opacity-90 disabled:opacity-50 transition"
             >
-              {accepting ? "…" : locale === "sv" ? "✓ Acceptera offert" : "✓ Accept quote"}
+              {accepting ? "…" : oversatt(locale, "✓ Acceptera offert", "✓ Accept quote")}
             </button>
             <button
               onClick={() => acceptQuote("rejected")}
               disabled={accepting}
               className="px-5 py-2.5 rounded-md border border-border text-muted-foreground text-sm font-medium hover:border-destructive hover:text-destructive disabled:opacity-50 transition"
             >
-              {locale === "sv" ? "Neka" : "Decline"}
+              {oversatt(locale, "Neka", "Decline")}
             </button>
           </div>
           {acceptError && (
@@ -442,12 +437,10 @@ function RfqPage() {
           <CheckCircle2 className="size-7 text-success" aria-hidden />
           <div>
             <p className="font-semibold text-foreground">
-              {locale === "sv" ? "Offert accepterad" : "Quote accepted"}
+              {oversatt(locale, "Offert accepterad", "Quote accepted")}
             </p>
             <p className="text-sm text-muted-foreground mt-0.5">
-              {locale === "sv"
-                ? "Tack! Vi bekräftar ordern och återkommer med leveransinfo."
-                : "Thank you! We are confirming your order and will be in touch with delivery details."}
+              {oversatt(locale, "Tack! Vi bekräftar ordern och återkommer med leveransinfo.", "Thank you! We are confirming your order and will be in touch with delivery details.")}
             </p>
             {orderId && (
               <Link
@@ -455,7 +448,7 @@ function RfqPage() {
                 params={{ locale, orderId }}
                 className="inline-block mt-2 text-sm font-medium text-info hover:opacity-80"
               >
-                {locale === "sv" ? "Visa orderbekräftelse →" : "View order confirmation →"}
+                {oversatt(locale, "Visa orderbekräftelse →", "View order confirmation →")}
               </Link>
             )}
           </div>
@@ -510,7 +503,7 @@ function RfqPage() {
                       ) : (
                         <span className="text-muted-foreground font-mono text-xs">{item.product_id?.slice(0, 8)}</span>
                       )}
-                      {product && <div className="font-mono text-[10px] text-muted-foreground mt-0.5">{product.sku}</div>}
+                      {product && <div className="font-mono text-[11px] text-muted-foreground mt-0.5">{product.sku}</div>}
                     </td>
                     <td className="p-3 text-center font-mono">{item.qty ?? 1}</td>
                     <td className="p-3 text-muted-foreground capitalize text-xs">{item.role ?? "—"}</td>
@@ -549,10 +542,10 @@ function RfqPage() {
           </div>
         )}
         {rfq.shipped_at && (
-          <Row label={t("rfqPage.shippedAt")} value={new Date(rfq.shipped_at).toLocaleString(locale === "sv" ? "sv-SE" : locale)} />
+          <Row label={t("rfqPage.shippedAt")} value={new Date(rfq.shipped_at).toLocaleString(talsprak(locale))} />
         )}
         {rfq.estimated_delivery && (
-          <Row label={t("rfqPage.estimatedDelivery")} value={new Date(rfq.estimated_delivery).toLocaleDateString(locale === "sv" ? "sv-SE" : locale)} />
+          <Row label={t("rfqPage.estimatedDelivery")} value={new Date(rfq.estimated_delivery).toLocaleDateString(talsprak(locale))} />
         )}
 
         {/* Admin: book shipment */}

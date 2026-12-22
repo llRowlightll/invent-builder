@@ -1,21 +1,14 @@
+import { oversatt } from "@/lib/oversatt";
+import { sidMeta } from "@/lib/sidmeta";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { fetchCompanySettings } from "@/lib/company-settings";
-import { z } from "zod";
 import { makeT, type Locale } from "@/lib/i18n";
 import { supabase } from "@/integrations/supabase/client";
 import { rensaUtkast, useUtkast } from "@/lib/utkast";
 
 export const Route = createFileRoute("/$locale/talk")({
-  head: ({ params }) => {
-    const t = makeT(params.locale as Locale);
-    return {
-      meta: [
-        { title: `${t("talk.title")} — ${t("common.appName")}` },
-        { name: "description", content: t("talk.lead") },
-      ],
-    };
-  },
+  head: ({ params }) => sidMeta("talk", params.locale),
   // ?till=manniska öppnar fliken för ett meddelande till en människa, och q
   // fyller i meddelandet (PLC-modulens "Hjälp av automationsingenjör").
   validateSearch: (s: Record<string, unknown>): { till?: "manniska"; q?: string } => ({
@@ -23,12 +16,6 @@ export const Route = createFileRoute("/$locale/talk")({
     q: typeof s.q === "string" ? s.q.slice(0, 2000) : undefined,
   }),
   component: TalkPage,
-});
-
-const schema = z.object({
-  name: z.string().trim().min(1).max(100),
-  email: z.string().trim().email().max(255),
-  message: z.string().trim().min(5).max(2000),
 });
 
 function TalkPage() {
@@ -46,15 +33,15 @@ function TalkPage() {
 
   async function submit() {
     setErr(null);
-    const parsed = schema.safeParse(form);
-    if (!parsed.success) {
-      setErr(parsed.error.issues[0]?.message ?? "Invalid input");
-      return;
-    }
+    const rad = { name: form.name.trim(), email: form.email.trim(), message: form.message.trim() };
+    if (!rad.name) return setErr(oversatt(locale, "Skriv ditt namn.", "Please enter your name."));
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(rad.email)) return setErr(oversatt(locale, "Kontrollera e-postadressen.", "Please check the email address."));
+    if (rad.message.length < 5) return setErr(oversatt(locale, "Skriv ett meddelande.", "Please write a message."));
     setStatus("sending");
-    const { error } = await supabase.from("inquiries").insert({ ...parsed.data, locale });
+    const { error } = await supabase.from("inquiries").insert({ ...rad, locale });
     if (error) {
-      setErr(error.message);
+      console.error("inquiries", error.message);
+      setErr(oversatt(locale, "Meddelandet kunde inte skickas. Försök igen eller mejla info@maskinval.se.", "The message could not be sent. Try again or email info@maskinval.se."));
       setStatus("error");
     } else {
       setStatus("sent");
@@ -103,7 +90,7 @@ function TalkPage() {
             <p className="text-sm text-foreground">
               {t("talk.ringOss")}{" "}
               <Link to="/$locale/kontakt" params={{ locale }} className="font-medium text-info hover:underline">
-                {locale === "sv" ? "numret står på kontaktsidan" : locale === "de" ? "Nummer auf der Kontaktseite" : locale === "es" ? "número en la página de contacto" : "number on the contact page"}
+                {oversatt(locale, "numret står på kontaktsidan", "the number is on the contact page")}
               </Link>
             </p>
           )}
@@ -140,7 +127,7 @@ function TalkPage() {
                   className="mt-1 w-full px-3 py-2 rounded-md border border-input bg-background text-sm"
                 />
               </label>
-              {err && <p className="text-xs text-destructive">{err}</p>}
+              {err && <p role="alert" className="text-sm text-destructive">{err}</p>}
               <button
                 onClick={submit}
                 disabled={status === "sending"}

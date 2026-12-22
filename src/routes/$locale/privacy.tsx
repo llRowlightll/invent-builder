@@ -1,3 +1,5 @@
+import { delningsmeta } from "@/lib/sidmeta";
+import { SITE, hreflangLinks } from "@/lib/site";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { makeT, type Locale } from "@/lib/i18n";
@@ -18,10 +20,8 @@ export const Route = createFileRoute("/$locale/privacy")({
   head: ({ params }) => {
     const m = HEAD[params.locale as keyof typeof HEAD] ?? HEAD.en;
     return {
-      meta: [
-        { title: m.titel },
-        { name: "description", content: m.beskrivning },
-      ],
+      meta: delningsmeta(m.titel, m.beskrivning, `${SITE}/${params.locale}/privacy`),
+      links: [{ rel: "canonical", href: `${SITE}/${params.locale}/privacy` }, ...hreflangLinks("privacy")],
     };
   },
   component: PrivacyPage,

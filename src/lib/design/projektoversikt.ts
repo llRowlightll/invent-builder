@@ -7,6 +7,7 @@
  * konflikter och sparstatus, och bara det som är relevant. Sparstatus bärs av
  * sidan; resten byggs här. Ren modul, provad i tests/projektoversikt.test.ts.
  */
+import { oversatt } from "../oversatt.ts";
 import {
   delaSvar, EGENSKAPSNAMN, kravetsVarde, OBJEKTNAMN, tolkaKravbild,
   type Krav, type ObjektTyp,
@@ -57,9 +58,10 @@ export interface OversiktIndata {
   blockerande?: Array<{ role: string; verifiering: string; skal: string }>;
 }
 
-const namn = (k: Krav, sv: boolean) => {
-  const egenskap = EGENSKAPSNAMN[k.egenskap]?.[sv ? 0 : 1] ?? k.egenskap;
-  const objekt = OBJEKTNAMN[k.objektId as ObjektTyp]?.[sv ? 0 : 1];
+const namn = (k: Krav, locale: string) => {
+  const par = (p?: readonly [string, string]) => (p ? oversatt(locale, p[0], p[1]) : undefined);
+  const egenskap = par(EGENSKAPSNAMN[k.egenskap]) ?? k.egenskap;
+  const objekt = par(OBJEKTNAMN[k.objektId as ObjektTyp]);
   return { egenskap, objekt };
 };
 
@@ -78,7 +80,7 @@ export function byggProjektoversikt(o: OversiktIndata): Projektoversikt {
   const konflikter: OversiktPost[] = [];
   for (const k of o.valt?.kravstatus ?? []) {
     if (k.utfall === "ej_uppfyllt") {
-      konflikter.push({ id: `val-${k.krav}`, text: `${k.krav}: ${sv ? "uppfylls inte" : "not met"}`, detalj: k.text, tillstand: "uppfyllerInte" });
+      konflikter.push({ id: `val-${k.krav}`, text: `${k.krav}: ${oversatt(o.locale, "uppfylls inte", "not met")}`, detalj: k.text, tillstand: "uppfyllerInte" });
     }
   }
   for (const b of o.blockerande ?? []) {
@@ -90,7 +92,7 @@ export function byggProjektoversikt(o: OversiktIndata): Projektoversikt {
   // ── Saknade uppgifter: kravbildens luckor och öppet lämnade svar ───────────
   // Översikten visar rubrikerna; förklaringen (varför) står i arbetsytan.
   const saknas: OversiktPost[] = kb.saknas.map((s) => ({
-    id: s.id, text: sv ? s.sv : s.en, tillstand: "komplettering" as const,
+    id: s.id, text: oversatt(o.locale, s.sv, s.en), tillstand: "komplettering" as const,
   }));
   for (const f of o.fragor ?? []) {
     const v = o.answers?.[f.id];
@@ -108,8 +110,8 @@ export function byggProjektoversikt(o: OversiktIndata): Projektoversikt {
   const oppna: OversiktPost[] = kb.osakra.map((t) => {
     const forval = t.alternativ.find((a) => a.id === t.forval);
     return {
-      id: t.id, text: sv ? t.fraga.sv : t.fraga.en,
-      detalj: forval ? (sv ? `Gäller tills vidare: ${forval.sv.toLowerCase()}` : `Applies for now: ${forval.en.toLowerCase()}`) : undefined,
+      id: t.id, text: oversatt(o.locale, t.fraga.sv, t.fraga.en),
+      detalj: forval ? (oversatt(o.locale, "Gäller tills vidare: {0}", "Applies for now: {1}", [forval.sv.toLowerCase(), forval.en.toLowerCase()])) : undefined,
       tillstand: "oppen" as const,
     };
   });
@@ -119,47 +121,47 @@ export function byggProjektoversikt(o: OversiktIndata): Projektoversikt {
   if (o.requirements?.pressure_assumed && o.requirements.pressure_bar) {
     antaganden.push({
       id: "antaget-tryck",
-      text: sv ? `Tryckluft ${String(o.requirements.pressure_bar).replace(".", ",")} bar` : `Air pressure ${o.requirements.pressure_bar} bar`,
-      detalj: sv ? "Antaget, inte angivet" : "Assumed, not stated", tillstand: "preliminart",
+      text: oversatt(o.locale, "Tryckluft {0} bar", "Air pressure {1} bar", [String(o.requirements.pressure_bar).replace(".", ","), o.requirements.pressure_bar]),
+      detalj: oversatt(o.locale, "Antaget, inte angivet", "Assumed, not stated"), tillstand: "preliminart",
     });
   }
   if (o.requirements?.force_preliminary && o.requirements.required_force_n) {
     antaganden.push({
       id: "preliminar-kraft",
-      text: sv ? `Kraft ${o.requirements.required_force_n} N` : `Force ${o.requirements.required_force_n} N`,
-      detalj: sv ? "Preliminär uppskattning, inte ett dimensioneringsresultat" : "Preliminary estimate, not a sizing result",
+      text: oversatt(o.locale, "Kraft {0} N", "Force {0} N", [o.requirements.required_force_n]),
+      detalj: oversatt(o.locale, "Preliminär uppskattning, inte ett dimensioneringsresultat", "Preliminary estimate, not a sizing result"),
       tillstand: "preliminart",
     });
   }
   for (const k of synligaKrav.filter((x) => x.ursprung === "antagande" || x.ursprung === "berakning")) {
-    const { egenskap, objekt } = namn(k, sv);
+    const { egenskap, objekt } = namn(k, o.locale);
     antaganden.push({ id: k.id, text: `${egenskap}: ${kravetsVarde(k, o.locale)}`, detalj: objekt, tillstand: "preliminart" });
   }
 
   // ── Krav ur beskrivningen: bekräftade för sig, tolkade för sig ─────────────
   const franText = synligaKrav.filter((k) => k.ursprung !== "antagande" && k.ursprung !== "berakning");
   const post = (k: Krav): OversiktPost => {
-    const { egenskap, objekt } = namn(k, sv);
+    const { egenskap, objekt } = namn(k, o.locale);
     return { id: k.id, text: `${egenskap}: ${kravetsVarde(k, o.locale)}`, detalj: objekt };
   };
   const bekraftade = franText.filter((k) => k.bekraftelse === "bekraftat").map(post);
   const tolkade = franText.filter((k) => k.bekraftelse === "ej_bekraftat").map(post);
 
   const sektioner: OversiktSektion[] = [
-    { id: "konflikter", rubrik: sv ? "Konflikter" : "Conflicts", tillstand: "uppfyllerInte", poster: konflikter, oppen: true },
-    { id: "saknas", rubrik: sv ? "Saknade uppgifter" : "Missing information", tillstand: "komplettering", poster: saknas, oppen: konflikter.length === 0 },
-    { id: "oppna", rubrik: sv ? "Öppna tolkningar" : "Open interpretations", tillstand: "oppen", poster: oppna, oppen: false },
-    { id: "antaganden", rubrik: sv ? "Antaganden" : "Assumptions", tillstand: "preliminart", poster: antaganden, oppen: false },
-    { id: "bekraftade", rubrik: sv ? "Bekräftade krav" : "Confirmed requirements", tillstand: "bekraftat", poster: bekraftade, oppen: false },
-    { id: "tolkade", rubrik: sv ? "Tolkade, ej bekräftade" : "Interpreted, not confirmed", tillstand: "forslag", poster: tolkade, oppen: bekraftade.length === 0 && konflikter.length === 0 && saknas.length === 0 },
+    { id: "konflikter", rubrik: oversatt(o.locale, "Konflikter", "Conflicts"), tillstand: "uppfyllerInte", poster: konflikter, oppen: true },
+    { id: "saknas", rubrik: oversatt(o.locale, "Saknade uppgifter", "Missing information"), tillstand: "komplettering", poster: saknas, oppen: konflikter.length === 0 },
+    { id: "oppna", rubrik: oversatt(o.locale, "Öppna tolkningar", "Open interpretations"), tillstand: "oppen", poster: oppna, oppen: false },
+    { id: "antaganden", rubrik: oversatt(o.locale, "Antaganden", "Assumptions"), tillstand: "preliminart", poster: antaganden, oppen: false },
+    { id: "bekraftade", rubrik: oversatt(o.locale, "Bekräftade krav", "Confirmed requirements"), tillstand: "bekraftat", poster: bekraftade, oppen: false },
+    { id: "tolkade", rubrik: oversatt(o.locale, "Tolkade, ej bekräftade", "Interpreted, not confirmed"), tillstand: "forslag", poster: tolkade, oppen: bekraftade.length === 0 && konflikter.length === 0 && saknas.length === 0 },
   ];
   const antal = Object.fromEntries(sektioner.map((s) => [s.id, s.poster.length])) as Record<SektionsId, number>;
 
   const delar: string[] = [];
-  if (antal.konflikter) delar.push(sv ? `${antal.konflikter} konflikt${antal.konflikter > 1 ? "er" : ""}` : `${antal.konflikter} conflict${antal.konflikter > 1 ? "s" : ""}`);
-  if (antal.saknas) delar.push(sv ? `${antal.saknas} saknas` : `${antal.saknas} missing`);
-  if (antal.bekraftade) delar.push(sv ? `${antal.bekraftade} bekräftade` : `${antal.bekraftade} confirmed`);
-  if (antal.tolkade) delar.push(sv ? `${antal.tolkade} att bekräfta` : `${antal.tolkade} to confirm`);
+  if (antal.konflikter) delar.push(oversatt(o.locale, "{0} konflikt{1}", "{0} conflict{2}", [antal.konflikter, antal.konflikter > 1 ? "er" : "", antal.konflikter > 1 ? "s" : ""]));
+  if (antal.saknas) delar.push(oversatt(o.locale, "{0} saknas", "{0} missing", [antal.saknas]));
+  if (antal.bekraftade) delar.push(oversatt(o.locale, "{0} bekräftade", "{0} confirmed", [antal.bekraftade]));
+  if (antal.tolkade) delar.push(oversatt(o.locale, "{0} att bekräfta", "{0} to confirm", [antal.tolkade]));
 
   return { sektioner, antal, sammanfattning: delar.join(" · ") };
 }

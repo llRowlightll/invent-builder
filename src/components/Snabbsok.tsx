@@ -113,7 +113,7 @@ export function Snabbsok({ locale }: { locale: Locale }) {
       >
         <Search className="size-4" aria-hidden />
         <span className="hidden lg:inline">{t("snabbsok.knapp")}</span>
-        <kbd className="hidden lg:inline text-[10px] px-1 rounded border border-primary-foreground/30 text-primary-foreground/70">/</kbd>
+        <kbd className="hidden lg:inline text-[11px] px-1 rounded border border-primary-foreground/30 text-primary-foreground/70">/</kbd>
       </DialogPrimitive.Trigger>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-primary/40 backdrop-blur-[2px]" />
@@ -170,9 +170,9 @@ export function Snabbsok({ locale }: { locale: Locale }) {
                 <Rubrik>{t("snabbsok.artiklar")}</Rubrik>
                 {forslag.produkter.map((p) => (
                   <div key={p.sku} {...rad({ typ: "produkt", sku: p.sku })}>
-                    <span className="text-[11px] font-semibold text-muted-foreground w-20 shrink-0 truncate">{p.brand.name}</span>
+                    <span className="text-xs font-semibold text-muted-foreground w-20 shrink-0 truncate">{p.brand.name}</span>
                     <span className="flex-1 min-w-0 truncate">{produktnamn(p, locale)}</span>
-                    <span className="text-[11px] font-mono text-muted-foreground shrink-0">{p.sku}</span>
+                    <span className="text-xs font-mono text-muted-foreground shrink-0">{p.sku}</span>
                   </div>
                 ))}
                 {forslag.kategorier.length > 0 && <Rubrik>{t("snabbsok.kategorier")}</Rubrik>}
@@ -206,5 +206,5 @@ export function Snabbsok({ locale }: { locale: Locale }) {
 }
 
 function Rubrik({ children }: { children: React.ReactNode }) {
-  return <p className="px-3 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{children}</p>;
+  return <p className="px-3 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{children}</p>;
 }

@@ -1,3 +1,6 @@
+import { oversatt } from "@/lib/oversatt";
+import { inloggningsfel } from "@/lib/inloggningsfel";
+import { sidMeta } from "@/lib/sidmeta";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -31,61 +34,43 @@ function validateSwedishOrgNumber(orgNr: string): boolean {
 type OrgStatus = "idle" | "checking" | "valid" | "invalid";
 
 export const Route = createFileRoute("/$locale/signup")({
-  head: ({ params }) => {
-    const t = makeT(params.locale as Locale);
-    return {
-      meta: [
-        { title: `${t("auth.signupTitle")} — ${t("common.appName")}` },
-        { name: "description", content: t("auth.signupSubtitle") },
-      ],
-    };
-  },
+  head: ({ params }) => sidMeta("signup", params.locale),
   component: SignupPage,
 });
 
 const INDUSTRIES = [
-  { v: "automation",      l: "Automation & robotics" },
-  { v: "manufacturing",   l: "Tillverkning / Manufacturing" },
-  { v: "automotive",      l: "Fordon / Automotive" },
-  { v: "food",            l: "Livsmedel / Food & beverage" },
-  { v: "pharma",          l: "Pharma & medtech" },
-  { v: "energy",          l: "Energi / Energy" },
-  { v: "aerospace",       l: "Aerospace & defense" },
-  { v: "marine",          l: "Marin / Marine" },
-  { v: "other",           l: "Annat / Other" },
+  { v: "automation",      l: ["Automation och robotik", "Automation & robotics"] },
+  { v: "manufacturing",   l: ["Tillverkning", "Manufacturing"] },
+  { v: "automotive",      l: ["Fordon", "Automotive"] },
+  { v: "food",            l: ["Livsmedel", "Food & beverage"] },
+  { v: "pharma",          l: ["Läkemedel och medicinteknik", "Pharma & medtech"] },
+  { v: "energy",          l: ["Energi", "Energy"] },
+  { v: "aerospace",       l: ["Flyg och försvar", "Aerospace & defence"] },
+  { v: "marine",          l: ["Marin", "Marine"] },
+  { v: "other",           l: ["Annat", "Other"] },
 ];
 const ROLES = [
-  { v: "engineer",    l: "Konstruktör / Engineer" },
-  { v: "buyer",       l: "Inköp / Purchasing" },
-  { v: "manager",     l: "Chef / Manager" },
-  { v: "technician",  l: "Tekniker / Technician" },
-  { v: "designer",    l: "Designer" },
-  { v: "student",     l: "Student" },
-  { v: "other",       l: "Annat / Other" },
+  { v: "engineer",    l: ["Konstruktör", "Engineer"] },
+  { v: "buyer",       l: ["Inköp", "Purchasing"] },
+  { v: "manager",     l: ["Chef", "Manager"] },
+  { v: "technician",  l: ["Tekniker", "Technician"] },
+  { v: "designer",    l: ["Designer", "Designer"] },
+  { v: "student",     l: ["Student", "Student"] },
+  { v: "other",       l: ["Annat", "Other"] },
 ];
 const SIZES = [
-  { v: "1",       l: "Bara jag / Just me" },
-  { v: "2-10",    l: "2–10 anst." },
-  { v: "11-50",   l: "11–50 anst." },
-  { v: "51-200",  l: "51–200 anst." },
-  { v: "201+",    l: "201+ anst." },
+  { v: "1",       l: ["Bara jag", "Just me"] },
+  { v: "2-10",    l: ["2–10 anställda", "2–10 employees"] },
+  { v: "11-50",   l: ["11–50 anställda", "11–50 employees"] },
+  { v: "51-200",  l: ["51–200 anställda", "51–200 employees"] },
+  { v: "201+",    l: ["201+ anställda", "201+ employees"] },
 ];
-const COUNTRIES = [
-  { v: "SE", l: "Sverige" },
-  { v: "DE", l: "Deutschland" },
-  { v: "NO", l: "Norge" },
-  { v: "DK", l: "Danmark" },
-  { v: "FI", l: "Finland" },
-  { v: "NL", l: "Netherlands" },
-  { v: "GB", l: "United Kingdom" },
-  { v: "AT", l: "Österreich" },
-  { v: "CH", l: "Schweiz" },
-  { v: "FR", l: "France" },
-  { v: "ES", l: "España" },
-  { v: "IT", l: "Italia" },
-  { v: "PL", l: "Polska" },
-  { v: "OTHER", l: "Annan / Other" },
-];
+const COUNTRIES = ["SE", "DE", "NO", "DK", "FI", "NL", "GB", "AT", "CH", "FR", "ES", "IT", "PL", "OTHER"];
+/** Landets namn på besökarens språk. */
+function landsnamn(kod: string, locale: string): string {
+  if (kod === "OTHER") return oversatt(locale, "Annat land", "Other country");
+  return new Intl.DisplayNames([locale], { type: "region" }).of(kod) ?? kod;
+}
 
 function SignupPage() {
   const { locale } = Route.useParams();
@@ -131,7 +116,7 @@ function SignupPage() {
 
   async function onStep1(e: React.FormEvent) {
     e.preventDefault();
-    if (password.length < 6) { setError(t("signupPage.passwordMinLength")); return; }
+    if (password.length < 8) { setError(t("signupPage.passwordMinLength")); return; }
     setError(null);
     setStep(2);
   }
@@ -183,7 +168,7 @@ function SignupPage() {
         emailRedirectTo: callbackUrl,
       },
     });
-    if (signUpError) { setError(signUpError.message); setLoading(false); return; }
+    if (signUpError) { setError(inloggningsfel(signUpError, locale)); setLoading(false); return; }
 
     // If session exists (email confirmation disabled) save profile immediately
     const userId = data.user?.id;
@@ -222,7 +207,9 @@ function SignupPage() {
     setResendDone(false);
     const { error: resendError } = await supabase.auth.resend({ type: "signup", email });
     setResendLoading(false);
-    if (!resendError) {
+    if (resendError) setError(inloggningsfel(resendError, locale));
+    else {
+      setError(null);
       setResendDone(true);
       // 60-second cooldown so they can't spam
       setResendCooldown(60);
@@ -249,11 +236,11 @@ function SignupPage() {
         <div className="pt-2 border-t border-border">
           {resendDone ? (
             <div className="rounded-lg bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-800 px-4 py-3 text-sm text-green-700 dark:text-green-300">
-              ✓ Ny bekräftelselänk skickad — kolla din inkorg (och skräppost).
+              ✓ {oversatt(locale, "Ny bekräftelselänk skickad. Titta i inkorgen och i skräpposten.", "New confirmation link sent. Check your inbox and your spam folder.")}
             </div>
           ) : (
             <div className="space-y-2">
-              <p className="text-xs text-muted-foreground">Inget mejl? Kolla skräppost eller skicka igen.</p>
+              <p className="text-xs text-muted-foreground">{oversatt(locale, "Inget mejl? Titta i skräpposten eller skicka igen.", "No email? Check your spam folder or send it again.")}</p>
               <button
                 type="button"
                 onClick={onResend}
@@ -261,17 +248,17 @@ function SignupPage() {
                 className="w-full rounded-md border border-border py-2.5 text-sm font-medium text-foreground hover:border-info hover:text-info disabled:opacity-50 transition"
               >
                 {resendLoading
-                  ? "Skickar…"
+                  ? oversatt(locale, "Skickar …", "Sending …")
                   : resendCooldown > 0
-                  ? `Skicka igen (${resendCooldown}s)`
-                  : "Skicka bekräftelsemejl igen"}
+                  ? oversatt(locale, "Skicka igen om {0} s", "Send again in {0} s", [resendCooldown])
+                  : oversatt(locale, "Skicka bekräftelsemejlet igen", "Send the confirmation email again")}
               </button>
             </div>
           )}
         </div>
 
         <a href={`/${locale}/login`} className="block text-xs text-muted-foreground hover:text-info underline">
-          Tillbaka till inloggning
+          {oversatt(locale, "Tillbaka till inloggning", "Back to login")}
         </a>
       </div>
     );
@@ -316,7 +303,7 @@ function SignupPage() {
                 placeholder={t("signupPage.passwordPlaceholder")}
                 className="w-full rounded-md border border-input bg-card px-3 py-2 text-sm" />
             </Field>
-            {error && <p className="text-sm text-destructive">{error}</p>}
+            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
             <button type="submit"
               className="w-full rounded-md bg-info text-primary-foreground py-2.5 text-sm font-medium hover:opacity-90">
               {t("signupPage.nextStep")}
@@ -343,7 +330,7 @@ function SignupPage() {
                 }}
                 className="w-full rounded-md border border-input bg-card px-3 py-2 text-sm"
               >
-                {COUNTRIES.map((c) => <option key={c.v} value={c.v}>{c.l}</option>)}
+                {COUNTRIES.map((kod) => <option key={kod} value={kod}>{landsnamn(kod, locale)}</option>)}
               </select>
             </Field>
 
@@ -403,17 +390,16 @@ function SignupPage() {
               <div className="flex items-start gap-3 rounded-lg border border-info/30 bg-info/5 px-4 py-3.5 text-sm">
                 <Globe className="size-4 mt-0.5" aria-hidden />
                 <div className="space-y-1">
-                  <p className="font-medium text-foreground">Utländskt företag</p>
+                  <p className="font-medium text-foreground">{oversatt(locale, "Företag utanför Sverige", "Company outside Sweden")}</p>
                   <p className="text-muted-foreground leading-relaxed">
-                    Du kan skapa ett konto och börja använda Maskinval direkt. För att handla som företag
-                    och få fakturering — mejla oss på{" "}
+                    {oversatt(locale, "Du kan skapa ett konto och börja använda Maskinval direkt. För att handla mot faktura, mejla oss på", "You can create an account and start using Maskinval right away. To buy on invoice, email us at")}{" "}
                     <a
-                      href="mailto:info@maskinval.se?subject=Företagsregistrering&body=Hej,%0A%0AJag%20vill%20registrera%20mitt%20företag%20på%20Maskinval.%0A%0AFöretagsnamn:%20%0ALand:%20%0AReg.nr:%20%0AKontaktperson:%20%0ATelefon:%20"
+                      href={`mailto:info@maskinval.se?subject=${encodeURIComponent(oversatt(locale, "Företagsregistrering", "Company registration"))}&body=${encodeURIComponent(oversatt(locale, "Hej,\n\nJag vill registrera mitt företag på Maskinval.\n\nFöretagsnamn: \nLand: \nReg.nr: \nKontaktperson: \nTelefon: ", "Hello,\n\nI would like to register my company with Maskinval.\n\nCompany name: \nCountry: \nReg. no.: \nContact person: \nPhone: "))}`}
                       className="font-medium text-info underline underline-offset-2 hover:text-info/80"
                     >
                       info@maskinval.se
                     </a>{" "}
-                    så sköter vi registreringen åt dig.
+                    {oversatt(locale, "så sköter vi registreringen åt dig.", "and we will handle the registration for you.")}
                   </p>
                 </div>
               </div>
@@ -424,14 +410,14 @@ function SignupPage() {
                 <select required value={industry} onChange={(e) => setIndustry(e.target.value)}
                   className="w-full rounded-md border border-input bg-card px-3 py-2 text-sm">
                   <option value="">{t("signupPage.chooseIndustry")}</option>
-                  {INDUSTRIES.map((i) => <option key={i.v} value={i.v}>{i.l}</option>)}
+                  {INDUSTRIES.map((i) => <option key={i.v} value={i.v}>{oversatt(locale, i.l[0], i.l[1])}</option>)}
                 </select>
               </Field>
               <Field label={t("signupPage.yourRole")}>
                 <select required value={role} onChange={(e) => setRole(e.target.value)}
                   className="w-full rounded-md border border-input bg-card px-3 py-2 text-sm">
                   <option value="">{t("signupPage.chooseRole")}</option>
-                  {ROLES.map((r) => <option key={r.v} value={r.v}>{r.l}</option>)}
+                  {ROLES.map((r) => <option key={r.v} value={r.v}>{oversatt(locale, r.l[0], r.l[1])}</option>)}
                 </select>
               </Field>
             </div>
@@ -441,7 +427,7 @@ function SignupPage() {
                 <select required value={employees} onChange={(e) => setEmployees(e.target.value)}
                   className="w-full rounded-md border border-input bg-card px-3 py-2 text-sm">
                   <option value="">{t("signupPage.choose")}</option>
-                  {SIZES.map((s) => <option key={s.v} value={s.v}>{s.l}</option>)}
+                  {SIZES.map((s) => <option key={s.v} value={s.v}>{oversatt(locale, s.l[0], s.l[1])}</option>)}
                 </select>
               </Field>
               <Field label={`${t("signupPage.phone")} *`}>
@@ -478,16 +464,16 @@ function SignupPage() {
                 </div>
                 {/* Country shown as read-only here — selected at top of form */}
                 <div className="flex items-center gap-2 text-xs text-muted-foreground pt-1">
-                  <span>Land:</span>
+                  <span>{oversatt(locale, "Land", "Country")}:</span>
                   <span className="font-medium text-foreground">
-                    {COUNTRIES.find((c) => c.v === country)?.l ?? country}
+                    {landsnamn(country, locale)}
                   </span>
                   <button
                     type="button"
                     onClick={() => document.querySelector<HTMLSelectElement>("select")?.focus()}
                     className="underline underline-offset-2 hover:text-info ml-1"
                   >
-                    Ändra
+                    {oversatt(locale, "Ändra", "Change")}
                   </button>
                 </div>
               </div>
@@ -501,19 +487,19 @@ function SignupPage() {
                 className="mt-0.5 shrink-0 accent-info size-4"
               />
               <span className="text-xs text-muted-foreground leading-relaxed">
-                Jag har läst och godkänner{" "}
+                {oversatt(locale, "Jag har läst och godkänner", "I have read and accept the")}{" "}
                 <Link to="/$locale/privacy" params={{ locale }} target="_blank" className="text-info hover:underline">
-                  integritetspolicyn
+                  {oversatt(locale, "integritetspolicyn", "privacy policy")}
                 </Link>{" "}
-                och{" "}
+                {oversatt(locale, "och", "and the")}{" "}
                 <Link to="/$locale/terms" params={{ locale }} target="_blank" className="text-info hover:underline">
-                  allmänna villkoren
+                  {oversatt(locale, "villkoren", "terms and conditions")}
                 </Link>
-                . Maskinval behandlar dina uppgifter enligt GDPR.
+                .
               </span>
             </label>
 
-            {error && <p className="text-sm text-destructive">{error}</p>}
+            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
             <div className="flex gap-3 pt-1">
               <button type="button" onClick={() => setStep(1)}
                 className="px-4 py-2.5 rounded-md border border-border text-sm text-muted-foreground hover:border-info hover:text-foreground">

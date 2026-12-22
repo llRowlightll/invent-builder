@@ -29,7 +29,7 @@ Deno.test("rubriker och markdown-punkter blir bubblans egna", () => {
 });
 
 Deno.test("ett klippt svar slutar på en hel rad och säger att det kortades", () => {
-  const ut = avslutaKlipptSvar(DRIFT, true);
+  const ut = avslutaKlipptSvar(DRIFT, "sv");
   assertEquals(ut.includes("ISO 155"), false);
   assertStringIncludes(ut, "| Kraft (vid 6 bar)");
   assertStringIncludes(ut, "(Svaret kortades.");
@@ -37,7 +37,7 @@ Deno.test("ett klippt svar slutar på en hel rad och säger att det kortades", (
 
 Deno.test("utan radbrytning kapas svaret vid sista hela meningen", () => {
   assertEquals(
-    avslutaKlipptSvar("PTFE tål det mesta. EPDM tål ånga men inte mi", true),
+    avslutaKlipptSvar("PTFE tål det mesta. EPDM tål ånga men inte mi", "sv"),
     "PTFE tål det mesta.\n\n(Svaret kortades. Ställ en smalare fråga för mer detaljer.)",
   );
 });

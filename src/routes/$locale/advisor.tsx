@@ -1,3 +1,5 @@
+import { oversatt } from "@/lib/oversatt";
+import { sidMeta } from "@/lib/sidmeta";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { makeT, type Locale } from "@/lib/i18n";
@@ -32,21 +34,7 @@ export const Route = createFileRoute("/$locale/advisor")({
   validateSearch: (search: Record<string, unknown>) => ({
     q: typeof search.q === "string" ? search.q : undefined,
   }),
-  head: ({ params }) => {
-    const locale = params.locale;
-    const t = makeT(locale as Locale);
-    return {
-      meta: [
-        { title: `Produktrådgivare — ${t("common.appName")}` },
-        { name: "description", content: locale === "sv" ? "Beskriv din applikation så föreslår AI komponenter ur katalogen, till exempel cylinder, ventil och anslutningar, utifrån dina krav." : "Describe your application and AI suggests components from the catalogue, such as cylinder, valve and fittings, based on your requirements." },
-        { property: "og:url", content: `${SITE}/${locale}/advisor` },
-      ],
-      links: [
-        { rel: "canonical", href: `${SITE}/${locale}/advisor` },
-        ...hreflangLinks("advisor"),
-      ],
-    };
-  },
+  head: ({ params }) => sidMeta("advisor", params.locale),
   component: AdvisorPage,
 });
 
@@ -176,9 +164,7 @@ function AdvisorPage() {
       setImageAnalysis(result);
       // Auto-fill message with component description if message is empty
       if (result.identified && result.description) {
-        const desc = isSv
-          ? `Komponent: ${result.component_type ?? "okänd"}\nTillverkare: ${result.manufacturer ?? "okänd"}\nModell: ${result.model_number ?? "okänd"}\n\nBeskrivning: ${result.description}\n\nJag söker ersättning eller relaterade produkter.`
-          : `Component: ${result.component_type ?? "unknown"}\nManufacturer: ${result.manufacturer ?? "unknown"}\nModel: ${result.model_number ?? "unknown"}\n\nDescription: ${result.description}\n\nI'm looking for a replacement or related products.`;
+        const desc = oversatt(locale, "Komponent: {0}\nTillverkare: {1}\nModell: {2}\n\nBeskrivning: {3}\n\nJag söker ersättning eller relaterade produkter.", "Component: {4}\nManufacturer: {5}\nModel: {6}\n\nDescription: {3}\n\nI'm looking for a replacement or related products.", [result.component_type ?? "okänd", result.manufacturer ?? "okänd", result.model_number ?? "okänd", result.description, result.component_type ?? "unknown", result.manufacturer ?? "unknown", result.model_number ?? "unknown"]);
         setMessage((prev) => prev || desc);
       }
     } catch (err) {
@@ -191,12 +177,12 @@ function AdvisorPage() {
     e.preventDefault();
     setFormError(null);
     if (!name.trim() || !email.trim() || !message.trim()) {
-      setFormError(isSv ? "Fyll i alla obligatoriska fält." : "Please fill in all required fields.");
+      setFormError(oversatt(locale, "Fyll i alla obligatoriska fält.", "Please fill in all required fields."));
       return;
     }
     setSending(true);
     try {
-      const useCaseName = current ? (isSv ? current.title_sv : current.title_en) : null;
+      const useCaseName = current ? (oversatt(locale, current.title_sv, current.title_en)) : null;
       const fullMessage = [
         useCaseName ? `[Användningsfall: ${useCaseName}]` : null,
         imageAnalysis?.identified
@@ -261,7 +247,7 @@ function AdvisorPage() {
 
     } catch (err) {
       console.error("advisor submit:", err);
-      setFormError(isSv ? "Kunde inte skicka. Försök igen." : "Could not send. Please try again.");
+      setFormError(oversatt(locale, "Kunde inte skicka. Försök igen.", "Could not send. Please try again."));
       setSending(false);
       return;
     }
@@ -292,15 +278,16 @@ function AdvisorPage() {
         </a>
         {/* Telefon och adress står på kontaktsidan (noindex, ägaren 2026-12-22). */}
         <Link to="/$locale/kontakt" params={{ locale }} className="font-medium hover:underline">
-          {locale === "sv" ? "Telefon och adress" : locale === "de" ? "Telefon und Adresse" : locale === "es" ? "Teléfono y dirección" : "Phone and address"}
+          {oversatt(locale, "Telefon och adress", "Phone and address")}
         </Link>
         <span className="text-muted-foreground">{KONTAKT[locale as keyof typeof KONTAKT] ?? KONTAKT.en}</span>
       </div>
 
       {/* Step 1: Use-case selector */}
       <div className="mt-8">
-        <label className="block text-sm font-medium mb-2">{t("advisorPage2.useCaseLabel")}</label>
+        <label htmlFor="situation" className="block text-sm font-medium mb-2">{t("advisorPage2.useCaseLabel")}</label>
         <select
+          id="situation"
           value={selected}
           onChange={(e) => handleSelectChange(e.target.value)}
           className="w-full px-3 py-3 rounded-md border border-input bg-background text-sm"
@@ -310,7 +297,7 @@ function AdvisorPage() {
             <optgroup key={cat} label={categoryName(cat, locale, cat)}>
               {list.map((u) => (
                 <option key={u.use_case_slug} value={`${u.category_slug}::${u.use_case_slug}`}>
-                  {isSv ? u.title_sv : u.title_en}
+                  {oversatt(locale, u.title_sv, u.title_en)}
                 </option>
               ))}
             </optgroup>
@@ -323,9 +310,9 @@ function AdvisorPage() {
         <div className="mt-8 space-y-4">
           {/* Use case description */}
           <div className="rounded-xl border border-border bg-card p-5">
-            <p className="text-xs uppercase tracking-wider text-muted-foreground mb-1">{isSv ? current.title_sv : current.title_en}</p>
+            <p className="text-xs uppercase tracking-wider text-muted-foreground mb-1">{oversatt(locale, current.title_sv, current.title_en)}</p>
             <p className="text-sm text-foreground/80">
-              {(isSv ? current.description_sv : current.description_en) ?? current.description_sv}
+              {(oversatt(locale, current.description_sv ?? "", current.description_en ?? "")) ?? current.description_sv}
             </p>
           </div>
 
@@ -340,7 +327,7 @@ function AdvisorPage() {
               to="/$locale/chat"
               params={{ locale }}
               search={current
-                ? { q: `${isSv ? current.title_sv : current.title_en}: ${(isSv ? current.description_sv : current.description_en) ?? ""}` }
+                ? { q: `${oversatt(locale, current.title_sv, current.title_en)}: ${(oversatt(locale, current.description_sv ?? "", current.description_en ?? "")) ?? ""}` }
                 : ({} as never)}
               className="shrink-0 px-4 py-2 rounded-md bg-info text-primary-foreground text-sm font-semibold hover:opacity-90 transition"
             >
@@ -383,7 +370,7 @@ function AdvisorPage() {
           <div className="pt-4 border-t border-border">
             <div className="font-semibold text-sm">{t("advisorPage2.stillNeedHelp")}</div>
             <p className="text-xs text-muted-foreground mt-0.5">
-              En riktig ingenjör eller teknisk säljare läser ditt meddelande och återkommer personligen inom 1–2 arbetsdagar.
+              {oversatt(locale, "En ingenjör läser ditt meddelande och svarar personligen inom 1–2 arbetsdagar.", "An engineer reads your message and replies personally within 1–2 working days.")}
             </p>
           </div>
 
@@ -393,9 +380,7 @@ function AdvisorPage() {
               <div className="text-3xl">✓</div>
               <div className="font-semibold text-foreground">{t("advisorPage2.sent")}</div>
               <p className="text-sm text-muted-foreground">
-                {isSv
-                  ? "En av våra ingenjörer återkommer till dig personligen inom 1–2 arbetsdagar."
-                  : "One of our engineers will get back to you personally within 1–2 business days."}
+                {oversatt(locale, "En av våra ingenjörer återkommer till dig personligen inom 1–2 arbetsdagar.", "One of our engineers will get back to you personally within 1–2 business days.")}
               </p>
               {sentRfqRef && (
                 <p className="text-xs text-muted-foreground font-mono mt-1">
@@ -417,8 +402,8 @@ function AdvisorPage() {
                   className="flex items-center gap-2 text-xs px-3 py-2 rounded-md border border-dashed border-border text-muted-foreground hover:border-info hover:text-info transition disabled:opacity-50"
                 >
                   {imageAnalyzing
-                    ? <><span className="size-3 rounded-full border border-info/40 border-t-info animate-spin" /> {isSv ? "Analyserar bild…" : "Analysing image…"}</>
-                    : <><Camera className="size-4 inline -mt-0.5 mr-1" aria-hidden />{isSv ? "Bifoga bild på komponent (AI identifierar)" : "Attach component image (AI identifies)"}</>}
+                    ? <><span className="size-3 rounded-full border border-info/40 border-t-info animate-spin" /> {oversatt(locale, "Analyserar bild…", "Analysing image…")}</>
+                    : <><Camera className="size-4 inline -mt-0.5 mr-1" aria-hidden />{oversatt(locale, "Bifoga bild på komponent (AI identifierar)", "Attach component image (AI identifies)")}</>}
                 </button>
                 {imagePreview && (
                   <div className="mt-2 flex items-start gap-3">
@@ -427,7 +412,7 @@ function AdvisorPage() {
                       <div className="text-xs text-muted-foreground">
                         <div className="font-semibold text-foreground">{imageAnalysis.component_type}</div>
                         {imageAnalysis.manufacturer && <div>{imageAnalysis.manufacturer}{imageAnalysis.model_number ? ` — ${imageAnalysis.model_number}` : ""}</div>}
-                        <div className="mt-0.5 text-success-deep">✓ {isSv ? "Identifierad" : "Identified"}</div>
+                        <div className="mt-0.5 text-success-deep">✓ {oversatt(locale, "Identifierad", "Identified")}</div>
                       </div>
                     )}
                     <button type="button" onClick={() => { setImageFile(null); setImagePreview(null); setImageAnalysis(null); }}
@@ -444,7 +429,7 @@ function AdvisorPage() {
                 </Field>
                 <Field label={`${t("advisorPage2.fieldEmail")} *`}>
                   <input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)}
-                    placeholder="anna@foretag.se"
+                    placeholder={oversatt(locale, "namn@foretag.se", "name@company.com")}
                     className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
                 </Field>
                 <Field label={t("advisorPage2.fieldCompany")}>
@@ -452,12 +437,12 @@ function AdvisorPage() {
                     placeholder="Acme AB"
                     className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
                 </Field>
-                <Field label={isSv ? "Org.nr" : "Org. number"}>
+                <Field label={oversatt(locale, "Org.nr", "Org. number")}>
                   <input value={orgNumber} onChange={(e) => setOrgNumber(e.target.value)}
                     placeholder="556000-0000"
                     className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-mono" />
                 </Field>
-                <Field label={isSv ? "Telefon" : "Phone"}>
+                <Field label={oversatt(locale, "Telefon", "Phone")}>
                   <input type="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)}
                     placeholder="+46 70 000 00 00"
                     className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
@@ -473,10 +458,10 @@ function AdvisorPage() {
                 className="w-full rounded-md bg-primary text-primary-foreground py-2.5 text-sm font-semibold hover:opacity-90 disabled:opacity-50 transition">
                 {sending ? t("advisorPage2.sending") : t("advisorPage2.send")}
               </button>
-              <p className="text-[11px] text-muted-foreground text-center">
-                {isSv ? "Dina uppgifter behandlas enligt vår" : "Your data is handled per our"}{" "}
+              <p className="text-xs text-muted-foreground text-center">
+                {oversatt(locale, "Dina uppgifter behandlas enligt vår", "Your data is handled per our")}{" "}
                 <Link to="/$locale/privacy" params={{ locale }} className="text-info hover:underline">
-                  {isSv ? "integritetspolicy" : "privacy policy"}
+                  {oversatt(locale, "integritetspolicy", "privacy policy")}
                 </Link>.
               </p>
             </form>

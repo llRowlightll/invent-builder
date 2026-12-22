@@ -1,3 +1,4 @@
+import { oversatt } from "@/lib/oversatt";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { makeT, type Locale } from "@/lib/i18n";
@@ -6,7 +7,10 @@ import { loadCatalog } from "@/lib/catalog";
 import { produktnamn } from "@/lib/spec-format";
 import { hamtaPrissatta, type PrissattArtikel } from "@/lib/prissatta";
 import { blandaKategorier } from "@/lib/lankar";
-import { formatBelopp } from "@/lib/priser";
+import { forpackningsText, formatBelopp, inklMoms } from "@/lib/priser";
+import { Prisrad } from "@/components/Prisrad";
+import { noteraDatafel } from "@/lib/datafel";
+import { vanligaFragor } from "@/lib/vanligafragor";
 import type { ProductRow } from "@/lib/types";
 // Bakgrunden visar en märkeslös linjäraktuator. Fram till 2026-10-05 stod en
 // Siemens-drivenhet med två synliga logotyper bredvid den -- ett fabrikat
@@ -65,8 +69,10 @@ export const Route = createFileRoute("/$locale/")({
       // Bara det som visas följer med till webbläsaren: korten, urvalet och
       // antalet. Hela listan (376 artiklar 2026-12-15) gjorde sidan 56 kB tyngre.
       const pris = { kort: blandaKategorier(prissatta, 8), lista: prislistan(prissatta), antal: prissatta.length };
+      if (br.error || ct.error || ant.error) noteraDatafel();
       return { brands: (br.data ?? []) as Brand[], cats: (ct.data ?? []) as Cat[], antal: ant.count ?? null, pris };
     } catch {
+      noteraDatafel();
       return { brands: [] as Brand[], cats: [] as Cat[], antal: null, pris: { kort: [] as PrissattArtikel[], lista: [] as PrissattArtikel[], antal: 0 } };
     }
   },
@@ -76,10 +82,10 @@ export const Route = createFileRoute("/$locale/")({
 type Cat = { slug: string; name: string };
 
 const PRIS_TEXT: Record<string, { etikett: string; rubrik: string; alla: string; urval: string; moms: string }> = {
-  sv: { etikett: "Pris direkt på sidan", rubrik: "Artiklar med pris", alla: "Alla {n} artiklar med pris", urval: "Ett urval av {n} artiklar med pris", moms: "exkl. moms" },
-  en: { etikett: "Priced online", rubrik: "Items with prices", alla: "All {n} items with prices", urval: "A selection of {n} items with prices", moms: "excl. VAT" },
-  de: { etikett: "Preis direkt online", rubrik: "Artikel mit Preis", alla: "Alle {n} Artikel mit Preis", urval: "Eine Auswahl aus {n} Artikeln mit Preis", moms: "zzgl. MwSt." },
-  es: { etikett: "Precio en línea", rubrik: "Artículos con precio", alla: "Los {n} artículos con precio", urval: "Una selección de {n} artículos con precio", moms: "sin IVA" },
+  sv: { etikett: "Pris direkt på sidan", rubrik: "Artiklar med pris", alla: "Alla {n} artiklar med pris", urval: "Ett urval av {n} artiklar med pris", moms: "Priserna är inkl. moms." },
+  en: { etikett: "Priced online", rubrik: "Items with prices", alla: "All {n} items with prices", urval: "A selection of {n} items with prices", moms: "Prices incl. VAT." },
+  de: { etikett: "Preis direkt online", rubrik: "Artikel mit Preis", alla: "Alle {n} Artikel mit Preis", urval: "Eine Auswahl aus {n} Artikeln mit Preis", moms: "Preise inkl. MwSt." },
+  es: { etikett: "Precio en línea", rubrik: "Artículos con precio", alla: "Los {n} artículos con precio", urval: "Una selección de {n} artículos con precio", moms: "Precios con IVA." },
 };
 
 // Listan under korten: alla prissatta när de är få. Med 376 (2026-12-15) blev
@@ -170,21 +176,29 @@ function Landing() {
   const [featured, setFeatured] = useState<ProductRow[]>([]);
   const [totalBrands, setTotalBrands] = useState(ld.brands.length || 5);
 
+  // Allt finns redan i sidans HTML. Webbläsaren hämtar bara det som saknas,
+  // när servern inte nådde databasen: förut hämtade varje besökare kategorier,
+  // märken och hela katalogen en gång till (2026-12-22).
   useEffect(() => {
-    supabase.from("categories").select("slug,name,products!inner(id)").eq("products.status", "active").limit(1, { referencedTable: "products" }).order("name").then(({ data }) => setCats(data ?? []));
-    supabase.from("brands").select("slug,name").order("name").then(({ data }) => {
-      setBrands(data ?? []);
-      if (data && data.length > 0) setTotalBrands(data.length);
-    });
-
-    loadCatalog().then((catalog) => {
-      const picks = ["FESTO-DSBC", "SMC-CQ2", "PARKER-P1D", "FESTO-HGPP"];
-      const found = picks
-        .map((sku) => catalog.find((p) => p.sku === sku))
-        .filter(Boolean) as ProductRow[];
-      setFeatured(found.length >= 2 ? found : catalog.slice(0, 4));
-    });
-  }, []);
+    if (ld.cats.length === 0) {
+      supabase.from("categories").select("slug,name,products!inner(id)").eq("products.status", "active").limit(1, { referencedTable: "products" }).order("name").then(({ data }) => setCats(data ?? []));
+    }
+    if (ld.brands.length === 0) {
+      supabase.from("brands").select("slug,name").order("name").then(({ data }) => {
+        setBrands(data ?? []);
+        if (data && data.length > 0) setTotalBrands(data.length);
+      });
+    }
+    if (ld.pris.antal === 0) {
+      loadCatalog().then((catalog) => {
+        const picks = ["FESTO-DSBC", "SMC-CQ2", "PARKER-P1D", "FESTO-HGPP"];
+        const found = picks
+          .map((sku) => catalog.find((p) => p.sku === sku))
+          .filter(Boolean) as ProductRow[];
+        setFeatured(found.length >= 2 ? found : catalog.slice(0, 4));
+      }).catch(() => {});
+    }
+  }, [ld]);
 
   /**
    * Ser texten ut som ett artikelnummer? "DSBC-50-100-PPSA-N3", "CQ2B40-50DZ",
@@ -236,17 +250,17 @@ function Landing() {
       {/* HERO med sprängskissen: cylindern plockas isär när man scrollar */}
       <SprangskissHero locale={locale} bakgrund={heroImg}>
           <div className="flex items-center gap-2 mb-4 rorelse-in">
-            <span className="text-[10px] uppercase tracking-[0.22em] text-primary-foreground/60 border border-primary-foreground/20 rounded-full px-3 py-0.5">
+            <span className="text-[11px] uppercase tracking-[0.22em] text-primary-foreground/60 border border-primary-foreground/20 rounded-full px-3 py-0.5">
               {t("index.b2bBadge")}
             </span>
           </div>
-          <h1 className="text-[2.75rem] md:text-[4.25rem] font-bold tracking-[-0.032em] max-w-3xl leading-[0.97] text-balance rorelse-in rorelse-steg-1">
+          <h1 className="text-[2.75rem] md:text-[4.25rem] font-bold tracking-[-0.032em] max-w-3xl leading-[0.97] text-balance">
             <EditableText contentKey="index.heroTitle" locale={locale} fallback={t("index.heroTitle")} /><br />
             <span className="font-normal italic" style={{ color: "var(--gold)" }}>
               <EditableText contentKey="index.heroTitleAccent" locale={locale} fallback={t("index.heroTitleAccent")} />
             </span>
           </h1>
-          <p className="mt-6 text-lg text-primary-foreground/75 max-w-xl rorelse-in rorelse-steg-2">
+          <p className="mt-6 text-lg text-primary-foreground/80 max-w-xl">
             <EditableText contentKey="index.heroSubtitle" locale={locale} fallback={antalText(t("index.heroSubtitle"), ld.antal)} multiline />
           </p>
 
@@ -255,6 +269,7 @@ function Landing() {
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder={t("index.searchPlaceholder")}
+              aria-label={t("index.searchPlaceholder")}
               className="flex-1 rounded-md bg-background text-foreground px-4 py-3 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-gold"
             />
             <button
@@ -312,7 +327,7 @@ function Landing() {
         <section className="container-page py-14">
           <div className="flex items-end justify-between mb-6">
             <div>
-              <p className="text-[11px] uppercase tracking-[0.18em] text-info font-medium">{(PRIS_TEXT[locale] ?? PRIS_TEXT.en).etikett}</p>
+              <p className="text-xs uppercase tracking-[0.18em] text-info font-medium">{(PRIS_TEXT[locale] ?? PRIS_TEXT.en).etikett}</p>
               <h2 className="mt-1 text-2xl font-semibold tracking-tight">{(PRIS_TEXT[locale] ?? PRIS_TEXT.en).rubrik}</h2>
             </div>
             <Link to="/$locale/products" params={{ locale }} className="text-sm text-info hover:underline">
@@ -336,15 +351,13 @@ function Landing() {
                   />
                 </div>
                 <div className="p-4 flex flex-col flex-1">
-                  <div className="text-[10px] uppercase tracking-wider text-info font-medium">{p.brand.name}</div>
+                  <div className="text-[11px] uppercase tracking-wider text-info font-medium">{p.brand.name}</div>
                   <div className="mt-1.5 font-medium text-foreground group-hover:text-info line-clamp-2 transition">{produktnamn(p, locale)}</div>
                   <div className="mt-1 font-mono text-xs text-muted-foreground">{p.sku}</div>
-                  <div className="mt-auto pt-3 border-t border-border mt-3 flex items-center justify-between">
-                    <span className="text-sm font-semibold text-foreground">
-                      {formatBelopp(p.pris.pris, locale as Locale)}
-                      <span className="ml-1 text-[10px] font-normal text-muted-foreground">{(PRIS_TEXT[locale] ?? PRIS_TEXT.en).moms}</span>
-                    </span>
-                    <span className="text-xs text-info">{t("index.viewProduct")}</span>
+                  <div className="mt-auto pt-3">
+                    <div className="border-t border-border pt-3">
+                      <Prisrad pris={p.pris} leveransdagar={p.lead_time_days} locale={locale as Locale} />
+                    </div>
                   </div>
                 </div>
               </Link>
@@ -352,6 +365,7 @@ function Landing() {
           </div>
           <h3 className="mt-8 text-sm font-semibold text-foreground">
             {(PRIS_TEXT[locale] ?? PRIS_TEXT.en)[ld.pris.antal > ld.pris.lista.length ? "urval" : "alla"].replace("{n}", String(ld.pris.antal))}
+            <span className="ml-2 font-normal text-muted-foreground">{(PRIS_TEXT[locale] ?? PRIS_TEXT.en).moms}</span>
           </h3>
           <ul className="mt-2 grid sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-1 text-sm">
             {ld.pris.lista.map((p) => (
@@ -359,7 +373,10 @@ function Landing() {
                 <Link to="/$locale/product/$sku" params={{ locale, sku: p.sku }} className="text-info hover:underline truncate">
                   {produktnamn(p, locale)}
                 </Link>
-                <span className="shrink-0 text-xs text-muted-foreground">{formatBelopp(p.pris.pris, locale as Locale)}</span>
+                <span className="shrink-0 text-xs text-muted-foreground">
+                  {formatBelopp(inklMoms(p.pris.pris), locale as Locale)}
+                  {p.pris.forpackning > 1 && ` / ${forpackningsText(p.pris.forpackning, locale as Locale)}`}
+                </span>
               </li>
             ))}
           </ul>
@@ -371,7 +388,7 @@ function Landing() {
         <section className="container-page py-14">
           <div className="flex items-end justify-between mb-6">
             <div>
-              <p className="text-[11px] uppercase tracking-[0.18em] text-info font-medium">{t("index.featuredLabel")}</p>
+              <p className="text-xs uppercase tracking-[0.18em] text-info font-medium">{t("index.featuredLabel")}</p>
               <h2 className="mt-1 text-2xl font-semibold tracking-tight">{t("index.featuredTitle")}</h2>
             </div>
             <Link to="/$locale/products" params={{ locale }} className="text-sm text-info hover:underline">
@@ -395,11 +412,11 @@ function Landing() {
                   />
                 </div>
                 <div className="p-4 flex flex-col flex-1">
-                  <div className="text-[10px] uppercase tracking-wider text-info font-medium">{p.brand.name}</div>
+                  <div className="text-[11px] uppercase tracking-wider text-info font-medium">{p.brand.name}</div>
                   <div className="mt-1.5 font-medium text-foreground group-hover:text-info line-clamp-2 transition">{produktnamn(p, locale)}</div>
                   <div className="mt-1 text-xs text-muted-foreground">{categoryName(p.category.slug, locale, p.category.name)}</div>
                   <div className="mt-auto pt-3 border-t border-border mt-3 flex items-center justify-between">
-                    <span className="text-[10px] text-muted-foreground">
+                    <span className="text-[11px] text-muted-foreground">
                       {/* Sa tidigare "På lager" vid ≤7 dagar. Det var osant:
                           alla 887 artiklar står som availability='order' och
                           ingenting lagerförs. Dessutom är siffran en
@@ -425,7 +442,7 @@ function Landing() {
         <div className="container-page py-14">
           <div className="flex items-end justify-between mb-6">
             <div>
-              <p className="text-[11px] uppercase tracking-[0.18em] text-muted-foreground font-medium">{t("index.categoriesLabel")}</p>
+              <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground font-medium">{t("index.categoriesLabel")}</p>
               <h2 className="mt-1 text-2xl font-semibold tracking-tight">{t("index.categoriesTitle")}</h2>
             </div>
             <Link to="/$locale/products" params={{ locale }} className="text-sm text-info hover:underline">
@@ -462,7 +479,7 @@ function Landing() {
 
       {/* BRANDS */}
       <section className="container-page py-12">
-        <p className="text-[11px] uppercase tracking-[0.22em] text-muted-foreground text-center">
+        <p className="text-xs uppercase tracking-[0.22em] text-muted-foreground text-center">
           {totalBrands} {t("index.brandsWorking")}
         </p>
         <div className="mt-8 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
@@ -478,7 +495,7 @@ function Landing() {
               <div className="px-3 py-2.5 text-center">
                 {/* Utan loggofil står namnet redan som ordmärke ovanför ("AVENTICS AVENTICS"). */}
                 {harLogga(b.slug) && <div className="text-xs font-semibold text-foreground group-hover:text-info transition">{b.name}</div>}
-                <div className="text-[10px] text-muted-foreground mt-0.5">{t("index.viewProducts")}</div>
+                <div className="text-[11px] text-muted-foreground mt-0.5">{t("index.viewProducts")}</div>
               </div>
             </Link>
           ))}
@@ -489,7 +506,7 @@ function Landing() {
       <section className="bg-surface-alt border-y border-border">
         <div className="container-page py-14 grid md:grid-cols-2 gap-10 items-center">
           <div>
-            <p className="text-[11px] uppercase tracking-[0.18em] text-info font-medium">{t("index.featureLabel")}</p>
+            <p className="text-xs uppercase tracking-[0.18em] text-info font-medium">{t("index.featureLabel")}</p>
             <h2 className="mt-2 text-2xl font-semibold tracking-tight max-w-sm">{t("index.featureTitle")}</h2>
             <p className="mt-3 text-sm text-muted-foreground max-w-md leading-relaxed">
               {t("index.featureBody")}
@@ -513,11 +530,11 @@ function Landing() {
             </div>
           </div>
           <div className="relative rounded-xl overflow-hidden border border-border aspect-[4/3] bg-card">
-            <img src={featureImg} alt="Industriell komponent" className="w-full h-full object-cover opacity-80" />
+            <img src={featureImg} alt={oversatt(locale, "Pneumatikcylinder i närbild", "Close-up of a pneumatic cylinder")} loading="lazy" className="w-full h-full object-cover opacity-80" />
             <div className="absolute inset-0 bg-gradient-to-t from-card/80 to-transparent" />
             <div className="absolute bottom-0 left-0 right-0 p-4">
-              <div className="text-[10px] uppercase tracking-wider text-info font-medium">{t("index.exampleProduct")}</div>
-              <div className="text-sm font-semibold text-foreground mt-0.5">Festo DSBC ISO-cylinder</div>
+              <div className="text-[11px] uppercase tracking-wider text-info font-medium">{t("index.exampleProduct")}</div>
+              <div className="text-sm font-semibold text-foreground mt-0.5">{oversatt(locale, "Festo DSBC, ISO 15552-cylinder", "Festo DSBC, ISO 15552 cylinder")}</div>
               <div className="text-xs text-muted-foreground font-mono mt-0.5">DSBC-50-100-PPSA-N3</div>
             </div>
           </div>
@@ -527,7 +544,7 @@ function Landing() {
       {/* HUMAN + AI TRUST BAND */}
       <section className="border-y border-border bg-card">
         <div className="container-page py-10">
-          <p className="text-[11px] uppercase tracking-[0.22em] text-muted-foreground font-medium text-center mb-7">{t("index.howLabel")}</p>
+          <p className="text-xs uppercase tracking-[0.22em] text-muted-foreground font-medium text-center mb-7">{t("index.howLabel")}</p>
           <div className="grid sm:grid-cols-3 gap-6 text-center">
             <div className="flex flex-col items-center gap-3">
               <div className="size-12 rounded-full bg-info/10 flex items-center justify-center text-2xl">✦</div>
@@ -601,56 +618,9 @@ function Landing() {
   );
 }
 
-const FAQ_SV = [
-  {
-    q: "Vad är en pneumatisk cylinder?",
-    a: "En pneumatisk cylinder är ett linjärt aktuatorelement som omvandlar komprimerad luft till mekanisk rörelse. Den används i industriell automation för att lyfta, skjuta, klämma eller positionera detaljer. Vanliga standarder är ISO 15552 (profilcylinder) och ISO 6432 (rundcylinder).",
-  },
-  {
-    q: "Hur väljer man rätt pneumatisk cylinder?",
-    a: "Välj cylinder baserat på fyra parametrar: (1) Kraft — beräkna F = P × A (tryck × kolvarea). Vid 6 bar och 50 mm borr ger det 1 178 N. (2) Slaglängd — avståndet rörelsen ska täcka. (3) Montering — ISO 15552 för standardmontage, ISO 6432 för trång plats. (4) Miljö — IP65 för dammiga miljöer, ATEX för explosionsfarliga zoner. Maskinvals AI-rådgivare hjälper dig välja automatiskt.",
-  },
-  {
-    q: "Vad är skillnaden mellan pneumatisk och elektrisk aktuator?",
-    a: "Pneumatiska cylindrar är enkla, robusta och billiga — men saknar positionskontroll (bara två lägen: in/ut). Elektriska aktuatorer (servo/stepper) kan stanna var som helst på slaglängden; repeterbarheten är ungefär 0,003–0,05 mm med kulskruv och 0,05–0,3 mm med kuggrem. Elektriska passar vid precision ≤0,1 mm, variabla positioner eller när tryckluftsinstallation saknas.",
-  },
-  {
-    q: "Vilka märken erbjuder Maskinval?",
-    a: "Maskinval erbjuder komponenter från åtta fabrikat: Festo, SMC, Parker, AVENTICS, Bosch Rexroth, Norgren, Metal Work och Camozzi. Alla i en gemensam katalog där specifikationerna kan jämföras sida vid sida.",
-  },
-  {
-    q: "Vad är ISO 15552?",
-    a: "ISO 15552 (tidigare ISO 6431) är den internationella standarden för profilcylindrar. Standarden definierar montagemått, gängdimensioner och kolvdiametrar (32–320 mm) så att cylindrar från olika tillverkare är utbytbara. Parker P1D, Festo DSBC, AVENTICS PRA (tidigare Bosch Rexroth) och Camozzi Serie 63 är alla ISO 15552-cylindrar.",
-  },
-  {
-    q: "Hur snabbt levereras komponenter?",
-    a: "Leveranstiden beror på fabrikat och utförande. Katalogen visar en uppskattning per artikel; bekräftad leveranstid och pris får du i offerten, inom 1–2 arbetsdagar.",
-  },
-];
-
-const FAQ_EN = [
-  {
-    q: "What is a pneumatic cylinder?",
-    a: "A pneumatic cylinder is a linear actuator that converts compressed air into mechanical motion. Used in industrial automation to lift, push, clamp, or position parts. Common standards are ISO 15552 (profile cylinder) and ISO 6432 (round cylinder).",
-  },
-  {
-    q: "How do I select the right pneumatic cylinder?",
-    a: "Choose based on four parameters: (1) Force — F = P × A (pressure × piston area). At 6 bar and 50 mm bore this gives 1,178 N. (2) Stroke — the travel distance required. (3) Mounting — ISO 15552 for standard mounts, ISO 6432 for tight spaces. (4) Environment — IP65 for dusty environments, ATEX for explosive atmospheres. The Maskinval AI advisor selects automatically.",
-  },
-  {
-    q: "What is the difference between pneumatic and electric actuators?",
-    a: "Pneumatic cylinders are simple, robust, and low-cost — but offer only two positions (extend/retract). Electric actuators (servo/stepper) can stop at any point along the stroke; repeatability is roughly 0.003–0.05 mm with a ball screw and 0.05–0.3 mm with a toothed belt. Choose electric when precision ≤0.1 mm, variable positioning, or when compressed air infrastructure is unavailable.",
-  },
-  {
-    q: "Which brands does Maskinval offer?",
-    a: "Maskinval offers components from eight brands: Festo, SMC, Parker, AVENTICS, Bosch Rexroth, Norgren, Metal Work and Camozzi, in one catalogue where specifications can be compared side by side.",
-  },
-];
-
 function FaqSection({ locale }: { locale: string }) {
-  const isSv = locale === "sv";
-  const faqs = isSv ? FAQ_SV : FAQ_EN;
-  const heading = isSv ? "Vanliga frågor om pneumatik & automation" : "FAQ — Pneumatics & automation";
+  const faqs = vanligaFragor(locale);
+  const heading = oversatt(locale, "Vanliga frågor om pneumatik & automation", "FAQ — Pneumatics & automation");
 
   const faqSchema = {
     "@context": "https://schema.org",

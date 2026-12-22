@@ -1,3 +1,4 @@
+import { oversatt } from "../oversatt.ts";
 /**
  * Statusens visuella nivåer, i en tabell för hela sajten (designen 2026-10-14).
  *
@@ -54,9 +55,9 @@ export function radensTillstand(status: string | undefined): Tillstand {
 }
 
 export function radensText(status: string | undefined, locale: string): string {
-  if (!status || !(status in RAD)) return locale === "sv" ? "Ej prövat" : "Not checked";
+  if (!status || !(status in RAD)) return oversatt(locale, "Ej prövat", "Not checked");
   const r = RAD[status as Radstatus];
-  return locale === "sv" ? r.sv : r.en;
+  return oversatt(locale, r.sv, r.en);
 }
 
 /** Ett alternativs kravutfall (kravstatus i alternativsteget). */
@@ -90,14 +91,14 @@ export function utfalletsText(utfall: string, locale: string): string {
 export function tillstandetsText(t: Tillstand, locale: string): string {
   const sv = locale === "sv";
   switch (t) {
-    case "bekraftat": return sv ? "Bekräftat" : "Confirmed";
-    case "preliminart": return sv ? "Preliminärt" : "Preliminary";
-    case "komplettering": return sv ? "Kräver komplettering" : "Needs completion";
-    case "uppfyllerInte": return sv ? "Uppfyller inte kravet" : "Does not meet requirement";
-    case "ejProvat": return sv ? "Ej prövat" : "Not checked";
-    case "forslag": return sv ? "Förslag" : "Proposal";
-    case "oppen": return sv ? "Öppen fråga" : "Open question";
-    case "utfort": return sv ? "Utfört" : "Performed";
+    case "bekraftat": return oversatt(locale, "Bekräftat", "Confirmed");
+    case "preliminart": return oversatt(locale, "Preliminärt", "Preliminary");
+    case "komplettering": return oversatt(locale, "Kräver komplettering", "Needs completion");
+    case "uppfyllerInte": return oversatt(locale, "Uppfyller inte kravet", "Does not meet requirement");
+    case "ejProvat": return oversatt(locale, "Ej prövat", "Not checked");
+    case "forslag": return oversatt(locale, "Förslag", "Proposal");
+    case "oppen": return oversatt(locale, "Öppen fråga", "Open question");
+    case "utfort": return oversatt(locale, "Utfört", "Performed");
   }
 }
 

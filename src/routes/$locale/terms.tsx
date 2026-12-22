@@ -1,3 +1,5 @@
+import { oversatt } from "@/lib/oversatt";
+import { sidMeta } from "@/lib/sidmeta";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Fragment } from "react";
 import { makeT, type Locale } from "@/lib/i18n";
@@ -39,20 +41,7 @@ import { OFFERT_GILTIG_DAGAR, RETUR, VILLKOR_DATUM, VILLKOR_VERSION } from "@/li
  * och telefon ska inte gå att söka fram tillsammans med Maskinval.
  */
 export const Route = createFileRoute("/$locale/terms")({
-  head: ({ params }) => {
-    const sv = params.locale === "sv";
-    return {
-      meta: [
-        { title: sv ? "Allmänna villkor — Maskinval" : "Terms and conditions — Maskinval" },
-        {
-          name: "description",
-          content: sv
-            ? "Maskinvals allmänna villkor för användning av plattformen och köp av industrikomponenter."
-            : "Maskinval's terms and conditions for using the platform and buying industrial components.",
-        },
-      ],
-    };
-  },
+  head: ({ params }) => sidMeta("terms", params.locale),
   // Standardfrakten (admin → Inställningar) i avsnitt 3, i sidans HTML.
   loader: async (): Promise<{ frakt: number | null }> => {
     try {
@@ -242,12 +231,18 @@ function TermsPage() {
         ← {t("common.appName")}
       </Link>
 
-      <h1 className="mt-6 text-3xl font-semibold tracking-tight text-foreground">{sv ? "Allmänna villkor" : "Terms and conditions"}</h1>
+      <h1 className="mt-6 text-3xl font-semibold tracking-tight text-foreground">{oversatt(locale, "Allmänna villkor", "Terms and conditions")}</h1>
       <p className="mt-2 text-sm text-muted-foreground">
-        {sv ? "Senast uppdaterad" : "Last updated"}: {VILLKOR_DATUM[sv ? "sv" : "en"]} · Version {VILLKOR_VERSION}
+        {oversatt(locale, "Senast uppdaterad", "Last updated")}: {VILLKOR_DATUM[sv ? "sv" : "en"]} · Version {VILLKOR_VERSION}
       </p>
 
-      <div className="mt-8 space-y-8 text-sm text-foreground/80 leading-relaxed">
+      {(locale === "de" || locale === "es") && (
+        <p className="mt-4 rounded-lg border border-border bg-surface-alt px-4 py-3 text-sm text-foreground">
+          {oversatt(locale, "Villkoren finns på svenska och engelska.", "These terms are available in Swedish and English.")}
+        </p>
+      )}
+
+      <div lang={sv ? "sv" : "en"} className="mt-8 space-y-8 text-sm text-foreground/80 leading-relaxed">
         {avsnitt(sv, leverantor, frakt).map((a) => (
           <section key={a.titel}>
             <h2 className="text-base font-semibold text-foreground mb-2">{a.titel}</h2>
@@ -261,15 +256,15 @@ function TermsPage() {
         ))}
 
         <div className="pt-4 border-t border-border text-xs text-muted-foreground">
-          {sv ? "Frågor? Kontakta oss på" : "Questions? Contact us at"}{" "}
+          {oversatt(locale, "Frågor? Kontakta oss på", "Questions? Contact us at")}{" "}
           <a href="mailto:info@maskinval.se" className="text-info hover:underline">info@maskinval.se</a>
           {" "}·{" "}
           <Link to="/$locale/privacy" params={{ locale }} className="text-info hover:underline">
-            {sv ? "Integritetspolicy" : "Privacy policy"}
+            {oversatt(locale, "Integritetspolicy", "Privacy policy")}
           </Link>
           {" "}·{" "}
           <Link to="/$locale/kontakt" params={{ locale }} className="text-info hover:underline">
-            {sv ? "Kontakt och företagsuppgifter" : "Contact and company details"}
+            {oversatt(locale, "Kontakt och företagsuppgifter", "Contact and company details")}
           </Link>
         </div>
       </div>

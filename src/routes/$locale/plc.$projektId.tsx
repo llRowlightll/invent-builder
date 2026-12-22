@@ -1,3 +1,6 @@
+import { ORDLISTA_PLC } from "@/lib/oversattningar-plc";
+import { oversatt } from "@/lib/oversatt";
+import { sidMeta } from "@/lib/sidmeta";
 import { createFileRoute, Link, useBlocker, useNavigate } from "@tanstack/react-router";
 import { STEG } from "@/lib/plc/steg";
 import { plcStegLagen } from "@/lib/plc/steglagen";
@@ -40,16 +43,11 @@ export const Route = createFileRoute("/$locale/plc/$projektId")({
     const n = Number(s.steg);
     return Number.isInteger(n) && n >= 1 && n <= 8 ? { steg: n } : {};
   },
-  head: () => ({
-    meta: [
-      { title: "Styrning & programmering — Maskinval" },
-      { name: "robots", content: "noindex" },
-    ],
-  }),
+  head: ({ params }) => sidMeta("plc", params.locale),
   component: PlcProjekt,
 });
 
-type Tx = (sv: string, en: string) => string;
+type Tx = (sv: string, en: string, varden?: readonly unknown[]) => string;
 
 
 // ── Text för koder ───────────────────────────────────────────────────────────
@@ -240,7 +238,7 @@ function PlcProjekt() {
   const { locale, projektId } = Route.useParams();
   const { steg: stegParam } = Route.useSearch();
   const steg = stegParam ?? 1;
-  const tx: Tx = (sv, en) => (locale === "sv" ? sv : en);
+  const tx: Tx = (sv, en, varden) => oversatt(locale, sv, en, varden, ORDLISTA_PLC);
   const { user, loading: authLaddar } = useAuth();
   const navigate = useNavigate();
 
@@ -417,7 +415,7 @@ function PlcProjekt() {
       // Ändringar fortplantar sig: signaler på en ändrad artikel, och stegen,
       // larmen och testfallen som bygger på dem, blir inaktuella (planen).
       setUtkast(markeraInaktuella({ ...utkast, importerat: nytt }, komponenter.map((k) => k.sku),
-        `Stycklistan ändrad i maskinprojektets revision ${nytt.kallrevision}`));
+        tx("Stycklistan ändrad i maskinprojektets revision {0}", "Bill of materials changed in machine project revision {0}", [nytt.kallrevision])));
     } finally {
       setHamtarKrav(false);
     }
@@ -553,10 +551,7 @@ function PlcProjekt() {
       {kravInaktuella && !kravandringar && !arAldreImport(utkast.importerat) && (
         <div role="status" className="mt-4 rounded-lg border border-info/40 bg-info-surface px-4 py-3 text-sm">
           <p className="text-foreground">
-            {tx(
-              `Maskinprojektet har ändrats sedan kraven hämtades. Kraven här kommer från revision ${utkast.importerat.kallrevision}; projektet är nu på revision ${projekt.revision}.`,
-              `The machine project has changed since the requirements were fetched. The requirements here come from revision ${utkast.importerat.kallrevision}; the project is now at revision ${projekt.revision}.`,
-            )}
+            {tx("Maskinprojektet har ändrats sedan kraven hämtades. Kraven här kommer från revision {0}; projektet är nu på revision {1}.", "The machine project has changed since the requirements were fetched. The requirements here come from revision {0}; the project is now at revision {1}.", [utkast.importerat.kallrevision, projekt.revision])}
           </p>
           <button
             type="button"
@@ -691,10 +686,7 @@ function StegOmfattning({ tx, locale, underlag, kravInaktuella, andra }: {
       <section aria-labelledby="krav-rubrik">
         <h3 id="krav-rubrik" className="text-sm font-semibold text-foreground">{tx("Krav från maskinprojektet", "Requirements from the machine project")}</h3>
         <p className="text-xs text-muted-foreground mt-0.5">
-          {tx(
-            `Hämtade ur revision ${underlag.importerat.kallrevision}, med ursprung. De ändras i maskinprojektet, inte här.`,
-            `Fetched from revision ${underlag.importerat.kallrevision}, with their origin. They are changed in the machine project, not here.`,
-          )}
+          {tx("Hämtade ur revision {0}, med ursprung. De ändras i maskinprojektet, inte här.", "Fetched from revision {0}, with their origin. They are changed in the machine project, not here.", [underlag.importerat.kallrevision])}
           {kravInaktuella && <span className="text-warning-deep"> {tx("Projektet har ändrats sedan dess.", "The project has changed since.")}</span>}
         </p>
         {krav.length === 0 ? (
@@ -724,7 +716,7 @@ function StegOmfattning({ tx, locale, underlag, kravInaktuella, andra }: {
                     <td className={`py-1.5 pr-3 text-foreground font-medium ${k.bekraftelse === "avvisat" ? "line-through" : ""}`}>
                       {kravVarde(k, tx, locale)}
                       {granskas && (
-                        <span className="block text-[11px] font-normal text-warning-deep">
+                        <span className="block text-xs font-normal text-warning-deep">
                           {tx("Granskas: okänt vilket föremål hastigheten gäller", "Review: unknown which part the speed refers to")}
                         </span>
                       )}
@@ -1050,7 +1042,7 @@ function Formagaruta({ tx, formaga, miljo }: { tx: Tx; formaga: ReturnType<typeo
       namn: tx("Plattformsexport av taggar", "Platform tag export"),
       text: okand
         ? tx("Plattformen finns inte i registret.", "The platform is not in the register.")
-        : tx(`Inget exportformat är provat i ${miljo} ännu.`, `No export format has been tested in ${miljo} yet.`),
+        : tx("Inget exportformat är provat i {0} ännu.", "No export format has been tested in {0} yet.", [miljo]),
     },
     {
       ja: formaga.kod,
@@ -1177,7 +1169,7 @@ function Projektoversikt({ tx, locale, projekt, underlag, onVisaMaskinprojekt, a
             <ul className="mt-1 space-y-0.5">
               {fel.map((f, i) => <li key={i} className="text-danger-deep">{f.text}</li>)}
               {inaktuella > 0 && (
-                <li className="text-danger-deep">{tx(`${inaktuella} poster är inaktuella efter en ändring i maskinprojektet.`, `${inaktuella} entries are outdated after a change in the machine project.`)}</li>
+                <li className="text-danger-deep">{tx("{0} poster är inaktuella efter en ändring i maskinprojektet.", "{0} entries are outdated after a change in the machine project.", [inaktuella])}</li>
               )}
             </ul>
           );
@@ -1295,10 +1287,7 @@ function KonfliktRuta({ tx, konflikt, onAnvandSparad, onSparaMin }: {
   return (
     <div ref={ref} tabIndex={-1} role="alert" className="mt-4 rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-sm focus:outline-none">
       <p className="font-medium text-foreground">
-        {tx(
-          `Underlaget har sparats i ett annat fönster eller av någon annan (revision ${konflikt.rad.revision}). Dina ändringar är inte sparade.`,
-          `The documentation was saved in another window or by someone else (revision ${konflikt.rad.revision}). Your changes are not saved.`,
-        )}
+        {tx("Underlaget har sparats i ett annat fönster eller av någon annan (revision {0}). Dina ändringar är inte sparade.", "The documentation was saved in another window or by someone else (revision {0}). Your changes are not saved.", [konflikt.rad.revision])}
       </p>
       {konflikt.skillnader.length > 0 && (
         <div className="mt-3 overflow-x-auto">
@@ -1346,10 +1335,7 @@ function KravandringRuta({ tx, locale, andringar }: { tx: Tx; locale: string; an
   return (
     <div role="status" className="mt-4 rounded-lg border border-info/40 bg-info-surface px-4 py-3 text-sm">
       <p className="font-medium text-foreground">
-        {tx(
-          `Kraven är hämtade ur revision ${andringar.till} (förut revision ${andringar.fran}). Spara för att behålla dem.`,
-          `The requirements are fetched from revision ${andringar.till} (previously revision ${andringar.fran}). Save to keep them.`,
-        )}
+        {tx("Kraven är hämtade ur revision {0} (förut revision {1}). Spara för att behålla dem.", "The requirements are fetched from revision {0} (previously revision {1}). Save to keep them.", [andringar.till, andringar.fran])}
       </p>
       {andringar.omtolkade && (
         <p className="mt-1 text-foreground">
@@ -1375,10 +1361,10 @@ function KravandringRuta({ tx, locale, andringar }: { tx: Tx; locale: string; an
               <span className="text-muted-foreground">{k.roll}</span>{" "}
               <span className="font-mono text-xs">{k.sku}</span>:{" "}
               {k.fore === null
-                ? tx(`ny, ${k.efter} st`, `new, ${k.efter} pcs`)
+                ? tx("ny, {0} st", "new, {0} pcs", [k.efter])
                 : k.efter === null
                   ? tx("borttagen", "removed")
-                  : tx(`${k.fore} → ${k.efter} st`, `${k.fore} → ${k.efter} pcs`)}
+                  : tx("{0} → {1} st", "{0} → {1} pcs", [k.fore, k.efter])}
             </li>
           ))}
         </ul>

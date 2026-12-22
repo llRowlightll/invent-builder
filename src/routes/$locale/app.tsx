@@ -1,18 +1,11 @@
+import { sidMeta } from "@/lib/sidmeta";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { makeT, type Locale } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth-context";
 
 export const Route = createFileRoute("/$locale/app")({
-  head: ({ params }) => {
-    const t = makeT(params.locale as Locale);
-    return {
-      meta: [
-        { title: `${t("nav.dashboard")} — ${t("common.appName")}` },
-        { name: "description", content: t("app.dashboardLead") },
-      ],
-    };
-  },
+  head: ({ params }) => sidMeta("app", params.locale),
   component: AppDashboard,
 });
 

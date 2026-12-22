@@ -1,3 +1,4 @@
+import { sidMeta } from "@/lib/sidmeta";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { makeT, type Locale } from "@/lib/i18n";
@@ -5,9 +6,7 @@ import { useAuth } from "@/lib/auth-context";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/$locale/settings")({
-  head: ({ params }) => ({
-    meta: [{ title: `${makeT(params.locale as Locale)("nav.settings")} — ${makeT(params.locale as Locale)("common.appName")}` }],
-  }),
+  head: ({ params }) => sidMeta("settings", params.locale),
   component: SettingsPage,
 });
 

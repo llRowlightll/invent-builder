@@ -1,18 +1,12 @@
+import { oversatt } from "@/lib/oversatt";
+import { sidMeta } from "@/lib/sidmeta";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { makeT, translate, type Locale, type TKey } from "@/lib/i18n";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/$locale/components")({
-  head: ({ params }) => {
-    const t = makeT(params.locale as Locale);
-    return {
-      meta: [
-        { title: `${t("components.title")} — ${t("common.appName")}` },
-        { name: "description", content: t("components.lead") },
-      ],
-    };
-  },
+  head: ({ params }) => sidMeta("components", params.locale),
   component: ComponentsPage,
   validateSearch: (s: Record<string, unknown>) => ({
     cat: typeof s.cat === "string" ? s.cat : undefined,
@@ -182,9 +176,9 @@ function ComponentsPage() {
                     : "border-border bg-card hover:bg-accent"
                 }`}
               >
-                <div className="font-medium text-sm">{locale === "sv" ? u.title_sv : u.title_en}</div>
+                <div className="font-medium text-sm">{oversatt(locale, u.title_sv, u.title_en)}</div>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {locale === "sv" ? u.description_sv : u.description_en}
+                  {oversatt(locale, u.description_sv ?? "", u.description_en ?? "")}
                 </p>
               </Link>
             ))}
@@ -205,7 +199,7 @@ function ComponentsPage() {
                   <div className="tabular text-xs text-muted-foreground">{f.sku}</div>
                   <h3 className="mt-1 font-semibold">{f.name}</h3>
                   <p className="mt-2 text-sm text-muted-foreground flex-1">
-                    {f.description ?? (locale === "sv" ? "Komponentfamilj." : "Component family.")}
+                    {f.description ?? (oversatt(locale, "Komponentfamilj.", "Component family."))}
                   </p>
                   <div className="mt-4 flex flex-wrap gap-2">
                     {/*
