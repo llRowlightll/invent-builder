@@ -13,7 +13,7 @@ import { CheckSquare, Paperclip, Search, ShoppingCart } from "lucide-react";
 import { Snabborder } from "@/components/Snabborder";
 import { hamtaPublikaPriser } from "@/lib/priser-hamta";
 import { formatBelopp, type PubliktPris } from "@/lib/priser";
-import { summeraKorg, tolkaFrakt } from "@/lib/korgpris";
+import { momsSumma, summeraKorg, tolkaFrakt } from "@/lib/korgpris";
 import {
   SHOPPING_LIST_KEY,
   SHOPPING_LIST_COUNT_KEY,
@@ -121,6 +121,10 @@ function ShoppingListPage() {
       .then(({ data }) => setFrakt(tolkaFrakt(data?.value ?? null)));
   }, []);
   const summa = summeraKorg(items, priser);
+  // Rader vars pris inte kontrollerats de senaste 72 timmarna: priset bekräftas
+  // i orderbekräftelsen (villkoren avsnitt 3). Övriga är dagspris.
+  const indikativa = items.filter((i, n) => summa.rader[n]?.styck != null && !priser[i.sku]?.dagspris).length;
+  const total = summa.allaHarPris && frakt != null ? momsSumma(summa.varor + frakt) : null;
   const kr = (n: number) => formatBelopp(n, locale as Locale);
 
   // Pre-fill form from company_profiles when user logs in
@@ -563,11 +567,29 @@ function ShoppingListPage() {
                     {frakt ? kr(frakt) : t("shoppingList.freightLater")}
                   </span>
                 </div>
-                {summa.allaHarPris && frakt != null && (
-                  <div className="flex justify-between gap-4 mt-2 pt-2 border-t border-border font-semibold">
-                    <span>{t("shoppingList.totalExVat")}</span>
-                    <span>{kr(summa.varor + frakt)}</span>
-                  </div>
+                {/* Momsen på summan och beloppet att betala inklusive moms
+                    (ägaren 2026-12-22): samma belopp som produktsidans pris
+                    inkl. moms plus frakten inkl. moms. */}
+                {total && (
+                  <>
+                    <div className="flex justify-between gap-4 mt-2 pt-2 border-t border-border">
+                      <span className="text-muted-foreground">{t("shoppingList.sumExVat")}</span>
+                      <span className="font-medium">{kr(total.exkl)}</span>
+                    </div>
+                    <div className="flex justify-between gap-4 mt-1">
+                      <span className="text-muted-foreground">{t("shoppingList.vat")}</span>
+                      <span className="font-medium">{kr(total.moms)}</span>
+                    </div>
+                    <div className="flex justify-between gap-4 mt-2 pt-2 border-t border-border font-semibold">
+                      <span>{t("shoppingList.totalIncVat")}</span>
+                      <span>{kr(total.inkl)}</span>
+                    </div>
+                  </>
+                )}
+                {indikativa > 0 && (
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    {t("shoppingList.rowsIndicative").replace("{n}", String(indikativa))}
+                  </p>
                 )}
                 {summa.utanPris > 0 && (
                   <p className="mt-2 text-xs text-muted-foreground">
@@ -938,8 +960,8 @@ function ShoppingListPage() {
                 {/* Villkoren ska vara kända när avtalet ingås, även för den som inte har konto. */}
                 <p className="mt-2 text-[11px] text-muted-foreground text-center">
                   {locale === "sv"
-                    ? "Priser exkl. moms. Frakt tillkommer och anges i offerten eller orderbekräftelsen. Betalning mot faktura 30 dagar efter kreditprövning, annars i förskott. "
-                    : "Prices excl. VAT. Freight is added and stated in the quote or order confirmation. Payment against invoice at 30 days after a credit check, otherwise in advance. "}
+                    ? `Priser exkl. moms; moms 25 % tillkommer för kunder i Sverige. Frakt ${frakt ? `${kr(frakt)} exkl. moms per order` : "tillkommer och anges i orderbekräftelsen"}. Betalning mot faktura 30 dagar efter kreditprövning, annars i förskott. `
+                    : `Prices excl. VAT; 25% VAT is added for customers in Sweden. Freight ${frakt ? `${kr(frakt)} excl. VAT per order` : "is added and stated in the order confirmation"}. Payment against invoice at 30 days after a credit check, otherwise in advance. `}
                   {locale === "sv" ? "Genom att skicka godkänner du våra " : "By sending, you agree to our "}
                   <Link to="/$locale/terms" params={{ locale }} target="_blank" className="underline hover:text-info">
                     {locale === "sv" ? "allmänna villkor" : "terms and conditions"}

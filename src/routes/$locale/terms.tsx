@@ -1,8 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Fragment, useEffect, useState } from "react";
+import { Fragment } from "react";
 import { makeT, type Locale } from "@/lib/i18n";
-import { fetchCompanySettings, visningsnamn, type CompanySettings } from "@/lib/company-settings";
-import { OFFERT_GILTIG_DAGAR, VILLKOR_DATUM, VILLKOR_VERSION } from "@/lib/villkor";
+import { supabase } from "@/integrations/supabase/client";
+import { tolkaFrakt } from "@/lib/korgpris";
+import { OFFERT_GILTIG_DAGAR, RETUR, VILLKOR_DATUM, VILLKOR_VERSION } from "@/lib/villkor";
 
 /**
  * Allmänna villkor, på svenska och engelska (övriga språk visar engelska).
@@ -29,6 +30,13 @@ import { OFFERT_GILTIG_DAGAR, VILLKOR_DATUM, VILLKOR_VERSION } from "@/lib/villk
  * Version 1.6 (2026-12-12), ägarens beslut: kredit på 30 dagar ges efter
  * kreditprövning, beroende på kunden och dess ekonomi; annars förskott.
  * Villkoret anges i offerten eller orderbekräftelsen (avsnitt 6).
+ *
+ * Version 1.7 (2026-12-22), ägarens beslut inför Google Merchant Center:
+ * dagspris (kontrolleras dagligen kl. 16 och gäller vid beställning i
+ * varukorgen), priser visas inklusive och exklusive moms, fast frakt per order
+ * inom Sverige (pallgods offereras), returregler som Festo Sveriges (avsnitt
+ * 7). Företagsuppgifterna står på kontaktsidan, som inte indexeras -- adress
+ * och telefon ska inte gå att söka fram tillsammans med Maskinval.
  */
 export const Route = createFileRoute("/$locale/terms")({
   head: ({ params }) => {
@@ -44,6 +52,15 @@ export const Route = createFileRoute("/$locale/terms")({
         },
       ],
     };
+  },
+  // Standardfrakten (admin → Inställningar) i avsnitt 3, i sidans HTML.
+  loader: async (): Promise<{ frakt: number | null }> => {
+    try {
+      const { data } = await supabase.from("site_content").select("value").eq("key", "frakt.standard").maybeSingle();
+      return { frakt: tolkaFrakt(data?.value ?? null) };
+    } catch {
+      return { frakt: null };
+    }
   },
   component: TermsPage,
 });
@@ -62,11 +79,13 @@ function Text({ s }: { s: string }) {
   );
 }
 
-function avsnitt(sv: boolean, leverantor: string): Avsnitt[] {
+function avsnitt(sv: boolean, leverantor: string, frakt: number | null): Avsnitt[] {
   const dagar = OFFERT_GILTIG_DAGAR;
+  const tal = (n: number) => new Intl.NumberFormat(sv ? "sv-SE" : "en-GB").format(n);
+  const r = RETUR;
   if (sv) return [
     { titel: "1. Om tjänsten", stycken: [
-      `Maskinval är en B2B-plattform för industriella automationskomponenter. Tjänsten tillhandahålls av ${leverantor} och riktar sig uteslutande till företag och yrkesverksamma (ej konsumenter).`,
+      `Maskinval är en B2B-plattform för industriella automationskomponenter. Tjänsten tillhandahålls av ${leverantor} och riktar sig uteslutande till företag och yrkesverksamma (ej konsumenter). Företagsuppgifter (adress, organisations- och momsnummer) står på kontaktsidan, länkad längst ned.`,
       "Villkoren gäller för användningen av plattformen och för alla offerter, beställningar och leveranser från Maskinval. Genom att använda tjänsten, skicka en beställning eller acceptera en offert godkänner du dessa villkor.",
     ] },
     { titel: "2. Konto och behörighet", lista: [
@@ -76,11 +95,13 @@ function avsnitt(sv: boolean, leverantor: string): Avsnitt[] {
       "Ett konto per person — delning av konton är inte tillåtet",
     ] },
     { titel: "3. Offerter, priser och avtal", stycken: [
-      "Priser på plattformen är **indikativa** och exklusive moms om inget annat anges. En offertförfrågan (RFQ) utgör inte ett bindande anbud.",
+      "Priser på plattformen visas inklusive och exklusive moms. Ett pris märkt **dagspris** har kontrollerats mot leverantören de senaste tre dygnen; priserna kontrolleras varje dag kl. 16. Beställer du en artikel med dagspris i varukorgen gäller det priset för beställningen. Övriga priser är **indikativa** och bekräftas i offerten eller orderbekräftelsen. En offertförfrågan (RFQ) utgör inte ett bindande anbud.",
       `En offert från Maskinval gäller i **${dagar} dagar** från offertdatum om inget annat anges i offerten. Avtal uppstår när kunden accepterar en giltig offert, eller när Maskinval skriftligen har bekräftat en beställning (orderbekräftelse) till de priser kunden har sett i beställningen. En beställning av en artikel utan angivet pris räknas som en offertförfrågan.`,
       "För en serie (till exempel en cylinderfamilj) anger kunden storlek och slaglängd i förfrågan. Det exakta artikelnumret bekräftas i offerten.",
-      "Priset i en accepterad offert eller i en orderbekräftelse gäller för den ordern. Dessförinnan kan priser ändras utan föregående avisering till följd av valutakurser, leverantörspriser eller marknadssituation. Vi förbehåller oss rätten att korrigera uppenbara fel i pris eller artikel.",
-      "Frakt tillkommer och anges i offerten eller orderbekräftelsen.",
+      "Priset i en accepterad offert, i en orderbekräftelse eller i en beställning till dagspris gäller för den ordern. Dessförinnan kan priser ändras utan föregående avisering till följd av valutakurser, leverantörspriser eller marknadssituation. Vi förbehåller oss rätten att korrigera uppenbara fel i pris eller artikel.",
+      frakt
+        ? `Frakten är **${tal(frakt)} kr exkl. moms per order** vid leverans inom Sverige, oavsett antal artiklar, och står i varukorgen, offerten och orderbekräftelsen. Gods som måste skickas på pall offereras separat. Frakt till andra länder anges i offerten.`
+        : "Frakt tillkommer och anges i offerten eller orderbekräftelsen.",
     ] },
     { titel: "4. Leverans och ledtider", stycken: [
       "Angivna ledtider är uppskattningar baserade på leverantörsinformation och är inte garanterade. Maskinval ansvarar inte för förseningar orsakade av leverantörer, tullformaliteter, transportstörningar eller force majeure-händelser (avsnitt 10).",
@@ -88,7 +109,7 @@ function avsnitt(sv: boolean, leverantor: string): Avsnitt[] {
       "Leverans till länder utanför Sverige sker enligt vad som anges i offerten.",
     ] },
     { titel: "5. Moms och valuta", stycken: [
-      "Priserna anges exklusive moms. Svensk moms (25 %) tillkommer för kunder i Sverige och för kunder i andra EU-länder som saknar momsregistreringsnummer.",
+      "Priser visas inklusive och exklusive moms. Offerter, orderbekräftelser och fakturor anges exklusive moms med momsen på en egen rad. Svensk moms (25 %) tillkommer för kunder i Sverige och för kunder i andra EU-länder som saknar momsregistreringsnummer.",
       "Till företag i ett annat EU-land med giltigt momsregistreringsnummer faktureras utan svensk moms med **omvänd betalningsskyldighet** (artikel 196 i mervärdesskattedirektivet). Kunden ansvarar för att numret är giltigt.",
       "Vid leverans till länder utanför EU faktureras utan svensk moms. Tull, importmoms och andra avgifter i mottagarlandet betalas av mottagaren.",
       "Kunder utanför Sverige kan få offerten i euro. Priserna räknas då om från kronor med Riksbankens dagskurs och ett valutapåslag; kursen och påslaget anges i offerten, och priset i den accepterade offerten gäller.",
@@ -101,11 +122,12 @@ function avsnitt(sv: boolean, leverantor: string): Avsnitt[] {
       "Äganderättsförbehåll gäller tills full betalning erlagts",
     ] },
     { titel: "7. Reklamationer, garanti och returer", stycken: [
-      "Synliga fel och transportskador ska reklameras inom **8 dagar** från mottagandet av godset. Dolda fel ska reklameras inom skälig tid efter att felet upptäckts eller borde ha upptäckts, dock senast **12 månader** efter leverans, eller inom tillverkarens garantitid om den är längre.",
+      `Fel på en produkt kan reklameras inom **${r.reklamationManader} månader** från fakturadatum, om inget annat har avtalats skriftligen. Kontakta oss med ordernummer, artikel och en beskrivning av felet. Ska produkten undersökas skickar vi en returetikett.`,
+      `Saknade eller felaktiga artiklar i förhållande till ordern eller följesedeln ska anmälas så snart som möjligt och senast **${r.saknasDagar} dagar** efter att godset tagits emot. Synlig transportskada ska noteras på fraktsedeln eller hos transportören vid mottagandet och anmälas till oss med foto.`,
       "Produkterna omfattas av tillverkarens garanti enligt tillverkarens villkor. Maskinval tar emot reklamationer och garantianspråk och driver dem mot tillverkaren eller leverantören.",
-      "Synlig transportskada ska noteras på fraktsedeln eller hos transportören vid mottagandet, och anmälas till Maskinval med foto inom 8 dagar.",
-      "Fel som omfattas avhjälps genom utbyte eller kreditering efter godkännande. Returer accepteras endast efter skriftligt godkännande från Maskinval: kontakta oss med ordernummer och skäl, så får du ett returnummer och instruktioner. Returkostnaden bärs av köparen om inte felet ligger hos Maskinval, tillverkaren eller leverantören.",
-      "Felbeställda standardartiklar i oskadat originalskick kan returneras om tillverkaren tar emot dem; en eventuell returavgift från tillverkaren anges i godkännandet. Konfigurerade eller specialtillverkade artiklar kan inte returneras.",
+      "Ligger felet hos oss, tillverkaren eller leverantören levererar vi en ny vara så snart som möjligt, och den returnerade varan krediteras när vi har tagit emot den. Returen kostar då ingenting för dig.",
+      `En felfri vara, till exempel en felbeställning, kan returneras bara om vi har kommit överens om det i förväg och om varans värde är minst **${tal(r.minstPerRad)} kr exkl. moms per orderrad**, varan är oanvänd och i obruten originalförpackning och fakturadatumet ligger högst **${r.manader} månader** före returdagen. Vid krediteringen dras en returavgift på **${r.avgiftProcent} %** av varuvärdet, och returfrakten betalas av köparen. Konfigurerade och specialtillverkade varor samt använda eller skadade varor kan inte returneras.`,
+      "Varor som skickas tillbaka utan överenskommelse tas inte emot. Kontakta oss alltid först.",
     ] },
     { titel: "8. AI-verktyg och produktrekommendationer", stycken: [
       "Maskinvals AI-chatt och konfigurationsverktyg är **beslutsstöd** — inte ersättning för professionell ingenjörsbedömning. Maskinval ansvarar inte för skador som uppstår till följd av felaktiga specifikationer, dimensioneringsfel eller felaktig användning av produkter som valts med hjälp av AI-verktyg.",
@@ -133,7 +155,7 @@ function avsnitt(sv: boolean, leverantor: string): Avsnitt[] {
   ];
   return [
     { titel: "1. About the service", stycken: [
-      `Maskinval is a B2B platform for industrial automation components. The service is provided by ${leverantor} and is intended exclusively for businesses and professionals (not consumers).`,
+      `Maskinval is a B2B platform for industrial automation components. The service is provided by ${leverantor} and is intended exclusively for businesses and professionals (not consumers). Company details (address, registration and VAT numbers) are on the contact page, linked at the bottom.`,
       "These terms apply to the use of the platform and to all quotes, orders and deliveries from Maskinval. By using the service, sending an order or accepting a quote, you accept these terms.",
     ] },
     { titel: "2. Account and authority", lista: [
@@ -143,11 +165,13 @@ function avsnitt(sv: boolean, leverantor: string): Avsnitt[] {
       "One account per person — sharing accounts is not permitted",
     ] },
     { titel: "3. Quotes, prices and agreement", stycken: [
-      "Prices on the platform are **indicative** and exclude VAT unless otherwise stated. A request for quotation (RFQ) is not a binding offer.",
+      "Prices on the platform are shown including and excluding VAT. A price marked **today's price** has been checked with the supplier within the last three days; prices are checked every day at 16:00 CET. If you order an item at today's price in the cart, that price applies to the order. Other prices are **indicative** and are confirmed in the quote or order confirmation. A request for quotation (RFQ) is not a binding offer.",
       `A quote from Maskinval is valid for **${dagar} days** from the quote date unless otherwise stated in the quote. An agreement is formed when the customer accepts a valid quote, or when Maskinval has confirmed an order in writing (order confirmation) at the prices the customer saw in the order. An order for an item without a stated price counts as a request for quotation.`,
       "For a series (for example a cylinder family), the customer states the size and stroke in the request. The exact part number is confirmed in the quote.",
-      "The price in an accepted quote or in an order confirmation applies to that order. Before then, prices may change without prior notice due to exchange rates, supplier prices or market conditions. We reserve the right to correct obvious errors in price or item.",
-      "Freight is charged in addition and is stated in the quote or the order confirmation.",
+      "The price in an accepted quote, in an order confirmation or in an order placed at today's price applies to that order. Before then, prices may change without prior notice due to exchange rates, supplier prices or market conditions. We reserve the right to correct obvious errors in price or item.",
+      frakt
+        ? `Freight is **SEK ${tal(frakt)} excl. VAT per order** for delivery within Sweden, regardless of the number of items, and is shown in the cart, the quote and the order confirmation. Goods that must be shipped on a pallet are quoted separately. Freight to other countries is stated in the quote.`
+        : "Freight is charged in addition and is stated in the quote or the order confirmation.",
     ] },
     { titel: "4. Delivery and lead times", stycken: [
       "Stated lead times are estimates based on supplier information and are not guaranteed. Maskinval is not liable for delays caused by suppliers, customs formalities, transport disruptions or force majeure events (section 10).",
@@ -155,7 +179,7 @@ function avsnitt(sv: boolean, leverantor: string): Avsnitt[] {
       "Delivery to countries outside Sweden is made as stated in the quote.",
     ] },
     { titel: "5. VAT and currency", stycken: [
-      "Prices exclude VAT. Swedish VAT (25 %) is added for customers in Sweden and for customers in other EU countries without a VAT registration number.",
+      "Prices are shown including and excluding VAT. Quotes, order confirmations and invoices state prices excluding VAT, with VAT on a separate line. Swedish VAT (25 %) is added for customers in Sweden and for customers in other EU countries without a VAT registration number.",
       "Businesses in another EU country with a valid VAT registration number are invoiced without Swedish VAT under the **reverse charge** (Article 196 of the VAT Directive). The customer is responsible for the number being valid.",
       "Deliveries to countries outside the EU are invoiced without Swedish VAT. Customs duty, import VAT and other charges in the destination country are paid by the recipient.",
       "Customers outside Sweden may receive the quote in euro. Prices are then converted from Swedish kronor at the Riksbank daily rate plus a currency surcharge; the rate and surcharge are stated in the quote, and the price in the accepted quote applies.",
@@ -168,11 +192,12 @@ function avsnitt(sv: boolean, leverantor: string): Avsnitt[] {
       "Title to the goods is retained until full payment has been made",
     ] },
     { titel: "7. Claims, warranty and returns", stycken: [
-      "Visible defects and transport damage must be reported within **8 days** of receipt of the goods. Hidden defects must be reported within a reasonable time after the defect was discovered or should have been discovered, but no later than **12 months** after delivery, or within the manufacturer's warranty period if that is longer.",
+      `Defects in a product may be claimed within **${r.reklamationManader} months** of the invoice date, unless otherwise agreed in writing. Contact us with the order number, the item and a description of the defect. If the product is to be examined, we send a return label.`,
+      `Missing or incorrect items compared with the order or delivery note must be reported as soon as possible and no later than **${r.saknasDagar} days** after the goods were received. Visible transport damage must be noted on the consignment note or with the carrier on receipt and reported to us with a photo.`,
       "The products are covered by the manufacturer's warranty on the manufacturer's terms. Maskinval receives claims and warranty requests and pursues them with the manufacturer or supplier.",
-      "Visible transport damage must be noted on the consignment note or with the carrier on receipt, and reported to Maskinval with a photo within 8 days.",
-      "Covered defects are remedied by replacement or credit after approval. Returns are accepted only after written approval from Maskinval: contact us with the order number and reason, and you will receive a return number and instructions. The buyer bears the return cost unless the defect lies with Maskinval, the manufacturer or the supplier.",
-      "Wrongly ordered standard items in undamaged original condition may be returned if the manufacturer accepts them; any return fee from the manufacturer is stated in the approval. Configured or custom-made items cannot be returned.",
+      "If the defect lies with us, the manufacturer or the supplier, we deliver a new item as soon as possible, and the returned item is credited once we have received it. The return then costs you nothing.",
+      `A non-defective item, for example one ordered by mistake, may be returned only if agreed with us in advance and if its value is at least **SEK ${tal(r.minstPerRad)} excl. VAT per order line**, it is unused and in unopened original packaging, and the invoice date is no more than **${r.manader} months** before the return date. A return fee of **${r.avgiftProcent} %** of the value of the goods is deducted from the credit, and the buyer pays the return freight. Configured and custom-made items and used or damaged items cannot be returned.`,
+      "Goods sent back without agreement are not accepted. Always contact us first.",
     ] },
     { titel: "8. AI tools and product recommendations", stycken: [
       "Maskinval's AI chat and configuration tools are **decision support** — not a substitute for professional engineering judgement. Maskinval is not liable for damage resulting from incorrect specifications, sizing errors or incorrect use of products selected with the help of AI tools.",
@@ -204,19 +229,12 @@ function TermsPage() {
   const { locale } = Route.useParams();
   const t = makeT(locale as Locale);
   const sv = locale === "sv";
-  const [bolag, setBolag] = useState<CompanySettings | null>(null);
-  useEffect(() => { fetchCompanySettings().then(setBolag).catch(() => setBolag(null)); }, []);
+  const { frakt } = Route.useLoaderData() as { frakt: number | null };
 
-  // Leverantörens uppgifter (lagen om elektronisk handel, 8 §) med
-  // organisationsnummer, adress och momsnummer först när bolaget är
-  // registrerat och uppgifterna ifyllda i Admin → Inställningar.
-  const leverantor = bolag?.org?.trim()
-    ? [
-        `${visningsnamn(bolag)} (${sv ? "org.nr" : "reg. no."} ${bolag.org})`,
-        [bolag.address, bolag.postal].filter((x) => x?.trim()).join(", "),
-        bolag.vat?.trim() ? `${sv ? "momsreg.nr" : "VAT no."} ${bolag.vat}` : "",
-      ].filter(Boolean).join(", ")
-    : "Maskinval";
+  // Leverantörens uppgifter (lagen om elektronisk handel, 8 §) står på
+  // kontaktsidan, som inte indexeras: ägaren vill inte att adressen eller
+  // telefonnumret går att söka fram tillsammans med Maskinval (2026-12-22).
+  const leverantor = "Maskinval";
 
   return (
     <div className="container-page py-12 max-w-3xl">
@@ -230,7 +248,7 @@ function TermsPage() {
       </p>
 
       <div className="mt-8 space-y-8 text-sm text-foreground/80 leading-relaxed">
-        {avsnitt(sv, leverantor).map((a) => (
+        {avsnitt(sv, leverantor, frakt).map((a) => (
           <section key={a.titel}>
             <h2 className="text-base font-semibold text-foreground mb-2">{a.titel}</h2>
             {a.stycken?.map((s, i) => <p key={i} className={i > 0 ? "mt-2" : undefined}><Text s={s} /></p>)}
@@ -248,6 +266,10 @@ function TermsPage() {
           {" "}·{" "}
           <Link to="/$locale/privacy" params={{ locale }} className="text-info hover:underline">
             {sv ? "Integritetspolicy" : "Privacy policy"}
+          </Link>
+          {" "}·{" "}
+          <Link to="/$locale/kontakt" params={{ locale }} className="text-info hover:underline">
+            {sv ? "Kontakt och företagsuppgifter" : "Contact and company details"}
           </Link>
         </div>
       </div>

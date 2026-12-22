@@ -2,14 +2,20 @@
  * Publika priser på produktsidan.
  *
  * Säljpriset kommer ur databasfunktionen publika_priser (migration
- * 20261112140000): hela kronor exkl. moms, bara för aktiva artiklar med
- * inköpspris, en marginal på 1–95 % och ett prisdatum inom 365 dagar -- och
- * bara när ägaren slagit på "Visa priser" i admin. Inköpspris och marginal
- * lämnar aldrig databasen. Här finns bara tolkning och text; hämtningen ligger
- * i priser-hamta.ts så att proven inte behöver Supabase-klienten.
+ * 20261112140000, dagspriset i 20261222160000): hela kronor exkl. moms, bara
+ * för aktiva artiklar med inköpspris, en marginal på 1–95 % och ett prisdatum
+ * inom 365 dagar -- och bara när ägaren slagit på "Visa priser" i admin.
+ * Inköpspris och marginal lämnar aldrig databasen. Här finns bara tolkning och
+ * text; hämtningen ligger i priser-hamta.ts så att proven inte behöver
+ * Supabase-klienten.
  *
- * Villkoren (avsnitt 3) säger att priser på plattformen är indikativa och att
- * priset i offerten eller orderbekräftelsen gäller; texten säger detsamma.
+ * Dagspris (ägaren 2026-12-22): leverantörspriset kontrolleras varje dag kl. 16
+ * och är då priset kunden betalar. Ett pris som inte kontrollerats på 72 timmar
+ * är indikativt igen och bekräftas i orderbekräftelsen (villkoren avsnitt 3).
+ *
+ * Moms: Google kräver att priset för Sverige visas och anges inklusive moms
+ * (Merchant Center, "Pris [price]"). Databasen räknar exkl. moms -- momsen är
+ * ingen kostnad för ett momsregistrerat företag och rör inte marginalen.
  */
 // Samma värden som Locale i i18n.ts; därifrån importeras inte, eftersom
 // i18n.ts läser JSON-filerna och proven (Deno) då inte kan ladda modulen.
@@ -23,7 +29,21 @@ export interface PubliktPris {
   fran: boolean;
   /** ÅÅÅÅ-MM-DD, när inköpspriset sattes. */
   prisdatum: string | null;
+  /** Leverantörspriset kontrollerat inom 72 timmar: priset gäller vid beställning. */
+  dagspris: boolean;
+  /** ÅÅÅÅ-MM-DD, när leverantörspriset senast kontrollerades. */
+  kontrollerad: string | null;
 }
+
+/** Svensk moms. */
+export const MOMS = 0.25;
+
+/** Hela kronor inklusive moms. */
+export function inklMoms(kr: number): number {
+  return Math.round(kr * (1 + MOMS));
+}
+
+const DATUM = /^\d{4}-\d{2}-\d{2}/;
 
 /** En rad ur publika_priser, eller null om den inte går att lita på. */
 export function tolkaPrisrad(r: unknown): PubliktPris | null {
@@ -32,10 +52,15 @@ export function tolkaPrisrad(r: unknown): PubliktPris | null {
   const sku = typeof rad.sku === "string" ? rad.sku : "";
   const pris = Number(rad.pris_exkl_moms);
   if (!sku || !Number.isFinite(pris) || pris <= 0) return null;
-  const datum = typeof rad.prisdatum === "string" && /^\d{4}-\d{2}-\d{2}/.test(rad.prisdatum)
-    ? rad.prisdatum.slice(0, 10)
-    : null;
-  return { sku, pris: Math.round(pris), fran: rad.fran === true, prisdatum: datum };
+  const datum = (v: unknown) => (typeof v === "string" && DATUM.test(v) ? v.slice(0, 10) : null);
+  return {
+    sku,
+    pris: Math.round(pris),
+    fran: rad.fran === true,
+    prisdatum: datum(rad.prisdatum),
+    dagspris: rad.dagspris === true,
+    kontrollerad: datum(rad.kontrollerad),
+  };
 }
 
 const TAL: Record<Locale, string> = { sv: "sv-SE", en: "en-GB", de: "de-DE", es: "es-ES" };
@@ -48,24 +73,55 @@ export function formatBelopp(kr: number, locale: Locale): string {
   return `${tal} SEK`;
 }
 
+/** Det produktsidan vet om leveransen: ledtid i dagar och standardfrakt exkl. moms. */
+export interface Leverans {
+  dagar: number | null;
+  frakt: number | null;
+}
+
+/** Ledtid upp till så här många dagar räknas som i lager (RS lager: 7 dagar). */
+export const I_LAGER_DAGAR = 10;
+
 /**
- * schema.org-erbjudandet för ett pris. En serie ("från") får inget: Google
- * läser Offer.price som priset för just den artikeln, och ett från-pris är
- * inte det.
+ * schema.org-erbjudandet för ett pris, inklusive moms. Bara ett dagspris får
+ * ett: Google läser Offer.price som det kunden betalar, och ett indikativt pris
+ * är inte det. En serie ("från") får heller inget -- ett från-pris är inte
+ * priset för just den artikeln.
  */
-export function prisErbjudande(p: PubliktPris | null, url: string): Record<string, unknown> | null {
-  if (!p || p.fran) return null;
+export function prisErbjudande(p: PubliktPris | null, url: string, lev?: Leverans): Record<string, unknown> | null {
+  if (!p || p.fran || !p.dagspris) return null;
+  const pris = inklMoms(p.pris);
+  const dagar = lev?.dagar ?? null;
+  const frakt = lev?.frakt ?? null;
   return {
     "@type": "Offer",
-    price: p.pris,
+    price: pris,
     priceCurrency: "SEK",
     url,
     priceSpecification: {
       "@type": "UnitPriceSpecification",
-      price: p.pris,
+      price: pris,
       priceCurrency: "SEK",
-      valueAddedTaxIncluded: false,
+      valueAddedTaxIncluded: true,
     },
+    itemCondition: "https://schema.org/NewCondition",
+    ...(dagar != null && {
+      availability: dagar <= I_LAGER_DAGAR ? "https://schema.org/InStock" : "https://schema.org/BackOrder",
+    }),
+    ...(frakt != null && {
+      shippingDetails: {
+        "@type": "OfferShippingDetails",
+        shippingRate: { "@type": "MonetaryAmount", value: inklMoms(frakt), currency: "SEK" },
+        shippingDestination: { "@type": "DefinedRegion", addressCountry: "SE" },
+        ...(dagar != null && {
+          deliveryTime: {
+            "@type": "ShippingDeliveryTime",
+            handlingTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: 2, unitCode: "DAY" },
+            transitTime: { "@type": "QuantitativeValue", minValue: 1, maxValue: Math.max(1, dagar - 2), unitCode: "DAY" },
+          },
+        }),
+      },
+    }),
     seller: { "@type": "Organization", name: "Maskinval" },
   };
 }

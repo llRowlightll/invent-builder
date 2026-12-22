@@ -3,8 +3,27 @@
  * att villkorssidan, offerten, orderbekräftelsen och beställningssteget säger
  * samma sak.
  */
-export const VILLKOR_VERSION = "1.6";
-export const VILLKOR_DATUM: Record<string, string> = { sv: "12 december 2026", en: "12 December 2026" };
+export const VILLKOR_VERSION = "1.7";
+export const VILLKOR_DATUM: Record<string, string> = { sv: "22 december 2026", en: "22 December 2026" };
+
+/**
+ * Villkoren avsnitt 7, returer (ägaren 2026-12-22: "ta exakt samma som festo
+ * eller smc har"). Samma gränser som Festo Sveriges försäljningsvillkor
+ * (festo.com/se, Terms and Conditions of Sale, "Return regulations"), med egna
+ * ord. SMC Sveriges returvillkor hittades inte publicerade.
+ */
+export const RETUR = {
+  /** Reklamationsrätt från fakturadatum. */
+  reklamationManader: 12,
+  /** Saknade eller fel artiklar mot order/följesedel, från mottagandet. */
+  saknasDagar: 30,
+  /** Felfri vara: lägsta värde per orderrad, kronor exkl. moms. */
+  minstPerRad: 2000,
+  /** Felfri vara: returavgift i procent av varuvärdet. */
+  avgiftProcent: 25,
+  /** Felfri vara: högsta tid från fakturadatum till retur. */
+  manader: 6,
+} as const;
 
 /**
  * Villkoren avsnitt 6 (ägaren 2026-12-12): kredit på 30 dagar netto beror på

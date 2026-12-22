@@ -429,8 +429,8 @@
     "priceOnQuote": "Lämnas i offerten, inom 1–2 arbetsdagar",
     "priceExVat": "{p} exkl. moms",
     "priceFromExVat": "från {p} exkl. moms",
-    "priceIndicative": "Indikativt pris per {d}. Priset i offerten gäller.",
-    "priceIndicativeNoDate": "Indikativt pris. Priset i offerten gäller.",
+    "priceIndicative": "Indikativt pris per {d}. Priset bekräftas i offerten eller orderbekräftelsen.",
+    "priceIndicativeNoDate": "Indikativt pris. Priset bekräftas i offerten eller orderbekräftelsen.",
     "priceFromIndicative": "Indikativt pris per {d} för seriens billigaste variant. Priset för din variant står i offerten.",
     "estimatedDelivery": "Uppskattad leveranstid",
     "availability": "Tillgänglighet",
@@ -441,13 +441,17 @@
     "requestQuote": "Begär offert",
     "askAi": "Osäker? Fråga AI-ingenjören",
     "contactForDelivery": "Kontakta oss för leveranstid",
-    "leadEstConfirm": "ca {d} dgr, bekräftas i offerten",
+    "leadEstConfirm": "ca {d} dgr, bekräftas i orderbekräftelsen",
     "freightRow": "Frakt",
     "freightValue": "Anges i offerten",
     "paymentRow": "Betalning",
     "paymentValue": "Faktura 30 dagar efter kreditprövning, annars förskott",
     "orderAvailable": "Beställ",
-    "hittaLiknande": "Alla {vad} i alla fabrikat"
+    "hittaLiknande": "Alla {vad} i alla fabrikat",
+    "priceIncVat": "{p} inkl. moms",
+    "priceFromIncVat": "från {p} inkl. moms",
+    "priceDaily": "Dagspris, kontrollerat {d}. Det är priset du betalar när du beställer.",
+    "freightPerOrder": "{p} exkl. moms per order inom Sverige ({q} inkl. moms)"
   },
   "rfqPage": {
     "title": "Offertförfrågan",
@@ -844,9 +848,13 @@
     "freightLater": "Tillkommer, anges i orderbekräftelsen",
     "totalExVat": "Totalt",
     "rowsWithoutPrice": "{n} rad(er) saknar pris och prissätts i orderbekräftelsen.",
-    "exVatNote": "Alla belopp exkl. moms.",
+    "exVatNote": "Radpriserna är exkl. moms. Moms läggs på summan för kunder i Sverige.",
     "orderNow": "Beställ",
-    "orderNowNote": "Du beställer till priserna ovan. Betalningsvillkor och leveranstid bekräftas i orderbekräftelsen."
+    "orderNowNote": "Du beställer till priserna ovan. Betalningsvillkor och leveranstid bekräftas i orderbekräftelsen.",
+    "sumExVat": "Summa exkl. moms",
+    "vat": "Moms 25 %",
+    "totalIncVat": "Att betala inkl. moms",
+    "rowsIndicative": "{n} rad(er) har indikativt pris, som bekräftas i orderbekräftelsen."
   },
   "configuratorPage": {
     "title": "EA Linjäraxel",

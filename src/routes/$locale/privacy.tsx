@@ -385,9 +385,10 @@ function PrivacyPage() {
   const x = TEXT[locale as keyof typeof TEXT] ?? TEXT.en;
   const [bolag, setBolag] = useState<CompanySettings | null>(null);
   useEffect(() => { fetchCompanySettings().then(setBolag).catch(() => setBolag(null)); }, []);
-  // Den personuppgiftsansvarige med organisationsnummer när det är ifyllt.
-  const ansvarig = bolag?.org?.trim() ? `${visningsnamn(bolag)} (org.nr ${bolag.org})` : "Maskinval";
-  const adress = [bolag?.address, bolag?.postal].filter(Boolean).join(", ");
+  // Den personuppgiftsansvarige. Adress, telefon och organisationsnummer står
+  // på kontaktsidan (noindex, ägaren 2026-12-22), som länkas nedan.
+  const ansvarig = visningsnamn(bolag);
+  const tillKontakt = locale === "sv" ? "adress och företagsuppgifter" : locale === "de" ? "Adresse und Firmenangaben" : locale === "es" ? "dirección y datos de la empresa" : "address and company details";
   const epost = bolag?.email || "info@maskinval.se";
 
   return (
@@ -404,8 +405,7 @@ function PrivacyPage() {
           <p>{x.ansvarig(ansvarig)}</p>
           <p className="mt-2">
             {x.kontakt}: <a href={`mailto:${epost}`} className="text-info hover:underline">{epost}</a>
-            {bolag?.phone && <> · <a href={`tel:${bolag.phone.replace(/[^\d+]/g, "")}`} className="text-info hover:underline">{bolag.phone}</a></>}
-            {adress && <> · {adress}</>}
+            {" · "}<Link to="/$locale/kontakt" params={{ locale }} className="text-info hover:underline">{tillKontakt}</Link>
           </p>
         </Section>
 

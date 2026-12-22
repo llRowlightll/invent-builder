@@ -16,7 +16,7 @@
  * 20261214120000): där sätts radens pris på nytt ur katalogen, inte ur det
  * webbläsaren skickar.
  */
-import type { PubliktPris } from "./priser.ts";
+import { MOMS, type PubliktPris } from "./priser.ts";
 
 export interface Korgrad {
   sku: string;
@@ -79,4 +79,13 @@ export function tolkaFrakt(varde: string | null | undefined): number | null {
   if (!/^\d+(\.\d+)?$/.test(s)) return null;
   const n = Number(s);
   return n > 0 ? n : null;
+}
+
+/**
+ * Moms på en summa exkl. moms (varor plus frakt), i hela kronor. Momsen räknas
+ * på summan och "att betala" är summan plus momsen, så raderna går jämnt ut.
+ */
+export function momsSumma(exkl: number): { exkl: number; moms: number; inkl: number } {
+  const moms = Math.round(exkl * MOMS);
+  return { exkl, moms, inkl: exkl + moms };
 }

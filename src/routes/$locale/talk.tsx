@@ -98,10 +98,13 @@ function TalkPage() {
         </div>
       ) : (
         <div className="mt-6 rounded-lg border border-border bg-card p-6 space-y-3">
+          {/* Numret står på kontaktsidan (noindex, ägaren 2026-12-22). */}
           {telefon && (
             <p className="text-sm text-foreground">
               {t("talk.ringOss")}{" "}
-              <a href={`tel:${telefon.replace(/[^\d+]/g, "")}`} className="font-medium text-info hover:underline">{telefon}</a>
+              <Link to="/$locale/kontakt" params={{ locale }} className="font-medium text-info hover:underline">
+                {locale === "sv" ? "numret står på kontaktsidan" : locale === "de" ? "Nummer auf der Kontaktseite" : locale === "es" ? "número en la página de contacto" : "number on the contact page"}
+              </Link>
             </p>
           )}
           {status === "sent" ? (

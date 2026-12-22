@@ -1,10 +1,10 @@
 /// <reference lib="deno.ns" />
 // Körs med: deno test tests/korgpris.test.ts
 import { assertEquals } from "jsr:@std/assert@^1";
-import { summeraKorg, tolkaFrakt } from "../src/lib/korgpris.ts";
+import { momsSumma, summeraKorg, tolkaFrakt } from "../src/lib/korgpris.ts";
 import type { PubliktPris } from "../src/lib/priser.ts";
 
-const pris = (sku: string, kr: number, fran = false): PubliktPris => ({ sku, pris: kr, fran, prisdatum: "2026-12-04" });
+const pris = (sku: string, kr: number, fran = false): PubliktPris => ({ sku, pris: kr, fran, prisdatum: "2026-12-04", dagspris: true, kontrollerad: "2026-12-22" });
 
 const PRISER: Record<string, PubliktPris> = {
   "SMC-KQ2H04-M5A": pris("SMC-KQ2H04-M5A", 158),
@@ -75,4 +75,11 @@ Deno.test("standardfrakten läses som hela kronor; tomt eller trasigt ger ingen 
   assertEquals(tolkaFrakt("-50"), null);
   assertEquals(tolkaFrakt("680 kr"), null);
   assertEquals(tolkaFrakt("1e3"), null);
+});
+
+Deno.test("moms på varor och frakt: 25 %, i hela kronor, och summan går jämnt ut", () => {
+  // En CP96 Ø32×200 (1 119 kr) och standardfrakten 680 kr, båda exkl. moms.
+  assertEquals(momsSumma(1119 + 680), { exkl: 1799, moms: 450, inkl: 2249 });
+  // Samma som produktsidans pris inkl. moms (1 399) plus frakten inkl. moms (850).
+  assertEquals(momsSumma(0), { exkl: 0, moms: 0, inkl: 0 });
 });

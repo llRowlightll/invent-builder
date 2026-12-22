@@ -429,8 +429,8 @@
     "priceOnQuote": "En la oferta, en 1–2 días laborables",
     "priceExVat": "{p} sin IVA",
     "priceFromExVat": "desde {p} sin IVA",
-    "priceIndicative": "Precio orientativo a {d}. Se aplica el precio de la oferta.",
-    "priceIndicativeNoDate": "Precio orientativo. Se aplica el precio de la oferta.",
+    "priceIndicative": "Precio orientativo a {d}. El precio se confirma en la oferta o en la confirmación del pedido.",
+    "priceIndicativeNoDate": "Precio orientativo. El precio se confirma en la oferta o en la confirmación del pedido.",
     "priceFromIndicative": "Precio orientativo a {d} de la variante más económica de la serie. El precio de su variante figura en la oferta.",
     "estimatedDelivery": "Entrega estimada",
     "availability": "Disponibilidad",
@@ -441,13 +441,17 @@
     "requestQuote": "Solicitar oferta",
     "askAi": "¿Dudas? Pregunta al ingeniero IA",
     "contactForDelivery": "Consultar plazo de entrega",
-    "leadEstConfirm": "aprox. {d} días, confirmada en la oferta",
+    "leadEstConfirm": "aprox. {d} días, confirmada en la confirmación del pedido",
     "freightRow": "Envío",
     "freightValue": "Se indica en la oferta",
     "paymentRow": "Pago",
     "paymentValue": "Factura a 30 días tras evaluación crediticia; si no, pago anticipado",
     "orderAvailable": "Pedir",
-    "hittaLiknande": "Todos los {vad} de todas las marcas"
+    "hittaLiknande": "Todos los {vad} de todas las marcas",
+    "priceIncVat": "{p} con IVA",
+    "priceFromIncVat": "desde {p} con IVA",
+    "priceDaily": "Precio del día, comprobado el {d}. Es el precio que paga al hacer el pedido.",
+    "freightPerOrder": "{p} sin IVA por pedido dentro de Suecia ({q} con IVA)"
   },
   "rfqPage": {
     "title": "Solicitud de oferta",
@@ -844,9 +848,13 @@
     "freightLater": "Se añade, indicado en la confirmación del pedido",
     "totalExVat": "Total",
     "rowsWithoutPrice": "{n} línea(s) sin precio se valoran en la confirmación del pedido.",
-    "exVatNote": "Todos los importes sin IVA.",
+    "exVatNote": "Los precios de línea son sin IVA. Para clientes en Suecia el IVA se añade al total.",
     "orderNow": "Pedir",
-    "orderNowNote": "Pide a los precios indicados. Las condiciones de pago y el plazo de entrega se confirman en la confirmación del pedido."
+    "orderNowNote": "Pide a los precios indicados. Las condiciones de pago y el plazo de entrega se confirman en la confirmación del pedido.",
+    "sumExVat": "Total sin IVA",
+    "vat": "IVA 25 %",
+    "totalIncVat": "Total con IVA",
+    "rowsIndicative": "{n} línea(s) con precio orientativo, que se confirma en la confirmación del pedido."
   },
   "configuratorPage": {
     "title": "EA Eje lineal",

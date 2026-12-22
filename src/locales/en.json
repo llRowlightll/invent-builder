@@ -429,8 +429,8 @@
     "priceOnQuote": "Given in the quote, within 1–2 working days",
     "priceExVat": "{p} excl. VAT",
     "priceFromExVat": "from {p} excl. VAT",
-    "priceIndicative": "Indicative price as of {d}. The price in the quote applies.",
-    "priceIndicativeNoDate": "Indicative price. The price in the quote applies.",
+    "priceIndicative": "Indicative price as of {d}. The price is confirmed in the quote or order confirmation.",
+    "priceIndicativeNoDate": "Indicative price. The price is confirmed in the quote or order confirmation.",
     "priceFromIndicative": "Indicative price as of {d} for the lowest-priced variant in the series. The price for your variant is given in the quote.",
     "estimatedDelivery": "Estimated lead time",
     "availability": "Availability",
@@ -441,13 +441,17 @@
     "requestQuote": "Request quote",
     "askAi": "Unsure? Ask the AI engineer",
     "contactForDelivery": "Contact us for lead time",
-    "leadEstConfirm": "approx. {d} d, confirmed in the quote",
+    "leadEstConfirm": "approx. {d} d, confirmed in the order confirmation",
     "freightRow": "Freight",
     "freightValue": "Stated in the quote",
     "paymentRow": "Payment",
     "paymentValue": "Invoice at 30 days after a credit check, otherwise prepayment",
     "orderAvailable": "Order",
-    "hittaLiknande": "All {vad} across brands"
+    "hittaLiknande": "All {vad} across brands",
+    "priceIncVat": "{p} incl. VAT",
+    "priceFromIncVat": "from {p} incl. VAT",
+    "priceDaily": "Today's price, checked {d}. This is the price you pay when you order.",
+    "freightPerOrder": "{p} excl. VAT per order within Sweden ({q} incl. VAT)"
   },
   "rfqPage": {
     "title": "Quote Request",
@@ -844,9 +848,13 @@
     "freightLater": "Added, stated in the order confirmation",
     "totalExVat": "Total",
     "rowsWithoutPrice": "{n} row(s) have no price and are priced in the order confirmation.",
-    "exVatNote": "All amounts excl. VAT.",
+    "exVatNote": "Line prices are excl. VAT. VAT is added to the total for customers in Sweden.",
     "orderNow": "Order",
-    "orderNowNote": "You order at the prices above. Payment terms and delivery time are confirmed in the order confirmation."
+    "orderNowNote": "You order at the prices above. Payment terms and delivery time are confirmed in the order confirmation.",
+    "sumExVat": "Total excl. VAT",
+    "vat": "VAT 25%",
+    "totalIncVat": "Total incl. VAT",
+    "rowsIndicative": "{n} line(s) have an indicative price, confirmed in the order confirmation."
   },
   "configuratorPage": {
     "title": "EA Linear Axis",
