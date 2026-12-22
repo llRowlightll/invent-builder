@@ -73,7 +73,7 @@ const TEXT: Record<string, Text> = {
     arbetarTitel: "So arbeiten wir",
     arbetar: [
       "Die Daten stammen aus den Katalogen und Datenblättern der Hersteller. Hat ein Wert eine Quelle, steht sie auf der Produktseite. Reichen die Unterlagen nicht aus, sagen wir das, statt zu raten.",
-      "Die KI schlägt vor, ein Mensch bestätigt. Angebotsanfragen beantworten wir innerhalb von 1–2 Werktagen. Artikel mit Tagespreis bestellen Sie direkt zum angezeigten Preis.",
+      "Die KI schlägt vor, ein Mensch bestätigt. Angebotsanfragen beantworten wir innerhalb von 1–2 Arbeitstagen. Artikel mit Tagespreis bestellen Sie direkt zum angezeigten Preis.",
       "Die Marken werden nach denselben Maßstäben verglichen, mit ausgeschriebenen Unterschieden.",
     ],
     vemTitel: "Mensch und KI",

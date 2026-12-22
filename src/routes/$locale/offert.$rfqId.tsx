@@ -8,10 +8,16 @@ import { supabase } from "@/integrations/supabase/client";
 import { lasMomsbesked, momsnot, momsrad, SVENSK_MOMS, type Momsbesked } from "@/lib/moms";
 import { valutanot } from "@/lib/valuta";
 import { fetchCompanySettings, visningsnamn, type CompanySettings } from "@/lib/company-settings";
+import { sidMeta } from "@/lib/sidmeta";
+import { useEngelskaNamn } from "@/lib/engelska-namn";
 import { CheckCircle2 } from "lucide-react";
 import { OFFERT_GILTIG_DAGAR, VILLKOR_VERSION, offertGiltigTill } from "@/lib/villkor";
+import { dokumenttexter, fyll } from "@/lib/dokumenttexter";
+import { talsprak } from "@/lib/oversatt";
+import { produktnamn } from "@/lib/produktnamn";
 
 export const Route = createFileRoute("/$locale/offert/$rfqId")({
+  head: ({ params }) => sidMeta("offert", params.locale),
   component: PublicOffertPage,
 });
 
@@ -42,8 +48,8 @@ type Rfq = {
 };
 
 
-function fmt(n: number, currency = "SEK") {
-  return n.toLocaleString("sv-SE", { style: "currency", currency, maximumFractionDigits: 0 });
+function belopp(n: number, currency: string, locale: string) {
+  return n.toLocaleString(talsprak(locale), { style: "currency", currency, maximumFractionDigits: 0 });
 }
 
 function docRef(id: string) {
@@ -52,10 +58,13 @@ function docRef(id: string) {
 
 function PublicOffertPage() {
   const { locale, rfqId } = Route.useParams();
+  const x = dokumenttexter(locale);
+  const fmt = (n: number, currency = "SEK") => belopp(n, currency, locale);
   const [company, setCompany] = useState<CompanySettings | null>(null);
   const [rfq, setRfq] = useState<Rfq | null>(null);
   const [items, setItems] = useState<RfqItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const engelska = useEngelskaNamn(items.flatMap((i) => (i.product ? [i.product.sku] : [])), locale);
   // Momsen följer kunden (momsregel i databasen): 25 %, omvänd
   // betalningsskyldighet inom EU med momsnummer, eller export.
   const [moms, setMoms] = useState<Momsbesked>(SVENSK_MOMS);
@@ -126,11 +135,11 @@ function PublicOffertPage() {
     setFel(null);
     const namn = lev.namn.trim() || rfq?.company || "";
     if (decision === "accepted" && (!namn || !lev.gata.trim() || !lev.postnr.trim() || !lev.ort.trim())) {
-      setFel("Fyll i leveransadressen (mottagare, gata, postnummer och ort) innan du accepterar.");
+      setFel(x.felAdress);
       return;
     }
     if (poFil && poFil.size > 10 * 1024 * 1024) {
-      setFel("PO-filen får vara högst 10 MB.");
+      setFel(x.felStorlek);
       return;
     }
     setAccepting(true);
@@ -142,7 +151,7 @@ function PublicOffertPage() {
       const { error: upFel } = await supabase.storage.from("kund-po").upload(sokvag, poFil, { contentType: poFil.type || undefined });
       if (upFel) {
         setAccepting(false);
-        setFel(`PO-filen kunde inte laddas upp (${upFel.message}). Försök igen eller acceptera utan fil och mejla den till oss.`);
+        setFel(fyll(x.felUppladdning, { fel: upFel.message }));
         return;
       }
       poSokvag = sokvag;
@@ -186,7 +195,7 @@ function PublicOffertPage() {
 
   if (!rfq || !lineItems.length) return (
     <div className="flex min-h-screen items-center justify-center bg-muted text-muted-foreground text-sm">
-      Offerten hittades inte eller har inga rader.
+      {x.offertSaknas}
     </div>
   );
 
@@ -194,17 +203,17 @@ function PublicOffertPage() {
   // Offertdatum = när offerten lämnades, inte när förfrågan kom in. Giltigheten
   // räknas därifrån (allmänna villkor, avsnitt 3).
   const offertdatum = rfq.quoted_at ?? rfq.created_at;
-  const today = new Date(offertdatum).toLocaleDateString("sv-SE");
-  const giltigTill = offertGiltigTill(offertdatum).toLocaleDateString("sv-SE");
+  const today = new Date(offertdatum).toLocaleDateString(talsprak(locale));
+  const giltigTill = offertGiltigTill(offertdatum).toLocaleDateString(talsprak(locale));
   const alreadyAnswered = rfq.status === "accepted" || rfq.status === "rejected" || accepted || declined;
 
   return (
-    <div className="min-h-screen bg-muted py-10 px-4">
+    <div className="min-h-screen bg-muted py-4 px-2 sm:py-10 sm:px-4">
       <div className="mx-auto max-w-3xl bg-white shadow-lg rounded-lg overflow-hidden">
-        <div className="px-12 py-10" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>
+        <div className="px-5 py-8 sm:px-12 sm:py-10" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>
 
           {/* Header */}
-          <div className="flex items-start justify-between mb-10">
+          <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between mb-10">
             <div>
               <div className="text-2xl font-bold" style={{ fontFamily: "system-ui, sans-serif" }}>{visningsnamn(co)}</div>
               <div className="text-xs text-muted-foreground mt-1 space-y-0.5" style={{ fontFamily: "system-ui, sans-serif" }}>
@@ -212,47 +221,48 @@ function PublicOffertPage() {
                 <div>{co.email}{co.email && co.phone ? " · " : ""}{co.phone}</div>
               </div>
             </div>
-            <div className="text-right">
-              <div className="text-3xl font-light tracking-widest uppercase text-muted-foreground/70" style={{ fontFamily: "system-ui, sans-serif" }}>Offert</div>
+            <div className="sm:text-right">
+              <div className="text-2xl sm:text-3xl font-light tracking-wide sm:tracking-wider uppercase text-muted-foreground/70" style={{ fontFamily: "system-ui, sans-serif" }}>{x.offert}</div>
               <div className="text-sm text-muted-foreground mt-2 space-y-0.5" style={{ fontFamily: "system-ui, sans-serif" }}>
                 <div><span className="text-muted-foreground">Ref:</span> {docRef(rfqId)}</div>
-                <div><span className="text-muted-foreground">Datum:</span> {today}</div>
-                <div><span className="text-muted-foreground">Giltig t.o.m.:</span> {giltigTill}</div>
+                <div><span className="text-muted-foreground">{x.datum}</span> {today}</div>
+                <div><span className="text-muted-foreground">{x.giltig}</span> {giltigTill}</div>
               </div>
             </div>
           </div>
 
           {/* Customer */}
           <div className="mb-8 p-4 bg-muted rounded" style={{ fontFamily: "system-ui, sans-serif" }}>
-            <div className="text-xs uppercase tracking-wider text-muted-foreground mb-2">Till</div>
+            <div className="text-xs uppercase tracking-wider text-muted-foreground mb-2">{x.till}</div>
             <div className="font-semibold text-foreground">{rfq.company ?? rfq.contact_name}</div>
             {rfq.company && rfq.contact_name && <div className="text-sm text-muted-foreground">Att: {rfq.contact_name}</div>}
-            {rfq.org_number && <div className="text-sm text-muted-foreground">Org.nr {rfq.org_number}</div>}
+            {rfq.org_number && <div className="text-sm text-muted-foreground">{x.orgnr} {rfq.org_number}</div>}
             {rfq.contact_email && <div className="text-sm text-muted-foreground">{rfq.contact_email}</div>}
-            {rfq.po_number && <div className="text-sm text-muted-foreground mt-1">Er ref (PO): <span className="font-medium">{rfq.po_number}</span></div>}
+            {rfq.po_number && <div className="text-sm text-muted-foreground mt-1">{x.erRef} <span className="font-medium">{rfq.po_number}</span></div>}
           </div>
 
           {/* Line items */}
           <table className="w-full text-sm mb-2" style={{ fontFamily: "system-ui, sans-serif" }}>
             <thead>
               <tr className="border-b-2 border-foreground/30">
-                <th className="text-left py-2 text-xs uppercase tracking-wider text-muted-foreground w-20">Art.nr</th>
-                <th className="text-left py-2 text-xs uppercase tracking-wider text-muted-foreground">Benämning</th>
-                <th className="text-right py-2 text-xs uppercase tracking-wider text-muted-foreground w-16">Antal</th>
-                <th className="text-right py-2 text-xs uppercase tracking-wider text-muted-foreground w-28">À-pris ex. moms</th>
-                <th className="text-right py-2 text-xs uppercase tracking-wider text-muted-foreground w-28">Belopp ex. moms</th>
+                <th className="hidden sm:table-cell text-left py-2 pr-3 text-xs uppercase tracking-wider text-muted-foreground w-32">{x.artnr}</th>
+                <th className="text-left py-2 text-xs uppercase tracking-wider text-muted-foreground">{x.benamning}</th>
+                <th className="text-right py-2 text-xs uppercase tracking-wider text-muted-foreground w-16">{x.antal}</th>
+                <th className="hidden sm:table-cell text-right py-2 text-xs uppercase tracking-wider text-muted-foreground w-28">{x.apris}</th>
+                <th className="text-right py-2 text-xs uppercase tracking-wider text-muted-foreground w-28">{x.belopp}</th>
               </tr>
             </thead>
             <tbody>
               {lineItems.map((it, i) => (
                 <tr key={it.id} className={i % 2 === 0 ? "bg-white" : "bg-muted"}>
-                  <td className="py-2.5 pr-3 text-xs text-muted-foreground tabular">{it.product?.sku ?? "—"}</td>
+                  <td className="hidden sm:table-cell py-2.5 pr-3 text-xs text-muted-foreground tabular">{it.product?.sku ?? "—"}</td>
                   <td className="py-2.5 pr-3">
-                    <div className="text-foreground">{it.product?.name ?? "—"}</div>
+                    <div className="text-foreground">{it.product ? produktnamn({ name: it.product.name, name_en: engelska[it.product.sku] }, locale) : "—"}</div>
+                    <div className="sm:hidden mt-0.5 text-xs text-muted-foreground tabular">{it.product?.sku ?? "—"} · {fmt(it.price, currency)}</div>
                     {it.note && <div className="text-xs text-muted-foreground mt-0.5">{it.note}</div>}
                   </td>
                   <td className="py-2.5 text-right">{it.qty}</td>
-                  <td className="py-2.5 text-right">{fmt(it.price, currency)}</td>
+                  <td className="hidden sm:table-cell py-2.5 text-right">{fmt(it.price, currency)}</td>
                   <td className="py-2.5 text-right font-medium text-foreground">{fmt(it.lineTotal, currency)}</td>
                 </tr>
               ))}
@@ -260,97 +270,97 @@ function PublicOffertPage() {
           </table>
 
           {/* Totals */}
-          <div className="flex justify-end mb-10" style={{ fontFamily: "system-ui, sans-serif" }}>
-            <table className="text-sm w-64">
+          <div className="flex flex-col items-end mb-10" style={{ fontFamily: "system-ui, sans-serif" }}>
+            <table className="text-sm w-full sm:w-80">
               <tbody>
                 <tr>
-                  <td className="py-1 text-muted-foreground">Summa ex. moms</td>
+                  <td className="py-1 text-muted-foreground">{x.summa}</td>
                   <td className="py-1 text-right font-medium text-foreground">{fmt(totalEx, currency)}</td>
                 </tr>
                 {discountPct > 0 && (
                   <tr>
-                    <td className="py-1 text-emerald-700">Intro-rabatt −{discountPct} %</td>
+                    <td className="py-1 text-emerald-700">{x.introrabatt} −{discountPct} %</td>
                     <td className="py-1 text-right text-emerald-700">−{fmt(discountAmt, currency)}</td>
                   </tr>
                 )}
                 {frakt > 0 && (
                   <tr>
-                    <td className="py-1 text-muted-foreground">Frakt</td>
+                    <td className="py-1 text-muted-foreground">{x.frakt}</td>
                     <td className="py-1 text-right text-foreground">{fmt(frakt, currency)}</td>
                   </tr>
                 )}
                 <tr>
-                  <td className="py-1 text-muted-foreground">{momsrad(moms, "sv")}</td>
+                  <td className="py-1 text-muted-foreground">{momsrad(moms, locale)}</td>
                   <td className="py-1 text-right text-foreground">{fmt(vatAmt, currency)}</td>
                 </tr>
                 <tr className="border-t-2 border-foreground/30">
-                  <td className="py-2 font-bold text-foreground">Totalt att betala</td>
+                  <td className="py-2 font-bold text-foreground">{x.totalt}</td>
                   <td className="py-2 text-right font-bold text-foreground text-base">{fmt(totalInc, currency)}</td>
                 </tr>
               </tbody>
             </table>
-            {momsnot(moms, "sv") && <p className="mt-2 text-xs text-muted-foreground leading-snug">{momsnot(moms, "sv")}</p>}
-            {valuta && valutanot(valuta, "sv") && <p className="mt-1 text-xs text-muted-foreground leading-snug">{valutanot(valuta, "sv")}</p>}
+            {momsnot(moms, locale) && <p className="mt-2 w-full sm:w-80 text-xs text-muted-foreground leading-snug">{momsnot(moms, locale)}</p>}
+            {valuta && valutanot(valuta, locale) && <p className="mt-1 w-full sm:w-80 text-xs text-muted-foreground leading-snug">{valutanot(valuta, locale)}</p>}
           </div>
 
           {/* Villkoren blir en del av avtalet först när de hänvisats till innan det ingås. */}
           <p className="-mt-6 mb-10 text-xs text-muted-foreground" style={{ fontFamily: "system-ui, sans-serif" }}>
-            Offerten gäller i {OFFERT_GILTIG_DAGAR} dagar, t.o.m. {giltigTill}. Priser exkl. moms.{" "}
-            {frakt > 0 ? "Frakt enligt ovan." : "Frakten ingår."} Maskinvals{" "}
-            <a href={`/${locale}/terms`} target="_blank" rel="noopener noreferrer" className="underline">allmänna villkor</a>{" "}
-            (version {VILLKOR_VERSION}) gäller.
+            {fyll(x.offertVillkor, { d: OFFERT_GILTIG_DAGAR, t: giltigTill })}{" "}
+            {frakt > 0 ? x.fraktOvan : x.fraktIngar} {x.offertVillkor2[0]}
+            <a href={`/${locale}/terms`} target="_blank" rel="noopener noreferrer" className="underline">{x.offertVillkor2[1]}</a>
+            {fyll(x.offertVillkor2[2], { v: VILLKOR_VERSION })}
           </p>
 
           {/* Accept / decline */}
           {accepted || rfq.status === "accepted" ? (
             <div className="rounded-xl border border-green-300 bg-green-50 p-6 text-center space-y-3">
               <CheckCircle2 className="size-7 text-success" aria-hidden />
-              <p className="font-semibold text-green-800">Beställning bekräftad</p>
+              <p className="font-semibold text-green-800">{x.bekraftad}</p>
               {orderId ? (
                 <>
-                  <p className="text-sm text-green-700">Din order är skapad. Orderbekräftelsen skickas även till din e-post.</p>
+                  <p className="text-sm text-green-700">{x.orderSkapad}</p>
                   <div className="flex flex-wrap justify-center gap-2">
                     <a
                       href={`/${locale}/order/${orderId}`}
                       className="inline-block mt-1 px-6 py-2.5 rounded-lg bg-green-600 text-white text-sm font-semibold hover:bg-green-700 transition"
                     >
-                      Följ din order →
+                      {x.foljDin}
                     </a>
                     <a
                       href={`/${locale}/oc/${orderId}`}
                       className="inline-block mt-1 px-6 py-2.5 rounded-lg border border-green-600 text-green-800 text-sm font-semibold hover:bg-green-100 transition"
                     >
-                      Orderbekräftelse
+                      {x.orderbekraftelse}
                     </a>
                   </div>
                 </>
               ) : (
-                <p className="text-sm text-green-700">Orderbekräftelsen skickas till din e-post.</p>
+                <p className="text-sm text-green-700">{x.ocMejl}</p>
               )}
             </div>
           ) : declined || rfq.status === "rejected" ? (
             <div className="rounded-xl border border-border bg-muted p-6 text-center space-y-2">
               <div className="text-2xl">✕</div>
-              <p className="font-semibold text-foreground">Offert avböjd</p>
+              <p className="font-semibold text-foreground">{x.avbojd}</p>
               <p className="text-sm text-muted-foreground">
-                Kontakta oss på{" "}
-                <a href={`mailto:${co.email}`} className="underline">{co.email}</a>{" "}
-                om du har frågor.
+                {x.kontaktaOss[0]}
+                <a href={`mailto:${co.email}`} className="underline">{co.email}</a>
+                {x.kontaktaOss[1]}
               </p>
             </div>
           ) : (
             <div className="border-t border-border pt-8 space-y-5" style={{ fontFamily: "system-ui, sans-serif" }}>
               {/* Leveransadress och PO -- leverantören skickar direkt till kunden. */}
               <div className="space-y-3">
-                <div className="text-xs uppercase tracking-wider text-muted-foreground">Leveransadress</div>
+                <div className="text-xs uppercase tracking-wider text-muted-foreground">{x.leveransadress}</div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {([
-                    ["namn", "Mottagare (företag)", rfq.company ?? "", true],
-                    ["gata", "Gatuadress", "", true],
-                    ["postnr", "Postnummer", "", true],
-                    ["ort", "Ort", "", true],
-                    ["telefon", "Telefon vid leverans", "", false],
-                    ["referens", "Er referens / märkning", "", false],
+                    ["namn", x.mottagare, rfq.company ?? "", true],
+                    ["gata", x.gata, "", true],
+                    ["postnr", x.postnr, "", true],
+                    ["ort", x.ort, "", true],
+                    ["telefon", x.telefon, "", false],
+                    ["referens", x.referens, "", false],
                   ] as const).map(([falt, etikett, platshallare, kravs]) => (
                     <label key={falt} className="block text-xs text-muted-foreground">
                       {etikett}{kravs ? " *" : ""}
@@ -366,29 +376,29 @@ function PublicOffertPage() {
                   ))}
                 </div>
                 <label className="block text-xs text-muted-foreground">
-                  Leveransinstruktion (valfritt)
+                  {x.instruktion}
                   <input
                     type="text"
                     value={lev.instruktioner}
                     maxLength={500}
-                    placeholder="t.ex. lastkaj 2, vardagar 7–15"
+                    placeholder={x.instruktionEx}
                     onChange={(e) => setLev((v) => ({ ...v, instruktioner: e.target.value }))}
                     className="mt-1 w-full border border-border rounded px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-green-500/30"
                   />
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <label className="block text-xs text-muted-foreground">
-                    Ert PO-nummer (valfritt)
+                    {x.ertPo}
                     <input
                       type="text"
                       value={poInput || rfq.po_number || ""}
                       onChange={e => setPoInput(e.target.value)}
-                      placeholder="t.ex. PO-2024-001"
+                      placeholder={x.ertPoEx}
                       className="mt-1 w-full border border-border rounded px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-green-500/30"
                     />
                   </label>
                   <label className="block text-xs text-muted-foreground">
-                    Bifoga PO (PDF eller bild, valfritt)
+                    {x.bifoga}
                     <input
                       type="file"
                       accept="application/pdf,image/png,image/jpeg"
@@ -400,29 +410,29 @@ function PublicOffertPage() {
                 {fel && <p className="text-sm text-destructive">{fel}</p>}
               </div>
               <div className="text-center space-y-4">
-                <p className="text-sm text-muted-foreground">Vill du acceptera denna offert?</p>
+                <p className="text-sm text-muted-foreground">{x.vill}</p>
                 <p className="text-xs text-muted-foreground">
-                  Genom att acceptera beställer du enligt offerten och godkänner våra{" "}
-                  <a href={`/${locale}/terms`} target="_blank" rel="noopener noreferrer" className="underline">allmänna villkor</a>.
+                  {x.genom[0]}
+                  <a href={`/${locale}/terms`} target="_blank" rel="noopener noreferrer" className="underline">{x.genom[1]}</a>{x.genom[2]}
                 </p>
-                <div className="flex justify-center gap-4">
+                <div className="flex flex-col sm:flex-row justify-center gap-3 sm:gap-4">
                   <button
                     onClick={() => respond("accepted")}
                     disabled={accepting || alreadyAnswered}
                     className="px-8 py-3 rounded-lg bg-green-600 text-white font-semibold hover:bg-green-700 transition disabled:opacity-50"
                   >
-                    ✓ Ja, acceptera offert
+                    {x.ja}
                   </button>
                   <button
                     onClick={() => respond("rejected")}
                     disabled={accepting || alreadyAnswered}
                     className="px-8 py-3 rounded-lg border border-border text-muted-foreground hover:bg-muted transition disabled:opacity-50"
                   >
-                    Avböj
+                    {x.avboj}
                   </button>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Har du frågor? <a href={`mailto:${co.email}`} className="underline">{co.email}</a>
+                  {x.fragor} <a href={`mailto:${co.email}`} className="underline">{co.email}</a>
                 </p>
               </div>
             </div>

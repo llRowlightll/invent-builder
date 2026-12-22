@@ -1,3 +1,4 @@
+import { talsprak } from "@/lib/oversatt";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -496,7 +497,7 @@ function ProductsPage() {
               2026-11-17: ventilsidan hade rubriken "Produkter"). */}
           <h1 className="text-2xl font-semibold tracking-tight text-primary">{rubrik}</h1>
           <p className="text-xs md:text-sm text-muted-foreground mt-0.5">
-            {antalTraffar} {t("products.of")} {totalt} {t("products.count")}
+            {antalTraffar.toLocaleString(talsprak(locale))} {t("products.of")} {totalt.toLocaleString(talsprak(locale))} {t("products.count")}
             {familjefall && (
               <span className="ml-2 text-warning-deep">
                 {(FAMILJEFALL[locale] ?? FAMILJEFALL.en)} <strong>{familjefall.toUpperCase()}</strong>

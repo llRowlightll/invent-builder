@@ -8,7 +8,7 @@ import { skapaFrasmotor, type Fras } from "./frasmotor.ts";
  * (granskning 2026-12-22). Datan rörs inte: värdena kommer ur tillverkarnas
  * kataloger och är källan. Hela värdet översätts eller inget (frasmotor.ts).
  */
-const RADER: readonly Fras[] = [
+export const RADER: readonly Fras[] = [
   // Verkningssätt
   ["double-acting", "dubbelverkande", "doppeltwirkend", "doble efecto"],
   ["single-acting", "enkelverkande", "einfachwirkend", "simple efecto"],
@@ -498,7 +498,7 @@ const RADER: readonly Fras[] = [
   ["at", "vid", "bei", "a"],
 ];
 
-const EGENNAMN = ["EtherNet", "EtherCAT", "DeviceNet", "CANopen", "Link", "IO", "Hiperface", "Unitop", "CC"];
+export const EGENNAMN = ["EtherNet", "EtherCAT", "DeviceNet", "CANopen", "Link", "IO", "Hiperface", "Unitop", "CC"];
 const fraser = skapaFrasmotor(RADER, EGENNAMN);
 
 /** Hela värdet på sidans språk, eller null när något ord saknas eller inget behöver bytas. */

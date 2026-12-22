@@ -1,4 +1,4 @@
-import { oversatt } from "@/lib/oversatt";
+import { oversatt, talsprak } from "@/lib/oversatt";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { makeT, type Locale } from "@/lib/i18n";
@@ -136,8 +136,8 @@ const CAT_ICONS: Record<string, LucideIcon> = {
 };
 
 /** "{antal} artiklar" med det levande talet, eller utan ledet om det inte gick att räkna. */
-function antalText(mall: string, antal: number | null): string {
-  if (antal != null) return mall.replace("{antal}", antal.toLocaleString("sv-SE"));
+function antalText(mall: string, antal: number | null, locale: string): string {
+  if (antal != null) return mall.replace("{antal}", antal.toLocaleString(talsprak(locale)));
   return mall.replace(/[^,.]*\{antal\}[^,.]*[,.]\s*/, "");
 }
 
@@ -261,7 +261,7 @@ function Landing() {
             </span>
           </h1>
           <p className="mt-6 text-lg text-primary-foreground/80 max-w-xl">
-            <EditableText contentKey="index.heroSubtitle" locale={locale} fallback={antalText(t("index.heroSubtitle"), ld.antal)} multiline />
+            <EditableText contentKey="index.heroSubtitle" locale={locale} fallback={antalText(t("index.heroSubtitle"), ld.antal, locale)} multiline />
           </p>
 
           <form onSubmit={onSearch} className="mt-8 flex gap-2 max-w-2xl rorelse-in rorelse-steg-3">

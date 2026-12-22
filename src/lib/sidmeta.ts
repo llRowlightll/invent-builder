@@ -20,7 +20,7 @@ const SIDOR = {
   advisor: {
     sv: ["Kontakt och produktrådgivning", "Fråga en ingenjör om val av cylinder, ventil eller gripdon, eller låt AI föreslå komponenter utifrån din applikation. Svar inom 1–2 arbetsdagar."],
     en: ["Contact and product advice", "Ask an engineer about choosing a cylinder, valve or gripper, or let AI suggest components for your application. Reply within 1–2 working days."],
-    de: ["Kontakt und Produktberatung", "Fragen Sie einen Ingenieur zur Auswahl von Zylinder, Ventil oder Greifer, oder lassen Sie sich von der KI Komponenten für Ihre Anwendung vorschlagen. Antwort in 1–2 Werktagen."],
+    de: ["Kontakt und Produktberatung", "Fragen Sie einen Ingenieur zu Zylinder, Ventil oder Greifer, oder lassen Sie sich von der KI Komponenten für Ihre Anwendung vorschlagen. Antwort in 1–2 Arbeitstagen."],
     es: ["Contacto y asesoramiento", "Pregunte a un ingeniero cómo elegir un cilindro, una válvula o una pinza, o deje que la IA proponga componentes para su aplicación. Respuesta en 1–2 días laborables."],
   },
   compare: {
@@ -56,13 +56,13 @@ const SIDOR = {
   kontakt: {
     sv: ["Kontakt och företagsuppgifter", "Mejla info@maskinval.se. Vi svarar inom 1–2 arbetsdagar."],
     en: ["Contact and company details", "Email info@maskinval.se. We reply within 1–2 working days."],
-    de: ["Kontakt und Firmenangaben", "Schreiben Sie an info@maskinval.se. Wir antworten innerhalb von 1–2 Werktagen."],
+    de: ["Kontakt und Firmenangaben", "Schreiben Sie an info@maskinval.se. Wir antworten innerhalb von 1–2 Arbeitstagen."],
     es: ["Contacto y datos de la empresa", "Escriba a info@maskinval.se. Respondemos en 1–2 días laborables."],
   },
   talk: {
     sv: ["Prata med en ingenjör", "Ställ din fråga om komponentval, så svarar en ingenjör inom 1–2 arbetsdagar."],
     en: ["Talk to an engineer", "Ask your question about component selection and an engineer will reply within 1–2 working days."],
-    de: ["Mit einem Ingenieur sprechen", "Stellen Sie Ihre Frage zur Komponentenauswahl. Ein Ingenieur antwortet innerhalb von 1–2 Werktagen."],
+    de: ["Mit einem Ingenieur sprechen", "Stellen Sie Ihre Frage zur Komponentenauswahl. Ein Ingenieur antwortet innerhalb von 1–2 Arbeitstagen."],
     es: ["Hable con un ingeniero", "Plantee su pregunta sobre la elección de componentes y un ingeniero le responderá en 1–2 días laborables."],
   },
   "shopping-list": {
@@ -70,24 +70,6 @@ const SIDOR = {
     en: ["Your cart", "The items you chose, with price, freight and VAT. Place an order or request a quote."],
     de: ["Ihr Warenkorb", "Ihre ausgewählten Artikel mit Preis, Fracht und MwSt. Bestellen oder Angebot anfragen."],
     es: ["Su carrito", "Los artículos elegidos, con precio, transporte e IVA. Haga el pedido o solicite una oferta."],
-  },
-  wizard: {
-    sv: ["Kravguide", "Svara på några frågor om rörelsen, lasten och miljön och få förslag på komponenter."],
-    en: ["Requirements guide", "Answer a few questions about the motion, the load and the environment and get component suggestions."],
-    de: ["Anforderungsassistent", "Beantworten Sie einige Fragen zu Bewegung, Last und Umgebung und erhalten Sie Komponentenvorschläge."],
-    es: ["Guía de requisitos", "Responda a unas preguntas sobre el movimiento, la carga y el entorno y reciba propuestas de componentes."],
-  },
-  convert: {
-    sv: ["Från pneumatik till elektriskt", "Hitta en elektrisk aktuator som motsvarar din pneumatiska cylinder."],
-    en: ["From pneumatic to electric", "Find an electric actuator that matches your pneumatic cylinder."],
-    de: ["Von pneumatisch zu elektrisch", "Finden Sie einen elektrischen Aktuator, der Ihrem Pneumatikzylinder entspricht."],
-    es: ["De neumático a eléctrico", "Encuentre un actuador eléctrico equivalente a su cilindro neumático."],
-  },
-  components: {
-    sv: ["Komponenter efter användning", "Välj användningsfall och se vilka komponenter som behövs."],
-    en: ["Components by application", "Choose an application and see which components are needed."],
-    de: ["Komponenten nach Anwendung", "Wählen Sie eine Anwendung und sehen Sie, welche Komponenten gebraucht werden."],
-    es: ["Componentes por aplicación", "Elija una aplicación y vea qué componentes se necesitan."],
   },
   login: {
     sv: ["Logga in", "Logga in för att se dina offerter, ordrar och projekt."],
@@ -107,12 +89,6 @@ const SIDOR = {
     de: ["Meine Projekte", "Gespeicherte Maschinen und Stücklisten."],
     es: ["Mis proyectos", "Máquinas y listas de materiales guardadas."],
   },
-  project: {
-    sv: ["Beskriv ditt projekt", "Beskriv projektet så föreslår AI komponenter ur katalogen."],
-    en: ["Describe your project", "Describe the project and AI suggests components from the catalogue."],
-    de: ["Beschreiben Sie Ihr Projekt", "Beschreiben Sie das Projekt, und die KI schlägt Komponenten aus dem Katalog vor."],
-    es: ["Describa su proyecto", "Describa el proyecto y la IA propondrá componentes del catálogo."],
-  },
   orders: {
     sv: ["Mina ordrar", "Dina offertförfrågningar och ordrar."],
     en: ["My orders", "Your quote requests and orders."],
@@ -131,11 +107,23 @@ const SIDOR = {
     de: ["Reklamationen", "Melden Sie einen Mangel an gelieferter Ware und verfolgen Sie den Vorgang."],
     es: ["Reclamaciones", "Notifique un defecto en la mercancía entregada y siga el caso."],
   },
-  settings: {
-    sv: ["Inställningar", "Inställningar för ditt konto."],
-    en: ["Settings", "Settings for your account."],
-    de: ["Einstellungen", "Einstellungen für Ihr Konto."],
-    es: ["Ajustes", "Ajustes de su cuenta."],
+  offert: {
+    sv: ["Din offert", "Se offerten, godkänn den och ange leveransadress."],
+    en: ["Your quote", "View the quote, accept it and enter the delivery address."],
+    de: ["Ihr Angebot", "Angebot ansehen, annehmen und Lieferadresse angeben."],
+    es: ["Su oferta", "Consulte la oferta, acéptela e indique la dirección de entrega."],
+  },
+  oc: {
+    sv: ["Orderbekräftelse", "Din orderbekräftelse med artiklar, priser och frakt."],
+    en: ["Order confirmation", "Your order confirmation with items, prices and freight."],
+    de: ["Auftragsbestätigung", "Ihre Auftragsbestätigung mit Artikeln, Preisen und Fracht."],
+    es: ["Confirmación de pedido", "Su confirmación de pedido con artículos, precios y transporte."],
+  },
+  profile: {
+    sv: ["Företagsprofil", "Företagsnamn, organisationsnummer och adresser för offerter och leveranser."],
+    en: ["Company profile", "Company name, registration number and addresses for quotes and deliveries."],
+    de: ["Firmenprofil", "Firmenname, Registernummer und Adressen für Angebote und Lieferungen."],
+    es: ["Perfil de empresa", "Nombre de la empresa, número de registro y direcciones para ofertas y entregas."],
   },
   app: {
     sv: ["Översikt", "Dina verktyg, projekt och ordrar på ett ställe."],

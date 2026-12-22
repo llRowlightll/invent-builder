@@ -1,11 +1,15 @@
+import { oversatt } from "@/lib/oversatt";
+import { produktnamn } from "@/lib/produktnamn";
 import type { BomItem, SelectionResult } from "@/lib/types";
 
 export function BomTable({
   result,
+  locale,
   highlightSku,
   onRow,
 }: {
   result: SelectionResult;
+  locale: string;
   highlightSku?: string | null;
   onRow?: (sku: string) => void;
 }) {
@@ -14,11 +18,11 @@ export function BomTable({
       <table className="w-full text-sm">
         <thead className="bg-surface-alt text-xs uppercase tracking-wider text-muted-foreground">
           <tr>
-            <th className="text-left p-3">Role</th>
-            <th className="text-left p-3">SKU</th>
-            <th className="text-left p-3">Name</th>
-            <th className="text-right p-3">Qty</th>
-            <th className="text-right p-3">Lead</th>
+            <th className="text-left p-3">{oversatt(locale, "Funktion", "Role")}</th>
+            <th className="text-left p-3">{oversatt(locale, "Art.nr", "Part no.")}</th>
+            <th className="text-left p-3">{oversatt(locale, "Benämning", "Name")}</th>
+            <th className="text-right p-3">{oversatt(locale, "Antal", "Quantity")}</th>
+            <th className="text-right p-3">{oversatt(locale, "Leveranstid", "Lead time")}</th>
           </tr>
         </thead>
         <tbody>
@@ -33,12 +37,12 @@ export function BomTable({
               <td className="p-3 capitalize">{it.role}</td>
               <td className="p-3 font-mono text-xs">{it.product.sku}</td>
               <td className="p-3">
-                {it.product.name}
+                {produktnamn(it.product, locale)}
                 <div className="text-xs text-muted-foreground">{it.why}</div>
               </td>
               <td className="p-3 text-right">{it.qty}</td>
               <td className="p-3 text-right text-xs text-muted-foreground">
-                {it.product.lead_time_days ?? "—"}d
+                {it.product.lead_time_days == null ? "—" : `${it.product.lead_time_days} ${oversatt(locale, "dagar", "days")}`}
               </td>
             </tr>
           ))}

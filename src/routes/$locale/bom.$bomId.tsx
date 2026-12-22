@@ -116,7 +116,7 @@ function BomPage() {
       </div>
 
       <div className="mt-6">
-        <BomTable result={result} />
+        <BomTable locale={locale} result={result} />
       </div>
 
       <div className="mt-5 flex flex-wrap gap-2">

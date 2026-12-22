@@ -2233,7 +2233,7 @@ function ResultStep({ t, locale, title, explanation, resultat, selected, require
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-line bg-surface-alt/60">
-                <th className="w-12 px-2 py-2.5" aria-label="Bild" />
+                <th className="w-12 px-2 py-2.5" aria-label={oversatt(locale, "Bild", "Image")} />
                 <th className="text-left px-4 py-2.5 text-xs font-medium text-muted-foreground">SKU</th>
                 <th className="text-left px-4 py-2.5 text-xs font-medium text-muted-foreground">{t("machineBuilder.nameCol")}</th>
                 <th className="text-center px-4 py-2.5 text-xs font-medium text-muted-foreground">{t("machineBuilder.qtyCol")}</th>
@@ -2615,7 +2615,7 @@ function ResultStep({ t, locale, title, explanation, resultat, selected, require
             </div>
             <div className="space-y-3">
               <div>
-                <label className="block text-xs font-medium text-muted-foreground mb-1">Namn *</label>
+                <label className="block text-xs font-medium text-muted-foreground mb-1">{oversatt(locale, "Namn", "Name")} *</label>
                 <input
                   value={projectName}
                   onChange={e => setProjectName(e.target.value)}
@@ -2625,7 +2625,7 @@ function ResultStep({ t, locale, title, explanation, resultat, selected, require
                 />
               </div>
               {!projektId && <div>
-                <label className="block text-xs font-medium text-muted-foreground mb-1">Anteckning</label>
+                <label className="block text-xs font-medium text-muted-foreground mb-1">{oversatt(locale, "Anteckning", "Note")}</label>
                 <textarea
                   value={projectDesc}
                   onChange={e => setProjectDesc(e.target.value)}
@@ -2965,7 +2965,8 @@ function SystemDiagram({ pipelineItems, sideItems, feedbackItems, active, setAct
     <svg
       viewBox={`0 0 ${totalW} ${totalH}`}
       style={{ width: "100%", minWidth: `${Math.min(totalW, 560)}px`, height: "auto" }}
-      aria-label="Systemschema"
+      role="img"
+      aria-label={oversatt(locale, "Systemschema", "System diagram")}
     >
       <defs>
         <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
