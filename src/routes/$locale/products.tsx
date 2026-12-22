@@ -1,7 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { z } from "zod";
 import { makeT, type Locale } from "@/lib/i18n";
 import { loadCatalog, loadPriser } from "@/lib/catalog";
 import { sorteraKatalog } from "@/lib/katalogfil";
@@ -21,7 +20,7 @@ import { matcharFraga } from "@/lib/sokord";
 import { cylinderstandard, harBorrning } from "@/lib/likvardiga";
 import { logga } from "@/lib/matning";
 import { FileText } from "lucide-react";
-import { textParam } from "@/lib/sokparam";
+import { textparametrar } from "@/lib/sokparam";
 import { BESKRIVNING_MAX, kortaText } from "@/lib/metatext";
 
 type FilterKey = "brands" | "cats" | "grades";
@@ -61,19 +60,16 @@ type KatalogData = {
   priser: Record<string, PubliktPris>;
   category: string | null;
   brand: string | null;
+  /** Kategorins rubrik och text på sidans språk, för titel och beskrivning. */
+  kategori?: { rubrik: string | null; text: string | null } | null;
 };
 
+// Utanför rutten: skriven på plats tappar TypeScript parametrarnas namn.
+const lasAdressen = textparametrar("q", "category", "brand", "ai", "borr", "std");
+
 export const Route = createFileRoute("/$locale/products")({
-  validateSearch: z.object({
-    q: textParam(),
-    category: textParam(),
-    brand: textParam(),
-    ai: textParam(),
-    /** Borrningar, kommaseparerade: "8,10". */
-    borr: textParam(),
-    /** Cylinderstandard: "ISO 6432". */
-    std: textParam(),
-  }),
+  // borr är kommaseparerade borrningar ("8,10"), std cylinderstandarden ("ISO 6432").
+  validateSearch: lasAdressen,
   // Surface the active category/brand filters to head() so the page gets a
   // unique, filter-specific <title> + meta description (better CTR), and fetch
   // the catalog server-side so the grid itself SSRs instead of starting empty
@@ -92,7 +88,14 @@ export const Route = createFileRoute("/$locale/products")({
   // på sidans språk. Webbläsaren hämtar alltid hela katalogen efteråt.
   loader: async ({ deps, params }): Promise<KatalogData> => {
     try {
-      const [katalog, allaPriser] = await Promise.all([loadCatalog(), loadPriser()]);
+      // Kategoritexterna hämtas här och inte i head(): då följer de inte med i
+      // filen som varje besökare laddar.
+      const [katalog, allaPriser, texter] = await Promise.all([
+        loadCatalog(), loadPriser(), deps.category ? import("@/lib/kategoritexter") : null,
+      ]);
+      const kategori = deps.category && texter
+        ? { rubrik: texter.kategoriRubrik(deps.category, params.locale), text: texter.kategoriText(deps.category, params.locale) }
+        : null;
       // Det som går att köpa nu först (sorteraKatalog).
       const alla = sorteraKatalog(katalog, allaPriser);
       let traff = alla;
@@ -103,7 +106,7 @@ export const Route = createFileRoute("/$locale/products")({
         ? traff.slice(PER_OMGANG).map((p): [string, string] => [p.sku, produktnamn(p, params.locale)])
         : [];
       const priser = Object.fromEntries(items.filter((p) => allaPriser[p.sku]).map((p) => [p.sku, allaPriser[p.sku]]));
-      return { items, priser, totalt: alla.length, komplett: false, traffar: traff.length, category: deps.category, brand: deps.brand, ovriga };
+      return { items, priser, totalt: alla.length, komplett: false, traffar: traff.length, category: deps.category, brand: deps.brand, ovriga, kategori };
     } catch {
       noteraDatafel();
       return { items: null, priser: {}, totalt: 0, komplett: false, traffar: 0, category: deps.category, brand: deps.brand };
@@ -118,8 +121,8 @@ export const Route = createFileRoute("/$locale/products")({
     const ld = loaderData as KatalogData | undefined;
     const cat = ld?.category ?? null;
     const brandSlug = ld?.brand ?? null;
-    const catText = cat ? kategoriText(cat, locale) : null;
-    const catName = cat ? kategoriRubrik(cat, locale) : null;
+    const catText = ld?.kategori?.text ?? null;
+    const catName = ld?.kategori?.rubrik ?? null;
     // Brand names are proper nouns (Festo, SMC, ...) -- no translation data
     // structure needed; resolve from the already-fetched items, free of cost.
     const brandName = brandSlug ? ld?.items?.find((p) => p.brand.slug === brandSlug)?.brand.name ?? null : null;
@@ -520,6 +523,7 @@ function ProductsPage() {
             onChange={(e) => setQ(e.target.value)}
             onFocus={() => setAiMode(true)}
             placeholder={t("productsPage.aiSearchPlaceholder")}
+            aria-label={t("productsPage.aiSearchPlaceholder")}
             className="flex-1 min-w-0 h-11 px-3 rounded-lg border border-input bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-cta/40"
           />
           <button
@@ -549,10 +553,10 @@ function ProductsPage() {
               {aiResult.followup && <p className="mt-1 text-muted-foreground text-xs italic">{aiResult.followup}</p>}
               {aiResult.source === "ai" && (aiResult.category_slug || aiResult.brand_slug || aiResult.spec_filters?.length > 0) && (
                 <div className="mt-1.5 flex flex-wrap gap-1">
-                  {aiResult.category_slug && <span className="text-[10px] bg-info/10 text-info px-2 py-0.5 rounded-full">{t("productsPage.filterCategory")} {aiResult.category_slug}</span>}
-                  {aiResult.brand_slug && <span className="text-[10px] bg-info/10 text-info px-2 py-0.5 rounded-full">{t("productsPage.filterBrand")} {aiResult.brand_slug}</span>}
+                  {aiResult.category_slug && <span className="text-[11px] bg-info/10 text-info px-2 py-0.5 rounded-full">{t("productsPage.filterCategory")} {aiResult.category_slug}</span>}
+                  {aiResult.brand_slug && <span className="text-[11px] bg-info/10 text-info px-2 py-0.5 rounded-full">{t("productsPage.filterBrand")} {aiResult.brand_slug}</span>}
                   {aiResult.spec_filters?.map((f, i) => (
-                    <span key={i} className="text-[10px] bg-surface-alt text-muted-foreground px-2 py-0.5 rounded-full">
+                    <span key={i} className="text-[11px] bg-surface-alt text-muted-foreground px-2 py-0.5 rounded-full">
                       {f.key}: {f.min != null && f.max != null ? `${f.min}–${f.max}` : f.min != null ? `≥${f.min}` : `≤${f.max}`}
                     </span>
                   ))}
@@ -614,7 +618,7 @@ function ProductsPage() {
             {/* Filtret sorterar på lead_time_days, som till 40 % är samma
                 ifyllda 21 dagar tvärs alla åtta fabrikat. Kunden ska veta att
                 det är en uppskattning innan hen filtrerar på den. */}
-            <p className="pt-2 text-[11px] leading-snug text-muted-foreground">
+            <p className="pt-2 text-xs leading-snug text-muted-foreground">
               {t("products.leadEstimateNote")}
             </p>
           </div>
@@ -627,7 +631,7 @@ function ProductsPage() {
                 <Check key={d} label={`Ø${d}  (${n})`} checked={borr.has(d)} onChange={() => toggleSet(borr, d, setBorr)} />
               ))}
             </div>
-            <p className="px-3 pb-3 text-[11px] leading-snug text-muted-foreground max-w-[16rem]">{t("productsPage.filterBoreNote")}</p>
+            <p className="px-3 pb-3 text-xs leading-snug text-muted-foreground max-w-[16rem]">{t("productsPage.filterBoreNote")}</p>
           </AccordionFilter>
         )}
 
@@ -721,7 +725,7 @@ function ProductsPage() {
                     {synligaSpecar(p.specs).slice(0, 3).map(([k, v]) => (
                       <span
                         key={k}
-                        className="text-[11px] bg-muted px-1.5 py-0.5 rounded-md text-muted-foreground"
+                        className="text-xs bg-muted px-1.5 py-0.5 rounded-md text-muted-foreground"
                       >
                         {specEtikett(k, locale)}: {k === "stroke_mm" && arFamiljepost(p) && arEnskiltVarde(v.value) ? `${uppTill(locale)} ${specVarde(k, v, locale)}` : specVarde(k, v, locale)}
                       </span>
@@ -886,7 +890,7 @@ function AccordionFilter({ label, count, children }: { label: string; count: num
       >
         {label}
         {count > 0 && (
-          <span className="inline-flex items-center justify-center size-5 rounded-full bg-info text-primary-foreground text-[10px] font-bold">
+          <span className="inline-flex items-center justify-center size-5 rounded-full bg-info text-primary-foreground text-[11px] font-bold">
             {count}
           </span>
         )}

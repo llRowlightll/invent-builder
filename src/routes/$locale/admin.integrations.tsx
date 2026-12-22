@@ -38,7 +38,7 @@ type RfqRow = {
   created_at: string;
 };
 
-export default function IntegrationsPage() {
+function IntegrationsPage() {
   const { locale } = Route.useParams() as { locale: string };
   const [logs, setLogs] = useState<LogRow[]>([]);
   const [rfqs, setRfqs] = useState<RfqRow[]>([]);

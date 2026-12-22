@@ -22,7 +22,7 @@ type Product = {
 const AVAIL_OPTIONS = ["stock", "order", "discontinued"];
 const STATUS_OPTIONS = ["active", "draft", "archived"];
 
-export default function AdminProductsPage() {
+function AdminProductsPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [brands, setBrands] = useState<Brand[]>([]);
   const [cats, setCats] = useState<Cat[]>([]);

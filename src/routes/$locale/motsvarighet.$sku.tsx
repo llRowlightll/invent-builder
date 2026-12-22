@@ -206,7 +206,7 @@ function Motsvarighet() {
                       <Link to="/$locale/product/$sku" params={{ locale, sku: r.p.sku }} className="text-info hover:underline">
                         {produktnamn(r.p, locale)}
                       </Link>
-                      <div className="font-mono text-[11px] text-muted-foreground">{r.p.sku}</div>
+                      <div className="font-mono text-xs text-muted-foreground">{r.p.sku}</div>
                     </td>
                     <td className="px-3 py-2 text-xs">{r.etikett}</td>
                     <td className="px-3 py-2 whitespace-nowrap">{v(r.p, "bore_mm")}</td>

@@ -168,7 +168,7 @@ function AssemblyPage() {
                     key={p.id}
                     onClick={() => setActivePos(p.position_number === activePos ? null : p.position_number)}
                     style={{ left: `${p.hotspot_x}%`, top: `${p.hotspot_y}%` }}
-                    className={`absolute -translate-x-1/2 -translate-y-1/2 w-6 h-6 rounded-full border-2 text-[10px] font-bold flex items-center justify-center transition-all ${
+                    className={`absolute -translate-x-1/2 -translate-y-1/2 w-6 h-6 rounded-full border-2 text-[11px] font-bold flex items-center justify-center transition-all ${
                       activePos === p.position_number
                         ? "bg-info border-info text-white scale-125"
                         : "bg-background border-muted-foreground text-foreground hover:border-info hover:text-info"
@@ -276,7 +276,7 @@ function AssemblyPage() {
                   }`}
                 >
                   <td className="p-3">
-                    <span className={`inline-flex items-center justify-center w-6 h-6 rounded-full text-[10px] font-bold border ${
+                    <span className={`inline-flex items-center justify-center w-6 h-6 rounded-full text-[11px] font-bold border ${
                       isActive ? "bg-info text-white border-info" : "border-border text-muted-foreground"
                     }`}>
                       {p.position_number}
@@ -286,7 +286,7 @@ function AssemblyPage() {
                     <div className="font-medium text-foreground flex items-center gap-1.5">
                       {p.part_name}
                       {p.is_service_item && (
-                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-orange-500/10 text-orange-400 border border-orange-500/20 font-medium">
+                        <span className="text-[11px] px-1.5 py-0.5 rounded bg-orange-500/10 text-orange-400 border border-orange-500/20 font-medium">
                           Service
                         </span>
                       )}
@@ -299,7 +299,7 @@ function AssemblyPage() {
                     )}
                     {/* Show part number on mobile */}
                     {p.part_number && (
-                      <div className="font-mono text-[10px] text-muted-foreground mt-0.5 md:hidden">{p.part_number}</div>
+                      <div className="font-mono text-[11px] text-muted-foreground mt-0.5 md:hidden">{p.part_number}</div>
                     )}
                   </td>
                   <td className="p-3 hidden md:table-cell">
@@ -309,11 +309,11 @@ function AssemblyPage() {
                       <span className="text-xs text-muted-foreground">—</span>
                     )}
                     {p.alt_part_number && (
-                      <div className="font-mono text-[10px] text-muted-foreground mt-0.5">{p.alt_part_number}</div>
+                      <div className="font-mono text-[11px] text-muted-foreground mt-0.5">{p.alt_part_number}</div>
                     )}
                   </td>
                   <td className="p-3 hidden lg:table-cell">
-                    <span className={`text-[10px] px-1.5 py-0.5 rounded border font-medium ${typeInfo.color}`}>
+                    <span className={`text-[11px] px-1.5 py-0.5 rounded border font-medium ${typeInfo.color}`}>
                       {typeInfo.label}
                     </span>
                   </td>
@@ -325,11 +325,11 @@ function AssemblyPage() {
                   </td>
                   <td className="p-3 text-center">
                     {p.is_orderable ? (
-                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-green-500/10 text-green-400 border border-green-500/20 font-medium">
+                      <span className="text-[11px] px-1.5 py-0.5 rounded bg-green-500/10 text-green-400 border border-green-500/20 font-medium">
                         Order
                       </span>
                     ) : (
-                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground border border-border font-medium">
+                      <span className="text-[11px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground border border-border font-medium">
                         N/A
                       </span>
                     )}
@@ -373,7 +373,7 @@ function AssemblyPage() {
                 )}
                 <button
                   onClick={() => toggleRfq(p.id)}
-                  className={`ml-1 text-[10px] px-2 py-0.5 rounded transition ${
+                  className={`ml-1 text-[11px] px-2 py-0.5 rounded transition ${
                     rfqItems.has(p.id)
                       ? "bg-info text-white"
                       : "border border-border text-muted-foreground hover:border-info hover:text-info"

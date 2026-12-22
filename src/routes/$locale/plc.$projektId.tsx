@@ -716,7 +716,7 @@ function StegOmfattning({ tx, locale, underlag, kravInaktuella, andra }: {
                     <td className={`py-1.5 pr-3 text-foreground font-medium ${k.bekraftelse === "avvisat" ? "line-through" : ""}`}>
                       {kravVarde(k, tx, locale)}
                       {granskas && (
-                        <span className="block text-[11px] font-normal text-warning-deep">
+                        <span className="block text-xs font-normal text-warning-deep">
                           {tx("Granskas: okänt vilket föremål hastigheten gäller", "Review: unknown which part the speed refers to")}
                         </span>
                       )}

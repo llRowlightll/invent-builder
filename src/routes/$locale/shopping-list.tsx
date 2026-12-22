@@ -215,7 +215,7 @@ function ShoppingListPage() {
               >
                 <div className="flex-1 min-w-0">
                   <div className="text-sm font-medium truncate group-hover:text-info transition">{produktnamn(p, locale)}</div>
-                  <div className="font-mono text-[10px] text-muted-foreground mt-0.5">{p.sku} · {p.brand.name}</div>
+                  <div className="font-mono text-[11px] text-muted-foreground mt-0.5">{p.sku} · {p.brand.name}</div>
                 </div>
                 <span className="text-xs text-info opacity-0 group-hover:opacity-100 transition shrink-0 font-medium">
                   + {t("shoppingList.add")}

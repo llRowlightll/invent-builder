@@ -186,7 +186,7 @@ function ProfilePage() {
               <div className="w-32 h-1.5 rounded-full bg-border mt-1.5 overflow-hidden">
                 <div className="h-full bg-info rounded-full transition-all" style={{ width: `${score}%` }} />
               </div>
-              <div className="text-[10px] text-muted-foreground mt-1 opacity-60">Synlig enbart för admin</div>
+              <div className="text-[11px] text-muted-foreground mt-1 opacity-60">Synlig enbart för admin</div>
             </div>
           </div>
         )}
@@ -195,7 +195,7 @@ function ProfilePage() {
       {/* Score breakdown — only visible to admins */}
       {isAdmin && Object.keys(breakdown).length > 1 && (
         <div className="rounded-lg border border-border bg-card p-4 mb-8">
-          <p className="text-[11px] uppercase tracking-widest text-muted-foreground mb-3">{t("profilePage.scoreBreakdown")}</p>
+          <p className="text-xs uppercase tracking-widest text-muted-foreground mb-3">{t("profilePage.scoreBreakdown")}</p>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {[
               { key: "domain",   labelKey: "profilePage.scoreEmailDomain" as const, max: 8 },
@@ -326,7 +326,7 @@ function ProfilePage() {
           </button>
           {saving && <span className="text-sm text-muted-foreground">{t("profilePage.saving")}</span>}
           {saved && !saving && <span className="text-sm text-success">{t("profilePage.saved")}</span>}
-          <span className="ml-auto text-[11px] text-muted-foreground">{t("profilePage.autoSave")}</span>
+          <span className="ml-auto text-xs text-muted-foreground">{t("profilePage.autoSave")}</span>
         </div>
       </form>
     </div>

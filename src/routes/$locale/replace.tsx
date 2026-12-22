@@ -2,7 +2,6 @@ import { oversatt } from "@/lib/oversatt";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { z } from "zod";
 import { Camera, RefreshCw, Search } from "lucide-react";
 import { loadCatalog } from "@/lib/catalog";
 import type { Locale } from "@/lib/i18n";
@@ -17,7 +16,7 @@ import { identifiera, motsvarigheter, sammaVarde, type Identifiering, type Kandi
 import { logga } from "@/lib/matning";
 import type { FamilyBrief } from "../../../supabase/functions/groq-advisor/order-code.ts";
 import { hamtaFamiljer } from "@/lib/familjer";
-import { textParam } from "@/lib/sokparam";
+import { textparametrar } from "@/lib/sokparam";
 
 type Text = {
   titel: string; ingress: string; falt: string; sok: string; fota: string; laserFoto: string;
@@ -106,8 +105,11 @@ const TEXT: Record<string, Text> = {
 // Det en ersättare måste stämma i, i den ordning en ingenjör läser.
 const JAMFOR = ["bore_mm", "stroke_mm", "standard", "cushioning_types", "position_sensing", "max_pressure", "temp_range"] as const;
 
+// Utanför rutten: skriven på plats tappar TypeScript parametrarnas namn.
+const lasAdressen = textparametrar("kod");
+
 export const Route = createFileRoute("/$locale/replace")({
-  validateSearch: z.object({ kod: textParam() }),
+  validateSearch: lasAdressen,
   head: ({ params }) => {
     const x = TEXT[params.locale] ?? TEXT.en;
     return {
@@ -331,7 +333,7 @@ function Rad({ p, kandidat, etikett, locale, original, x, lagd, onLagg }: {
     <tr className={`border-t border-border ${etikett ? "bg-info-surface/40" : ""}`}>
       <td className="px-3 py-2 align-top">
         <div className="font-medium">{p.brand.name}</div>
-        {etikett && <div className="text-[11px] text-muted-foreground">{etikett}</div>}
+        {etikett && <div className="text-xs text-muted-foreground">{etikett}</div>}
       </td>
       <td className="px-3 py-2 align-top">
         <Link to="/$locale/product/$sku" params={{ locale, sku: p.sku }} className="text-info hover:underline">{produktnamn(p, locale)}</Link>

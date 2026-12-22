@@ -222,7 +222,7 @@ function LocaleLayout() {
             className="font-bold tracking-tight flex min-h-10 items-center gap-2 text-primary-foreground shrink-0"
           >
             <span
-              className="inline-flex items-center justify-center size-6 rounded bg-gold text-primary text-[11px] font-black"
+              className="inline-flex items-center justify-center size-6 rounded bg-gold text-primary text-xs font-black"
               aria-hidden
             >
               M
@@ -268,7 +268,7 @@ function LocaleLayout() {
             >
               <ShoppingCart className="size-5 text-primary-foreground/90" aria-hidden />
               {listCount > 0 && (
-                <span aria-hidden className="absolute right-0 top-0 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-gold px-1 text-[11px] font-bold leading-none text-primary">
+                <span aria-hidden className="absolute right-0 top-0 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-gold px-1 text-xs font-bold leading-none text-primary">
                   {listCount > 99 ? "99+" : listCount}
                 </span>
               )}
@@ -440,7 +440,7 @@ function LocaleLayout() {
             >
               <ShoppingCart className="size-4 inline -mt-0.5 mr-1.5" aria-hidden />{t("nav.shoppingList")}
               {listCount > 0 && (
-                <span className="inline-flex items-center justify-center px-1.5 py-0.5 rounded-full bg-gold text-primary text-[11px] font-bold">
+                <span className="inline-flex items-center justify-center px-1.5 py-0.5 rounded-full bg-gold text-primary text-xs font-bold">
                   {listCount}
                 </span>
               )}

@@ -88,7 +88,7 @@ export function Stegnavigering({ steg, onValj, locale, etikett, className }: {
         {steg.map((s, i) => {
           const inner = (
             <>
-              <span className={cn("grid size-6 shrink-0 place-items-center rounded-full text-[11px] font-semibold tabular-nums transition-colors", CIRKEL[s.tillstand])}>
+              <span className={cn("grid size-6 shrink-0 place-items-center rounded-full text-xs font-semibold tabular-nums transition-colors", CIRKEL[s.tillstand])}>
                 <Symbol t={s.tillstand} nr={i + 1} />
               </span>
               <span className={cn("text-[13px] font-medium whitespace-nowrap",

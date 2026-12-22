@@ -128,7 +128,7 @@ function ProjectPage() {
       <section className="lg:col-span-7 space-y-6">
         {explanation && (
           <div className="rounded-md border border-border bg-card p-4 text-sm">
-            <div className="text-[10px] uppercase tracking-widest text-muted-foreground mb-1">
+            <div className="text-[11px] uppercase tracking-widest text-muted-foreground mb-1">
               {t("project.why")}
             </div>
             {explanation}

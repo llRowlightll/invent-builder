@@ -232,7 +232,7 @@ function OrderCard({ order, t, locale }: { order: OrderRow; t: (k: string) => st
   );
 }
 
-export function OrdersPage() {
+function OrdersPage() {
   const { locale } = Route.useParams();
   const t = makeT(locale as Locale);
   const { user } = useAuth();
@@ -375,7 +375,7 @@ export function OrdersPage() {
                       <span className="font-semibold text-foreground group-hover:text-info transition">
                         {rfq.title ?? `${oversatt(locale, "Förfrågan", "Request")} #${rfq.id.slice(0,8).toUpperCase()}`}
                       </span>
-                      <span className="text-[11px] text-muted-foreground shrink-0">
+                      <span className="text-xs text-muted-foreground shrink-0">
                         {new Date(rfq.created_at).toLocaleDateString(locStr, { year:"numeric", month:"short", day:"numeric" })}
                       </span>
                     </div>
@@ -392,7 +392,7 @@ export function OrdersPage() {
                         </span>
                       )}
                       {rfq.status === "quoted" && (
-                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-gold-surface text-gold-deep border border-gold font-semibold animate-pulse">
+                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-gold-surface text-gold-deep border border-gold font-semibold animate-pulse">
                           {oversatt(locale, "Svar krävs", "Action required")}
                         </span>
                       )}

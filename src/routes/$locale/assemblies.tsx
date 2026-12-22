@@ -130,28 +130,28 @@ function AssembliesPage() {
               <div>
                 <div className="flex items-center gap-2 mb-1">
                   <span
-                    className={`text-[10px] font-medium px-2 py-0.5 rounded border ${
+                    className={`text-[11px] font-medium px-2 py-0.5 rounded border ${
                       BRAND_COLORS[a.brand] ?? "bg-muted text-muted-foreground border-border"
                     }`}
                   >
                     {a.brand}
                   </span>
                   {a.standard && (
-                    <span className="text-[10px] text-muted-foreground font-mono">{a.standard}</span>
+                    <span className="text-[11px] text-muted-foreground font-mono">{a.standard}</span>
                   )}
                 </div>
                 <div className="font-semibold text-sm text-foreground group-hover:text-info transition-colors line-clamp-2">
                   {a.name}
                 </div>
                 {a.model_number && (
-                  <div className="font-mono text-[10px] text-muted-foreground mt-0.5">{a.model_number}</div>
+                  <div className="font-mono text-[11px] text-muted-foreground mt-0.5">{a.model_number}</div>
                 )}
                 {a.description && (
                   <p className="mt-1.5 text-xs text-muted-foreground line-clamp-2">{a.description}</p>
                 )}
               </div>
               <div className="mt-auto flex items-center justify-between">
-                <span className="text-[10px] text-muted-foreground">{a.subcategory ?? a.category}</span>
+                <span className="text-[11px] text-muted-foreground">{a.subcategory ?? a.category}</span>
                 <span className="text-xs text-info font-medium opacity-0 group-hover:opacity-100 transition-opacity">
                   View parts →
                 </span>

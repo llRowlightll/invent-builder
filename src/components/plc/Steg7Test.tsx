@@ -78,7 +78,7 @@ export function Steg7Test({ tx, underlag, sattTest }: { tx: Tx; underlag: Underl
                     ...(kanRegistreras ? [{ id: "godkant" as const, text: tx("Godkänt", "Passed") }, { id: "ej_godkant" as const, text: tx("Ej godkänt", "Failed") }] : []),
                   ]}
                   onChange={(v) => sattTest(uppdatera(underlag.testfall, t.id, { utfall: v }))} />
-                {!kanRegistreras && <p className="text-[11px] text-muted-foreground mt-0.5">{tx("Ett utfall kräver ansvarig och datum.", "An outcome requires a responsible person and a date.")}</p>}
+                {!kanRegistreras && <p className="text-xs text-muted-foreground mt-0.5">{tx("Ett utfall kräver ansvarig och datum.", "An outcome requires a responsible person and a date.")}</p>}
               </div>
             </Postkort>
           );

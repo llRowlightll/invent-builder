@@ -534,6 +534,8 @@ function ChatPage() {
 
   return (
     <div className="container-page py-6 max-w-4xl">
+      <h1 className="text-2xl font-semibold tracking-tight">{t("chatPage.title")}</h1>
+      <p className="mt-1 mb-4 max-w-2xl text-sm text-muted-foreground">{t("chatPage.leadSv")}</p>
 
       {/* Input — always at top */}
       <div className="rounded-xl border border-border bg-card overflow-hidden">
@@ -541,10 +543,11 @@ function ChatPage() {
         {imagePreview && (
           <div className="px-3 pt-3 flex items-start gap-2">
             <div className="relative">
-              <img src={imagePreview} alt="Vald bild" className="h-16 w-16 object-cover rounded-md border border-border" />
+              <img src={imagePreview} alt="" className="h-16 w-16 object-cover rounded-md border border-border" />
               <button
                 onClick={clearImage}
-                className="absolute -top-1.5 -right-1.5 size-4 rounded-full bg-destructive text-white text-[10px] flex items-center justify-center leading-none"
+                aria-label={oversatt(locale, "Ta bort bilden", "Remove the image")}
+                className="absolute -top-1.5 -right-1.5 size-4 rounded-full bg-destructive text-white text-[11px] flex items-center justify-center leading-none"
               >✕</button>
             </div>
             <p className="text-xs text-muted-foreground pt-1">
@@ -579,6 +582,7 @@ function ChatPage() {
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && send()}
+            aria-label={t("chatPage.inputPlaceholder")}
             placeholder={imageFile
               ? (oversatt(locale, "Vad vill du veta om bilden? (valfritt)", "What do you want to know about the image? (optional)"))
               : t("chatPage.inputPlaceholder")}
@@ -596,7 +600,7 @@ function ChatPage() {
             {t("chatPage.sendButton")}
           </button>
         </div>
-        <p className="px-3 pb-2 -mt-1 text-[11px] text-muted-foreground">{aiVarning(locale)}</p>
+        <p className="px-3 pb-2 -mt-1 text-xs text-muted-foreground">{aiVarning(locale)}</p>
 
         {/* Compare bar */}
         {compare.length > 0 && (
@@ -616,7 +620,7 @@ function ChatPage() {
         {/* Example chips — only before first search */}
         {visibleMsgs.length === 0 && (
           <div className="px-3 pb-3 border-t border-border pt-2">
-            <p className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground mb-2">
+            <p className="text-xs uppercase tracking-[0.14em] text-muted-foreground mb-2">
               {t("chatPage.tryExample")}
             </p>
             <div className="flex flex-wrap gap-1.5">
@@ -624,7 +628,7 @@ function ChatPage() {
                 <button
                   key={q}
                   onClick={() => { setText(q); inputRef.current?.focus(); }}
-                  className="text-[11px] px-2.5 py-1 rounded-full border border-border text-muted-foreground hover:border-info hover:text-info transition"
+                  className="text-xs px-2.5 py-1 rounded-full border border-border text-muted-foreground hover:border-info hover:text-info transition"
                 >
                   {q}
                 </button>
@@ -701,7 +705,7 @@ function ChatPage() {
                         {m.sources && m.sources.length > 0 && (
                           <div className="mt-2 pt-2 border-t border-border/50 flex flex-wrap gap-1">
                             {m.sources.map((s, si) => (
-                              <span key={si} className="text-[10px] px-1.5 py-0.5 rounded bg-info/10 text-info/80 font-mono">
+                              <span key={si} className="text-[11px] px-1.5 py-0.5 rounded bg-info/10 text-info/80 font-mono">
                                 <FileText className="size-3 inline -mt-0.5 mr-0.5" aria-hidden />{s}
                               </span>
                             ))}
@@ -715,7 +719,7 @@ function ChatPage() {
                           <button
                             key={q}
                             onClick={() => { setText(q); inputRef.current?.focus(); }}
-                            className="text-[11px] px-3 py-1.5 rounded-full border border-info/40 text-info hover:bg-info/10 transition bg-info/5"
+                            className="text-xs px-3 py-1.5 rounded-full border border-info/40 text-info hover:bg-info/10 transition bg-info/5"
                           >
                             {q} →
                           </button>
@@ -769,7 +773,7 @@ function AdvisorOptionCard({ opt, requirements, locale, fraga }: {
     <div className="rounded-xl border border-border bg-card p-4">
       <div className="flex items-start justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-2 flex-wrap">
-          <span className={`text-[11px] px-2 py-0.5 rounded-full font-semibold ${ADVISOR_BADGE_COLORS[opt.badge] ?? "bg-muted text-muted-foreground"}`}>
+          <span className={`text-xs px-2 py-0.5 rounded-full font-semibold ${ADVISOR_BADGE_COLORS[opt.badge] ?? "bg-muted text-muted-foreground"}`}>
             {opt.badge}
           </span>
           <span className="font-semibold text-sm text-foreground">{opt.name}</span>
@@ -846,7 +850,7 @@ function AdvisorDimBar({ label, required, available, unit, requiredLabel, availa
   const margin = required > 0 ? available / required : null;
   return (
     <div className="min-w-[140px] flex-1">
-      <div className="flex items-baseline justify-between text-[11px] mb-1">
+      <div className="flex items-baseline justify-between text-xs mb-1">
         <span className="text-muted-foreground">{label}</span>
         <span className={`font-semibold ${meets ? "text-success-deep" : "text-destructive"}`}>
           {margin != null ? `${margin.toFixed(1)}×` : meets ? "✓" : "⚠"}
@@ -856,7 +860,7 @@ function AdvisorDimBar({ label, required, available, unit, requiredLabel, availa
         <div className={`absolute inset-y-0 left-0 rounded-full ${meets ? "bg-success" : "bg-destructive/70"}`} style={{ width: `${availPct}%` }} />
         <div className="absolute inset-y-0 w-[2px] bg-foreground/50" style={{ left: `${reqPct}%` }} />
       </div>
-      <div className="flex items-center justify-between text-[10px] text-muted-foreground mt-0.5">
+      <div className="flex items-center justify-between text-[11px] text-muted-foreground mt-0.5">
         <span>{requiredLabel} {required.toLocaleString()} {unit}</span>
         <span>{availableLabel} {available.toLocaleString()} {unit}</span>
       </div>
@@ -900,11 +904,11 @@ function ProductCard({
       </div>
       <div className="p-3 flex flex-col flex-1">
       <div className="flex justify-between items-start gap-1">
-        <div className="text-[10px] text-info font-medium uppercase tracking-wider">{p.brand.name}</div>
+        <div className="text-[11px] text-info font-medium uppercase tracking-wider">{p.brand.name}</div>
         <button
           onClick={onCompare}
           title={tCard("productsPage.compareLink")}
-          className={`text-[10px] px-1.5 py-0.5 rounded border transition ${
+          className={`text-[11px] px-1.5 py-0.5 rounded border transition ${
             inCompare
               ? "border-info bg-info/10 text-info"
               : "border-border text-muted-foreground hover:border-info hover:text-info"
@@ -925,7 +929,7 @@ function ProductCard({
       {Object.keys(p.specs).length > 0 && (
         <div className="mt-2 flex flex-wrap gap-1">
           {synligaSpecar(p.specs).slice(0, 2).map(([k, v]) => (
-            <span key={k} className="text-[10px] bg-surface-alt px-1.5 py-0.5 rounded text-muted-foreground">
+            <span key={k} className="text-[11px] bg-surface-alt px-1.5 py-0.5 rounded text-muted-foreground">
               {specEtikett(k, locale)}: {specVarde(k, v, locale)}
             </span>
           ))}
@@ -937,7 +941,7 @@ function ProductCard({
           <button
             type="button"
             onClick={handleAddToCart}
-            className={`text-[11px] font-medium transition ${added ? "text-success-deep" : "text-muted-foreground hover:text-info"}`}
+            className={`text-xs font-medium transition ${added ? "text-success-deep" : "text-muted-foreground hover:text-info"}`}
           >
             {added ? "✓" : "+"}
           </button>

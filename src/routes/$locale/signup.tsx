@@ -1,4 +1,5 @@
 import { oversatt } from "@/lib/oversatt";
+import { inloggningsfel } from "@/lib/inloggningsfel";
 import { sidMeta } from "@/lib/sidmeta";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, useCallback } from "react";
@@ -115,7 +116,7 @@ function SignupPage() {
 
   async function onStep1(e: React.FormEvent) {
     e.preventDefault();
-    if (password.length < 6) { setError(t("signupPage.passwordMinLength")); return; }
+    if (password.length < 8) { setError(t("signupPage.passwordMinLength")); return; }
     setError(null);
     setStep(2);
   }
@@ -167,7 +168,7 @@ function SignupPage() {
         emailRedirectTo: callbackUrl,
       },
     });
-    if (signUpError) { setError(signUpError.message); setLoading(false); return; }
+    if (signUpError) { setError(inloggningsfel(signUpError, locale)); setLoading(false); return; }
 
     // If session exists (email confirmation disabled) save profile immediately
     const userId = data.user?.id;
@@ -206,7 +207,9 @@ function SignupPage() {
     setResendDone(false);
     const { error: resendError } = await supabase.auth.resend({ type: "signup", email });
     setResendLoading(false);
-    if (!resendError) {
+    if (resendError) setError(inloggningsfel(resendError, locale));
+    else {
+      setError(null);
       setResendDone(true);
       // 60-second cooldown so they can't spam
       setResendCooldown(60);
@@ -300,7 +303,7 @@ function SignupPage() {
                 placeholder={t("signupPage.passwordPlaceholder")}
                 className="w-full rounded-md border border-input bg-card px-3 py-2 text-sm" />
             </Field>
-            {error && <p className="text-sm text-destructive">{error}</p>}
+            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
             <button type="submit"
               className="w-full rounded-md bg-info text-primary-foreground py-2.5 text-sm font-medium hover:opacity-90">
               {t("signupPage.nextStep")}
@@ -496,7 +499,7 @@ function SignupPage() {
               </span>
             </label>
 
-            {error && <p className="text-sm text-destructive">{error}</p>}
+            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
             <div className="flex gap-3 pt-1">
               <button type="button" onClick={() => setStep(1)}
                 className="px-4 py-2.5 rounded-md border border-border text-sm text-muted-foreground hover:border-info hover:text-foreground">

@@ -278,15 +278,16 @@ function AdvisorPage() {
         </a>
         {/* Telefon och adress står på kontaktsidan (noindex, ägaren 2026-12-22). */}
         <Link to="/$locale/kontakt" params={{ locale }} className="font-medium hover:underline">
-          {locale === "sv" ? "Telefon och adress" : locale === "de" ? "Telefon und Adresse" : locale === "es" ? "Teléfono y dirección" : "Phone and address"}
+          {oversatt(locale, "Telefon och adress", "Phone and address")}
         </Link>
         <span className="text-muted-foreground">{KONTAKT[locale as keyof typeof KONTAKT] ?? KONTAKT.en}</span>
       </div>
 
       {/* Step 1: Use-case selector */}
       <div className="mt-8">
-        <label className="block text-sm font-medium mb-2">{t("advisorPage2.useCaseLabel")}</label>
+        <label htmlFor="situation" className="block text-sm font-medium mb-2">{t("advisorPage2.useCaseLabel")}</label>
         <select
+          id="situation"
           value={selected}
           onChange={(e) => handleSelectChange(e.target.value)}
           className="w-full px-3 py-3 rounded-md border border-input bg-background text-sm"
@@ -428,7 +429,7 @@ function AdvisorPage() {
                 </Field>
                 <Field label={`${t("advisorPage2.fieldEmail")} *`}>
                   <input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)}
-                    placeholder="anna@foretag.se"
+                    placeholder={oversatt(locale, "namn@foretag.se", "name@company.com")}
                     className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
                 </Field>
                 <Field label={t("advisorPage2.fieldCompany")}>
@@ -457,7 +458,7 @@ function AdvisorPage() {
                 className="w-full rounded-md bg-primary text-primary-foreground py-2.5 text-sm font-semibold hover:opacity-90 disabled:opacity-50 transition">
                 {sending ? t("advisorPage2.sending") : t("advisorPage2.send")}
               </button>
-              <p className="text-[11px] text-muted-foreground text-center">
+              <p className="text-xs text-muted-foreground text-center">
                 {oversatt(locale, "Dina uppgifter behandlas enligt vår", "Your data is handled per our")}{" "}
                 <Link to="/$locale/privacy" params={{ locale }} className="text-info hover:underline">
                   {oversatt(locale, "integritetspolicy", "privacy policy")}

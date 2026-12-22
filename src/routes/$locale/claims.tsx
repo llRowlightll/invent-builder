@@ -2,16 +2,18 @@ import { oversatt, talsprak } from "@/lib/oversatt";
 import { sidMeta } from "@/lib/sidmeta";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { z } from "zod";
 import { makeT, type Locale } from "@/lib/i18n";
 import { supabase } from "@/integrations/supabase/client";
 import { rensaUtkast, useUtkast } from "@/lib/utkast";
 import { useAuth } from "@/lib/auth-context";
 import { Lock } from "lucide-react";
-import { textParam } from "@/lib/sokparam";
+import { textparametrar } from "@/lib/sokparam";
+
+// Utanför rutten: skriven på plats tappar TypeScript parametrarnas namn.
+const lasAdressen = textparametrar("order");
 
 export const Route = createFileRoute("/$locale/claims")({
-  validateSearch: z.object({ order: textParam() }),
+  validateSearch: lasAdressen,
   head: ({ params }) => sidMeta("claims", params.locale),
   component: ClaimsPage,
 });
@@ -173,7 +175,7 @@ function ClaimsPage() {
     }).select("id").single();
 
     setSubmitting(false);
-    if (error) { setSubmitError(error.message); return; }
+    if (error) { console.error("claims", error.message); setSubmitError(oversatt(locale, "Det gick inte att spara. Försök igen eller mejla info@maskinval.se.", "It could not be saved. Try again or email info@maskinval.se.")); return; }
 
     // Kvittens. Raden är redan skriven, så funktionen läser om statusen och
     // adressen ur den med servernyckeln -- den litar inte på något härifrån.
@@ -408,20 +410,20 @@ function ClaimsPage() {
               >
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${STATUS_COLORS[c.status] ?? "bg-muted"}`}>
+                    <span className={`text-[11px] px-2 py-0.5 rounded-full font-medium ${STATUS_COLORS[c.status] ?? "bg-muted"}`}>
                       {t(`claimsPage.status_${c.status}` as never)}
                     </span>
-                    <span className={`text-[10px] ${URGENCY_COLORS[c.urgency] ?? ""}`}>
+                    <span className={`text-[11px] ${URGENCY_COLORS[c.urgency] ?? ""}`}>
                       {t(`claimsPage.urgency_${c.urgency}` as never)}
                     </span>
                     {c.claim_type && (
-                      <span className="text-[10px] text-muted-foreground">
+                      <span className="text-[11px] text-muted-foreground">
                         {t(`claimsPage.type_${c.claim_type}` as never)}
                       </span>
                     )}
                   </div>
                   <div className="font-medium text-sm text-foreground mt-1">{c.title}</div>
-                  <div className="text-[11px] text-muted-foreground mt-0.5 flex gap-3">
+                  <div className="text-xs text-muted-foreground mt-0.5 flex gap-3">
                     {c.order_ref && <span>Ref: {c.order_ref}</span>}
                     {c.sku && <span>SKU: <span className="tabular">{c.sku}</span></span>}
                     <span>{new Date(c.created_at).toLocaleDateString("sv-SE")}</span>
@@ -444,7 +446,7 @@ function ClaimsPage() {
                       <p className="text-sm text-foreground/80">{c.resolution_note}</p>
                     </div>
                   )}
-                  <div className="text-[11px] text-muted-foreground">
+                  <div className="text-xs text-muted-foreground">
                     {oversatt(locale, "Ärende-ID", "Case ID")}: <span className="font-mono">{c.id.slice(0, 8)}</span>
                     {" · "}{oversatt(locale, "Senast uppdaterad", "Last updated")}: {new Date(c.updated_at).toLocaleDateString(talsprak(locale))}
                   </div>

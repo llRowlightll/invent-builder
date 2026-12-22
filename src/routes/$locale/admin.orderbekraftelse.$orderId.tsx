@@ -55,7 +55,7 @@ function docRef(orderId: string) {
   return `OC-${orderId.slice(0, 8).toUpperCase()}`;
 }
 
-export default function AdminOCPage() {
+function AdminOCPage() {
   const { locale, orderId } = Route.useParams();
   const { isAdmin, authLoading } = useAdminGuard();
   const navigate = useNavigate();

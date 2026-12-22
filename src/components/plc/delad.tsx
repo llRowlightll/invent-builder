@@ -26,7 +26,7 @@ export function Falt({ id, etikett, value, onChange, flerrader, placeholder, hja
         <input id={id} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder}
           maxLength={400} aria-describedby={hjalp ? `${id}-hjalp` : undefined} className={`${FALTKLASS} ${monospace ? "font-mono" : ""}`} />
       )}
-      {hjalp && <p id={`${id}-hjalp`} className="text-[11px] text-muted-foreground mt-0.5">{hjalp}</p>}
+      {hjalp && <p id={`${id}-hjalp`} className="text-xs text-muted-foreground mt-0.5">{hjalp}</p>}
     </div>
   );
 }
@@ -86,7 +86,7 @@ export function Postkort({ tx, rubrik, status, inaktuellOrsak, kalla, onBekrafta
       {status === "inaktuell" && inaktuellOrsak && (
         <p className="mt-1 text-xs text-warning-deep">{tx("Inaktuell", "Outdated")}: {inaktuellOrsak}</p>
       )}
-      {kalla && <p className="mt-0.5 text-[11px] text-muted-foreground">{tx("Källa", "Source")}: {kalla}</p>}
+      {kalla && <p className="mt-0.5 text-xs text-muted-foreground">{tx("Källa", "Source")}: {kalla}</p>}
       <div className="mt-3 grid sm:grid-cols-2 gap-x-3 gap-y-2">{children}</div>
     </li>
   );

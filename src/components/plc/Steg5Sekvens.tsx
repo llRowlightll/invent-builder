@@ -130,7 +130,7 @@ export function Steg5Sekvens({ tx, underlag, sattSteg, andraFunktion }: {
                 <li key={s.id}>
                   <div className={`rounded-xl border bg-surface p-4 shadow-xs ${s.status === "inaktuell" ? "border-warning-deep/30" : s.status === "bekraftad" ? "border-line" : "border-dashed border-muted-foreground/30"}`}>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-primary/[0.07] font-mono text-[11px] font-semibold text-primary">{s.nummer}</span>
+                      <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-primary/[0.07] font-mono text-xs font-semibold text-primary">{s.nummer}</span>
                       <span className="min-w-0 break-words text-sm font-semibold text-foreground">{s.namn || tx("(namnlöst steg)", "(unnamed step)")}</span>
                       <Statusbricka tx={tx} status={s.status} orsak={s.inaktuellOrsak} />
                       <span className="flex-1" />
@@ -163,7 +163,7 @@ export function Steg5Sekvens({ tx, underlag, sattSteg, andraFunktion }: {
                     {s.signaler.length > 0 && (
                       <div className="mt-3 flex flex-wrap items-center gap-1.5" aria-label={tx("Signaler i steget", "Signals in the step")}>
                         {s.signaler.map((id) => (
-                          <span key={id} className="rounded-md border border-line bg-surface-alt/60 px-2 py-0.5 font-mono text-[11px] text-foreground/80">{etikett(id, underlag)}</span>
+                          <span key={id} className="rounded-md border border-line bg-surface-alt/60 px-2 py-0.5 font-mono text-xs text-foreground/80">{etikett(id, underlag)}</span>
                         ))}
                       </div>
                     )}

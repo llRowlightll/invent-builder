@@ -43,7 +43,7 @@ type Part = {
   hotspot_y: number | null;
 };
 
-export default function AdminAssembliesPage() {
+function AdminAssembliesPage() {
   const [assemblies, setAssemblies] = useState<Assembly[]>([]);
   const [current, setCurrent] = useState<Assembly | null>(null);
   const [parts, setParts] = useState<Part[]>([]);

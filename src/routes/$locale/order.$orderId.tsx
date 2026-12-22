@@ -245,11 +245,11 @@ export default function OrderResa() {
               return (
                 <li key={s.kod} className="min-w-0">
                   <div className={`h-1.5 rounded-full ${farg}`} />
-                  <div className={`mt-2 text-[11px] sm:text-xs font-medium truncate ${s.klar || s.delvis ? "text-foreground" : "text-muted-foreground"}`}>
+                  <div className={`mt-2 text-xs sm:text-xs font-medium truncate ${s.klar || s.delvis ? "text-foreground" : "text-muted-foreground"}`}>
                     {t.steg[s.kod as keyof typeof t.steg] ?? s.kod}
                   </div>
                   {s.tid && (
-                    <div className="text-[10px] sm:text-[11px] text-muted-foreground">
+                    <div className="text-[11px] sm:text-xs text-muted-foreground">
                       {new Date(s.tid).toLocaleDateString(talsprak(locale), { day: "numeric", month: "short" })}
                     </div>
                   )}

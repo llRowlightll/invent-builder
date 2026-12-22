@@ -1,7 +1,6 @@
 import { sidMeta } from "@/lib/sidmeta";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { z } from "zod";
 import { makeT, type Locale } from "@/lib/i18n";
 import { loadCatalog } from "@/lib/catalog";
 import type { ProductRow } from "@/lib/types";
@@ -15,10 +14,13 @@ import type { PubliktPris } from "@/lib/priser";
 import { Prisrad } from "@/components/Prisrad";
 import { ArrowLeft, Check, Download, Plus, Search, ShoppingCart, X } from "lucide-react";
 import { kallor, produktnamn, specEtikett, specVarde, synligaSpecar } from "@/lib/spec-format";
-import { textParam } from "@/lib/sokparam";
+import { textparametrar } from "@/lib/sokparam";
+
+// Utanför rutten: skriven på plats tappar TypeScript parametrarnas namn.
+const lasAdressen = textparametrar("skus");
 
 export const Route = createFileRoute("/$locale/compare")({
-  validateSearch: z.object({ skus: textParam() }),
+  validateSearch: lasAdressen,
   head: ({ params }) => sidMeta("compare", params.locale),
   component: ComparePage,
 });

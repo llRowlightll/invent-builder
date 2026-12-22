@@ -164,7 +164,7 @@ function ConfiguratorRunner() {
           </li>
         </ol>
         <div className="mt-6 rounded-md border border-border bg-card p-3">
-          <div className="text-[10px] uppercase tracking-widest text-muted-foreground">
+          <div className="text-[11px] uppercase tracking-widest text-muted-foreground">
             {t("configurator.orderCode")}
           </div>
           <div className="mt-1 font-mono text-xs break-all">{orderCode}</div>

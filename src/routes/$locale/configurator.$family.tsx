@@ -781,7 +781,7 @@ function ConfiguratorPage() {
                   </li>
                 ))}
               </ul>
-              <p className="mt-3 text-[11px] text-muted-foreground leading-snug">
+              <p className="mt-3 text-xs text-muted-foreground leading-snug">
                 {ui("kalla", locale)}
               </p>
             </div>

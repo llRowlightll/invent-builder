@@ -283,7 +283,7 @@ const TIER_META: Record<string, { label: string; emoji: string; dot: string }> =
   cold:       { label: "Cold",        emoji: "❄️", dot: "bg-muted-foreground" },
 };
 
-export default function CrmPage() {
+function CrmPage() {
   const { locale } = Route.useParams() as { locale: string };
   const isAdmin = useIsAdmin();
   const [profiles, setProfiles] = useState<Profile[]>([]);

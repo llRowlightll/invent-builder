@@ -250,17 +250,17 @@ function Landing() {
       {/* HERO med sprängskissen: cylindern plockas isär när man scrollar */}
       <SprangskissHero locale={locale} bakgrund={heroImg}>
           <div className="flex items-center gap-2 mb-4 rorelse-in">
-            <span className="text-[10px] uppercase tracking-[0.22em] text-primary-foreground/60 border border-primary-foreground/20 rounded-full px-3 py-0.5">
+            <span className="text-[11px] uppercase tracking-[0.22em] text-primary-foreground/60 border border-primary-foreground/20 rounded-full px-3 py-0.5">
               {t("index.b2bBadge")}
             </span>
           </div>
-          <h1 className="text-[2.75rem] md:text-[4.25rem] font-bold tracking-[-0.032em] max-w-3xl leading-[0.97] text-balance rorelse-in rorelse-steg-1">
+          <h1 className="text-[2.75rem] md:text-[4.25rem] font-bold tracking-[-0.032em] max-w-3xl leading-[0.97] text-balance">
             <EditableText contentKey="index.heroTitle" locale={locale} fallback={t("index.heroTitle")} /><br />
             <span className="font-normal italic" style={{ color: "var(--gold)" }}>
               <EditableText contentKey="index.heroTitleAccent" locale={locale} fallback={t("index.heroTitleAccent")} />
             </span>
           </h1>
-          <p className="mt-6 text-lg text-primary-foreground/75 max-w-xl rorelse-in rorelse-steg-2">
+          <p className="mt-6 text-lg text-primary-foreground/80 max-w-xl">
             <EditableText contentKey="index.heroSubtitle" locale={locale} fallback={antalText(t("index.heroSubtitle"), ld.antal)} multiline />
           </p>
 
@@ -269,6 +269,7 @@ function Landing() {
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder={t("index.searchPlaceholder")}
+              aria-label={t("index.searchPlaceholder")}
               className="flex-1 rounded-md bg-background text-foreground px-4 py-3 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-gold"
             />
             <button
@@ -326,7 +327,7 @@ function Landing() {
         <section className="container-page py-14">
           <div className="flex items-end justify-between mb-6">
             <div>
-              <p className="text-[11px] uppercase tracking-[0.18em] text-info font-medium">{(PRIS_TEXT[locale] ?? PRIS_TEXT.en).etikett}</p>
+              <p className="text-xs uppercase tracking-[0.18em] text-info font-medium">{(PRIS_TEXT[locale] ?? PRIS_TEXT.en).etikett}</p>
               <h2 className="mt-1 text-2xl font-semibold tracking-tight">{(PRIS_TEXT[locale] ?? PRIS_TEXT.en).rubrik}</h2>
             </div>
             <Link to="/$locale/products" params={{ locale }} className="text-sm text-info hover:underline">
@@ -350,7 +351,7 @@ function Landing() {
                   />
                 </div>
                 <div className="p-4 flex flex-col flex-1">
-                  <div className="text-[10px] uppercase tracking-wider text-info font-medium">{p.brand.name}</div>
+                  <div className="text-[11px] uppercase tracking-wider text-info font-medium">{p.brand.name}</div>
                   <div className="mt-1.5 font-medium text-foreground group-hover:text-info line-clamp-2 transition">{produktnamn(p, locale)}</div>
                   <div className="mt-1 font-mono text-xs text-muted-foreground">{p.sku}</div>
                   <div className="mt-auto pt-3">
@@ -387,7 +388,7 @@ function Landing() {
         <section className="container-page py-14">
           <div className="flex items-end justify-between mb-6">
             <div>
-              <p className="text-[11px] uppercase tracking-[0.18em] text-info font-medium">{t("index.featuredLabel")}</p>
+              <p className="text-xs uppercase tracking-[0.18em] text-info font-medium">{t("index.featuredLabel")}</p>
               <h2 className="mt-1 text-2xl font-semibold tracking-tight">{t("index.featuredTitle")}</h2>
             </div>
             <Link to="/$locale/products" params={{ locale }} className="text-sm text-info hover:underline">
@@ -411,11 +412,11 @@ function Landing() {
                   />
                 </div>
                 <div className="p-4 flex flex-col flex-1">
-                  <div className="text-[10px] uppercase tracking-wider text-info font-medium">{p.brand.name}</div>
+                  <div className="text-[11px] uppercase tracking-wider text-info font-medium">{p.brand.name}</div>
                   <div className="mt-1.5 font-medium text-foreground group-hover:text-info line-clamp-2 transition">{produktnamn(p, locale)}</div>
                   <div className="mt-1 text-xs text-muted-foreground">{categoryName(p.category.slug, locale, p.category.name)}</div>
                   <div className="mt-auto pt-3 border-t border-border mt-3 flex items-center justify-between">
-                    <span className="text-[10px] text-muted-foreground">
+                    <span className="text-[11px] text-muted-foreground">
                       {/* Sa tidigare "På lager" vid ≤7 dagar. Det var osant:
                           alla 887 artiklar står som availability='order' och
                           ingenting lagerförs. Dessutom är siffran en
@@ -441,7 +442,7 @@ function Landing() {
         <div className="container-page py-14">
           <div className="flex items-end justify-between mb-6">
             <div>
-              <p className="text-[11px] uppercase tracking-[0.18em] text-muted-foreground font-medium">{t("index.categoriesLabel")}</p>
+              <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground font-medium">{t("index.categoriesLabel")}</p>
               <h2 className="mt-1 text-2xl font-semibold tracking-tight">{t("index.categoriesTitle")}</h2>
             </div>
             <Link to="/$locale/products" params={{ locale }} className="text-sm text-info hover:underline">
@@ -478,7 +479,7 @@ function Landing() {
 
       {/* BRANDS */}
       <section className="container-page py-12">
-        <p className="text-[11px] uppercase tracking-[0.22em] text-muted-foreground text-center">
+        <p className="text-xs uppercase tracking-[0.22em] text-muted-foreground text-center">
           {totalBrands} {t("index.brandsWorking")}
         </p>
         <div className="mt-8 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
@@ -494,7 +495,7 @@ function Landing() {
               <div className="px-3 py-2.5 text-center">
                 {/* Utan loggofil står namnet redan som ordmärke ovanför ("AVENTICS AVENTICS"). */}
                 {harLogga(b.slug) && <div className="text-xs font-semibold text-foreground group-hover:text-info transition">{b.name}</div>}
-                <div className="text-[10px] text-muted-foreground mt-0.5">{t("index.viewProducts")}</div>
+                <div className="text-[11px] text-muted-foreground mt-0.5">{t("index.viewProducts")}</div>
               </div>
             </Link>
           ))}
@@ -505,7 +506,7 @@ function Landing() {
       <section className="bg-surface-alt border-y border-border">
         <div className="container-page py-14 grid md:grid-cols-2 gap-10 items-center">
           <div>
-            <p className="text-[11px] uppercase tracking-[0.18em] text-info font-medium">{t("index.featureLabel")}</p>
+            <p className="text-xs uppercase tracking-[0.18em] text-info font-medium">{t("index.featureLabel")}</p>
             <h2 className="mt-2 text-2xl font-semibold tracking-tight max-w-sm">{t("index.featureTitle")}</h2>
             <p className="mt-3 text-sm text-muted-foreground max-w-md leading-relaxed">
               {t("index.featureBody")}
@@ -529,11 +530,11 @@ function Landing() {
             </div>
           </div>
           <div className="relative rounded-xl overflow-hidden border border-border aspect-[4/3] bg-card">
-            <img src={featureImg} alt="Industriell komponent" className="w-full h-full object-cover opacity-80" />
+            <img src={featureImg} alt={oversatt(locale, "Pneumatikcylinder i närbild", "Close-up of a pneumatic cylinder")} loading="lazy" className="w-full h-full object-cover opacity-80" />
             <div className="absolute inset-0 bg-gradient-to-t from-card/80 to-transparent" />
             <div className="absolute bottom-0 left-0 right-0 p-4">
-              <div className="text-[10px] uppercase tracking-wider text-info font-medium">{t("index.exampleProduct")}</div>
-              <div className="text-sm font-semibold text-foreground mt-0.5">Festo DSBC ISO-cylinder</div>
+              <div className="text-[11px] uppercase tracking-wider text-info font-medium">{t("index.exampleProduct")}</div>
+              <div className="text-sm font-semibold text-foreground mt-0.5">{oversatt(locale, "Festo DSBC, ISO 15552-cylinder", "Festo DSBC, ISO 15552 cylinder")}</div>
               <div className="text-xs text-muted-foreground font-mono mt-0.5">DSBC-50-100-PPSA-N3</div>
             </div>
           </div>
@@ -543,7 +544,7 @@ function Landing() {
       {/* HUMAN + AI TRUST BAND */}
       <section className="border-y border-border bg-card">
         <div className="container-page py-10">
-          <p className="text-[11px] uppercase tracking-[0.22em] text-muted-foreground font-medium text-center mb-7">{t("index.howLabel")}</p>
+          <p className="text-xs uppercase tracking-[0.22em] text-muted-foreground font-medium text-center mb-7">{t("index.howLabel")}</p>
           <div className="grid sm:grid-cols-3 gap-6 text-center">
             <div className="flex flex-col items-center gap-3">
               <div className="size-12 rounded-full bg-info/10 flex items-center justify-center text-2xl">✦</div>

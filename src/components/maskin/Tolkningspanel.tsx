@@ -139,7 +139,7 @@ export function Tolkningspanel({ locale, description, answers, setAnswers }: {
                       className={`rounded-full border px-3.5 py-1 text-sm transition-colors ${vald ? "border-primary bg-primary font-medium text-primary-foreground" : "border-border bg-surface text-foreground hover:border-primary/40"}`}
                     >
                       {vald && "✓ "}{oversatt(locale, a.sv, a.en)}
-                      {!tolkning[o.id] && o.forval === a.id && <span className="ml-1 text-[11px] text-muted-foreground">({tx("antas tills du väljer", "assumed until you choose")})</span>}
+                      {!tolkning[o.id] && o.forval === a.id && <span className="ml-1 text-xs text-muted-foreground">({tx("antas tills du väljer", "assumed until you choose")})</span>}
                     </button>
                   );
                 })}

@@ -317,7 +317,8 @@
     "filterBoreNote": "En serie räknas när storleken finns i den. Slaglängd väljs på produktsidan."
   },
   "chatPage": {
-    "leadSv": "Beskriv vad du behöver — jag söker i hela katalogen och förklarar varför.",
+    "title": "AI-ingenjören",
+    "leadSv": "Beskriv vad du behöver. Jag söker i hela katalogen och förklarar varför.",
     "greetingSv": "Hej! Beskriv vad du behöver och jag hittar rätt komponenter åt dig. Du kan t.ex. skriva \"cylinder 50mm kolvdiameter för 20kg last\" eller \"vakuumgrepp för glasytor\".",
     "noMatchSv": "Jag hittade inga exakta matchningar. Försök med ett annat sökord, t.ex. produktnamn eller kategori.",
     "errorSv": "Något gick fel. Försök igen.",
@@ -358,8 +359,8 @@
     "checkEmailTitle": "Bekräfta din e-post",
     "checkEmailBody": "Kolla din inkorg! Klicka bekräftelselänken och logga sedan in — din profil är redan ifylld.",
     "checkEmailNote": "Länken tar dig direkt till din profil. Inget mer att göra just nu.",
-    "passwordMinLength": "Lösenordet måste vara minst 6 tecken.",
-    "passwordPlaceholder": "Minst 6 tecken",
+    "passwordMinLength": "Lösenordet måste vara minst 8 tecken.",
+    "passwordPlaceholder": "Minst 8 tecken",
     "invalidOrgNumber": "Ogiltigt organisationsnummer — kontrollera att du angett rätt nummer (format: 556123-4567).",
     "orgNumberRequired": "Organisationsnummer krävs för svenska företag."
   },

@@ -5,13 +5,15 @@ import { SITE, hreflangLinks } from "@/lib/site";
 
 export const Route = createFileRoute("/$locale/guider/$slug")({
   // En guide som inte finns svarar 404 (se product.$sku.tsx).
-  loader: ({ params }) => {
-    if (!getGuide(params.slug)) throw notFound();
+  // Titel och beskrivning går den här vägen, så att guidernas text (46 kB)
+  // bara laddas av den som öppnar en guide.
+  loader: async ({ params }) => {
+    const g = (await import("@/lib/guides")).getGuide(params.slug);
+    if (!g) throw notFound();
+    return { title: g.title, metaDescription: g.metaDescription };
   },
-  head: ({ params }) => {
+  head: ({ params, loaderData: g }) => {
     const p = params as { slug: string; locale: string };
-    const g = getGuide(p.slug);
-    const sv = p.locale === "sv";
     if (!g) return { meta: [{ title: "Guide — Maskinval" }] };
     return {
       meta: [

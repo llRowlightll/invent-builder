@@ -85,7 +85,7 @@ export function ArticleNumber({
             /* Statusen skrivs ut i TEXT och inte bara som en ikonändring, så
                den läses av en skärmläsare och inte bara av ett öga. */
             aria-label={kopierad ? (oversatt(locale, "Kopierat", "Copied")) : `${oversatt(locale, "Kopiera", "Copy")} ${value}`}
-            className="rounded-sm border border-input px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-info transition hover:bg-info/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-info"
+            className="rounded-sm border border-input px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-info transition hover:bg-info/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-info"
           >
             {kopierad ? (oversatt(locale, "Kopierat", "Copied")) : (oversatt(locale, "Kopiera", "Copy"))}
           </button>

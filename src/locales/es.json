@@ -317,7 +317,8 @@
     "filterBoreNote": "Una serie cuenta cuando el tamaño está disponible en ella. La carrera se elige en la página del producto."
   },
   "chatPage": {
-    "leadSv": "Describa lo que necesita — busco en todo el catálogo y explico por qué.",
+    "title": "Ingeniero de IA",
+    "leadSv": "Describa lo que necesita. Busco en todo el catálogo y explico por qué.",
     "greetingSv": "¡Hola! Describa lo que necesita y encontraré los componentes correctos para usted. Por ejemplo: \"cilindro de 50mm de diámetro para carga de 20kg\" o \"gripper de vacío para superficies de vidrio\".",
     "noMatchSv": "No se encontraron coincidencias exactas. Pruebe con una palabra clave diferente, p.ej. nombre de producto o categoría.",
     "errorSv": "Algo salió mal. Por favor, inténtelo de nuevo.",
@@ -329,7 +330,7 @@
     "compareSpecBySpec": "Comparar spec por spec",
     "datasheet": "Ficha técnica →",
     "sendButton": "Enviar",
-    "inputPlaceholder": "Describa lo que necesita, p.ej. \"cilindro de 63mm para carga de 40kg\"…"
+    "inputPlaceholder": "Describa lo que necesita, p. ej. \"cilindro de 63 mm para una carga de 40 kg\"…"
   },
   "signupPage": {
     "step1Label": "Datos de cuenta",
@@ -358,8 +359,8 @@
     "checkEmailTitle": "Confirme su correo",
     "checkEmailBody": "¡Revise su bandeja de entrada! Haga clic en el enlace de confirmación y luego inicie sesión — su perfil ya está completado.",
     "checkEmailNote": "El enlace le lleva directamente a su perfil. Nada más que hacer por ahora.",
-    "passwordMinLength": "La contraseña debe tener al menos 6 caracteres.",
-    "passwordPlaceholder": "Al menos 6 caracteres",
+    "passwordMinLength": "La contraseña debe tener al menos 8 caracteres.",
+    "passwordPlaceholder": "Al menos 8 caracteres",
     "invalidOrgNumber": "Número de organización no válido — compruebe el formato (p.ej. 556123-4567).",
     "orgNumberRequired": "El número de organización es obligatorio para empresas suecas."
   },

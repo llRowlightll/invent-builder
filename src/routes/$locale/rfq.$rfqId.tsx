@@ -196,7 +196,7 @@ function RfqPage() {
       p_id: rfq.id,
       p_decision: decision,
     });
-    if (error) { setAcceptError(error.message); setAccepting(false); return; }
+    if (error) { console.error("respond_to_quote", error.message); setAcceptError(oversatt(locale, "Det gick inte att spara. Försök igen eller mejla info@maskinval.se.", "It could not be saved. Try again or email info@maskinval.se.")); setAccepting(false); return; }
     const result = Array.isArray(data) ? data[0] : data;
     const success = (result as { success?: boolean } | null)?.success ?? false;
     const newOrderId = (result as { order_id?: string } | null)?.order_id ?? null;
@@ -268,14 +268,14 @@ function RfqPage() {
               return (
                 <div key={s} className="flex items-center flex-1">
                   <div className="flex flex-col items-center">
-                    <div className={`size-6 rounded-full border-2 flex items-center justify-center text-[10px] font-bold transition ${
+                    <div className={`size-6 rounded-full border-2 flex items-center justify-center text-[11px] font-bold transition ${
                       active ? "bg-info border-info text-primary-foreground scale-110" :
                       done ? "bg-info/20 border-info text-info" :
                       "bg-surface-alt border-border text-muted-foreground"
                     }`}>
                       {done && !active ? "✓" : i + 1}
                     </div>
-                    <span className={`mt-1.5 text-[9px] text-center leading-tight max-w-[50px] ${active ? "font-semibold text-foreground" : done ? "text-info" : "text-muted-foreground"}`}>
+                    <span className={`mt-1.5 text-[11px] text-center leading-tight max-w-[50px] ${active ? "font-semibold text-foreground" : done ? "text-info" : "text-muted-foreground"}`}>
                       {statusLabel(t, s)}
                     </span>
                   </div>
@@ -307,7 +307,7 @@ function RfqPage() {
                         {oversatt(locale, "Nästa besked:", "Next update:")} {log.estimated_next}
                       </p>
                     )}
-                    <p className="text-[11px] text-muted-foreground mt-0.5">
+                    <p className="text-xs text-muted-foreground mt-0.5">
                       {new Date(log.created_at).toLocaleString(talsprak(locale))}
                     </p>
                   </div>
@@ -503,7 +503,7 @@ function RfqPage() {
                       ) : (
                         <span className="text-muted-foreground font-mono text-xs">{item.product_id?.slice(0, 8)}</span>
                       )}
-                      {product && <div className="font-mono text-[10px] text-muted-foreground mt-0.5">{product.sku}</div>}
+                      {product && <div className="font-mono text-[11px] text-muted-foreground mt-0.5">{product.sku}</div>}
                     </td>
                     <td className="p-3 text-center font-mono">{item.qty ?? 1}</td>
                     <td className="p-3 text-muted-foreground capitalize text-xs">{item.role ?? "—"}</td>

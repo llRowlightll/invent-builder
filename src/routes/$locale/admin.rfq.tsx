@@ -58,7 +58,7 @@ const STATUSES = [
 
 const STATUS_MAP = Object.fromEntries(STATUSES.map((s) => [s.key, s]));
 
-export default function AdminRfqPage() {
+function AdminRfqPage() {
   const [rfqs, setRfqs] = useState<Rfq[]>([]);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<Rfq | null>(null);

@@ -44,7 +44,9 @@ export function EditModeProvider({ children }: { children: ReactNode }) {
 
   const getContent = useCallback(
     (key: string, locale: string, fallback: string) => {
-      return content[`${key}:${locale}`] ?? content[`${key}:sv`] ?? fallback;
+      // Aldrig den svenska raden på ett annat språk: en tysk besökare såg svensk
+      // rubrik när bara den svenska texten hade ändrats.
+      return content[`${key}:${locale}`] ?? fallback;
     },
     [content]
   );

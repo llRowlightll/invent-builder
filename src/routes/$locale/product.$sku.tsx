@@ -541,7 +541,7 @@ function ProductDetail() {
                   className="block rounded-md border border-border bg-card px-3 py-2 hover:border-info transition"
                 >
                   <span className="block text-sm text-foreground line-clamp-1">{g.namn}</span>
-                  <span className="block font-mono text-[11px] text-muted-foreground">{g.sku}</span>
+                  <span className="block font-mono text-xs text-muted-foreground">{g.sku}</span>
                 </Link>
               </li>
             ))}
@@ -592,7 +592,7 @@ function ProductDetail() {
                 <div>
                   <ProductMini p={r} locale={locale} as="div" />
                   {altBasis[r.sku] && (
-                    <div className="mt-1 text-[11px] text-muted-foreground">{altBasis[r.sku]}</div>
+                    <div className="mt-1 text-xs text-muted-foreground">{altBasis[r.sku]}</div>
                   )}
                 </div>
               </li>

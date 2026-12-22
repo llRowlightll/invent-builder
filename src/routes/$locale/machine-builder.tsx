@@ -831,7 +831,7 @@ function DescribeStep({ t, locale, description, setDescription, fabrikat, setFab
               >
                 {slug ? fabrikatsnamnAv(slug) : t("machineBuilder.brandLockAll")}
                 {antal ? (
-                  <span className={"font-mono text-[11px] tabular-nums " + (vald ? "text-primary-foreground/80" : "text-muted-foreground")}>
+                  <span className={"font-mono text-xs tabular-nums " + (vald ? "text-primary-foreground/80" : "text-muted-foreground")}>
                     {antal}
                   </span>
                 ) : null}
@@ -857,7 +857,7 @@ function DescribeStep({ t, locale, description, setDescription, fabrikat, setFab
           autoFocus
           className="mt-1 block w-full resize-y rounded-xl bg-transparent px-3 py-2 text-[15px] leading-relaxed text-foreground placeholder:text-muted-foreground/80 focus:outline-none"
         />
-        <p className="px-3 pb-1 text-[11px] text-muted-foreground">{aiVarning(locale)}</p>
+        <p className="px-3 pb-1 text-xs text-muted-foreground">{aiVarning(locale)}</p>
         <div className="flex flex-wrap items-center gap-2 border-t border-line px-3 pt-3 pb-1.5">
           <input
             ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden
@@ -877,15 +877,15 @@ function DescribeStep({ t, locale, description, setDescription, fabrikat, setFab
               <button
                 type="button"
                 onClick={() => setThumbs(prev => prev.filter((_, j) => j !== i))}
-                className="absolute -top-1.5 -right-1.5 h-4 w-4 rounded-full bg-secondary text-secondary-foreground text-[9px] leading-4 text-center border border-border"
+                className="absolute -top-1.5 -right-1.5 h-4 w-4 rounded-full bg-secondary text-secondary-foreground text-[11px] leading-4 text-center border border-border"
                 aria-label="×"
               >×</button>
             </span>
           ))}
           {/* Tipset får en egen rad på smal skärm i stället för att pressas
               till en smal spalt mellan knapparna. */}
-          <span className="order-last w-full text-[11px] text-muted-foreground sm:order-none sm:w-auto sm:min-w-0 sm:flex-1">{imgError || t("machineBuilder.imageHint")}</span>
-          <span className="ml-auto hidden text-[11px] text-muted-foreground [@media(hover:hover)]:sm:inline">{t("machineBuilder.cmdEnterHint")}</span>
+          <span className="order-last w-full text-xs text-muted-foreground sm:order-none sm:w-auto sm:min-w-0 sm:flex-1">{imgError || t("machineBuilder.imageHint")}</span>
+          <span className="ml-auto hidden text-xs text-muted-foreground [@media(hover:hover)]:sm:inline">{t("machineBuilder.cmdEnterHint")}</span>
           <button
             onClick={onSubmit}
             disabled={!description.trim() || imgBusy}
@@ -1036,7 +1036,7 @@ function QuestionsStep({ t, locale, description, summary, questions, answers, se
         {questions.map((q, i) => (
           <div key={q.id} className="px-5 py-5 sm:px-6">
             <div className="flex items-start gap-2 mb-3">
-              <span className="size-5 rounded-full bg-primary/10 text-primary text-[10px] flex items-center justify-center shrink-0 mt-0.5 font-semibold">{i + 1}</span>
+              <span className="size-5 rounded-full bg-primary/10 text-primary text-[11px] flex items-center justify-center shrink-0 mt-0.5 font-semibold">{i + 1}</span>
               <div>
                 <div className="text-sm font-medium">{q.label}</div>
                 {q.hint && <div className="text-xs text-muted-foreground mt-0.5">{q.hint}</div>}
@@ -1323,7 +1323,7 @@ function OptionsStep({ t, locale, summary, sakerhet, options, requirements, onSe
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 id={`alt-${opt.sku}`} className="break-words text-base font-semibold text-foreground">{namn}</h3>
-                    {opt.badge && <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">{opt.badge}</span>}
+                    {opt.badge && <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">{opt.badge}</span>}
                   </div>
                   <p className="mt-0.5 text-[13px] text-muted-foreground">
                     {funktion && <>{funktion} · </>}<span className="font-mono text-xs">{opt.sku}</span>
@@ -1412,7 +1412,7 @@ function OptionsStep({ t, locale, summary, sakerhet, options, requirements, onSe
 
 function SpecChip({ label, value }: { label: string; value: string }) {
   return (
-    <span className="rounded-md bg-muted px-2 py-1 text-[11px] text-muted-foreground">
+    <span className="rounded-md bg-muted px-2 py-1 text-xs text-muted-foreground">
       <span className="font-medium text-foreground tabular-nums">{value}</span> {label}
     </span>
   );
@@ -1460,7 +1460,7 @@ function DimensioningBar({ label, required, available, unit, requiredLabel, avai
 
   return (
     <div className="min-w-[160px] flex-1">
-      <div className="flex items-baseline justify-between text-[11px] mb-1">
+      <div className="flex items-baseline justify-between text-xs mb-1">
         <span className="text-muted-foreground">{label}</span>
         <span className={`font-semibold ${textFarg}`}>
           {!meets ? "⚠" : avviker ? `+${Math.round((margin! - 1) * 100)}%` : margin != null ? `${margin.toFixed(1)}×` : "✓"}
@@ -1477,7 +1477,7 @@ function DimensioningBar({ label, required, available, unit, requiredLabel, avai
           title={`${requiredLabel}: ${required} ${unit}`}
         />
       </div>
-      <div className="flex items-center justify-between text-[10px] text-muted-foreground mt-0.5">
+      <div className="flex items-center justify-between text-[11px] text-muted-foreground mt-0.5">
         <span>{requiredLabel} {required.toLocaleString()} {unit}</span>
         <span>{availableLabel} {available.toLocaleString()} {unit}</span>
       </div>
@@ -2010,7 +2010,7 @@ function ResultStep({ t, locale, title, explanation, resultat, selected, require
       // skapades en kopia med det nya namnet, och anteckningen ersatte
       // maskinens beskrivning i kopian.
       const { error } = await supabase.from("projects").update({ name: projectName.trim() }).eq("id", projektId);
-      if (error) { setProjectSaving(false); setProjectSaveError(error.message); return; }
+      if (error) { console.error("projects", error.message); setProjectSaving(false); setProjectSaveError(oversatt(locale, "Det gick inte att spara. Försök igen eller mejla info@maskinval.se.", "It could not be saved. Try again or email info@maskinval.se.")); return; }
     } else {
       const bomSnapshot = activeBom.map(l => ({
         sku: l.sku, role: l.role, qty: l.quantity,
@@ -2029,7 +2029,7 @@ function ResultStep({ t, locale, title, explanation, resultat, selected, require
         bom_lines: bomSnapshot,
         bom_id: bomId,
       }).select("id").single();
-      if (!data) { setProjectSaving(false); setProjectSaveError("inget svar"); return; }
+      if (!data) { setProjectSaving(false); setProjectSaveError(oversatt(locale, "Det gick inte att spara. Försök igen eller mejla info@maskinval.se.", "It could not be saved. Try again or email info@maskinval.se.")); return; }
       onProjektSparat(data.id);
     }
     setProjectSaving(false);
@@ -2288,12 +2288,12 @@ function ResultStep({ t, locale, title, explanation, resultat, selected, require
                               <Link
                                 to="/$locale/configurator/$family"
                                 params={{ locale, family: fam } as never}
-                                className="text-[10px] px-1.5 py-0.5 rounded bg-foreground text-background font-semibold hover:opacity-90 inline-flex items-center gap-1"
+                                className="text-[11px] px-1.5 py-0.5 rounded bg-foreground text-background font-semibold hover:opacity-90 inline-flex items-center gap-1"
                               ><Settings className="size-3 inline -mt-0.5 mr-1" aria-hidden />{t("common.configure")}</Link>
                             ) : null;
                           })()}
                           {isSwapped && (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-success-surface text-success-deep font-semibold">
+                            <span className="text-[11px] px-1.5 py-0.5 rounded bg-success-surface text-success-deep font-semibold">
                               {t("machineBuilder.altSwappedBadge")}
                             </span>
                           )}
@@ -2366,10 +2366,10 @@ function ResultStep({ t, locale, title, explanation, resultat, selected, require
                                 : "border-border bg-card text-foreground hover:border-info/60"
                             }`}
                           >
-                            <span className="text-muted-foreground text-[10px]">{alt.brand.name}</span>
+                            <span className="text-muted-foreground text-[11px]">{alt.brand.name}</span>
                             <span className="font-medium truncate max-w-[140px]">{produktnamn(alt, locale).split(" ").slice(0,4).join(" ")}</span>
-                            {bore && <span className="font-mono text-[10px] text-muted-foreground">⌀{bore}</span>}
-                            {stroke && <span className="font-mono text-[10px] text-muted-foreground">{stroke}mm</span>}
+                            {bore && <span className="font-mono text-[11px] text-muted-foreground">⌀{bore}</span>}
+                            {stroke && <span className="font-mono text-[11px] text-muted-foreground">{stroke}mm</span>}
                             {isChosen && <span className="text-info">✓</span>}
                           </button>
                         );
@@ -2385,13 +2385,13 @@ function ResultStep({ t, locale, title, explanation, resultat, selected, require
                         <tr key={`eco-${i}`} className="border-b border-border/60 bg-surface-alt/50">
                           <td colSpan={5} className="px-4 py-2.5">
                             <div className="space-y-1.5">
-                              <p className="text-[11px] text-muted-foreground mb-1">{t("machineBuilder.altProductsHint")}</p>
+                              <p className="text-xs text-muted-foreground mb-1">{t("machineBuilder.altProductsHint")}</p>
                               {TIERS.map(({ key, icon, label, hint }) => {
                                 const items = tiers[key];
                                 if (!items.length) return null;
                                 return (
                                   <div key={key} className="flex items-center gap-2 flex-wrap min-h-[28px]">
-                                    <span className="text-[10px] font-semibold text-muted-foreground w-32 shrink-0 flex items-center gap-1" title={hint}>
+                                    <span className="text-[11px] font-semibold text-muted-foreground w-32 shrink-0 flex items-center gap-1" title={hint}>
                                       <span>{icon}</span> {label}
                                     </span>
                                     {items.map(alt => <AltChip key={alt.sku} alt={alt} tier={key} />)}
@@ -2402,7 +2402,7 @@ function ResultStep({ t, locale, title, explanation, resultat, selected, require
                                 <div className="pt-0.5">
                                   <button
                                     onClick={() => setChosenAlt(prev => ({ ...prev, [i]: null }))}
-                                    className="text-[11px] text-muted-foreground hover:text-foreground transition"
+                                    className="text-xs text-muted-foreground hover:text-foreground transition"
                                   >
                                     {t("machineBuilder.altResetSwap")}
                                   </button>
@@ -2636,7 +2636,7 @@ function ResultStep({ t, locale, title, explanation, resultat, selected, require
               </div>}
             </div>
             {projectSaveError && (
-              <p role="alert" className="mt-4 text-sm text-destructive">{t("projects.saveFailed")} ({projectSaveError})</p>
+              <p role="alert" className="mt-4 text-sm text-destructive">{projectSaveError}</p>
             )}
             <div className="flex justify-end gap-2 mt-5">
               <button onClick={() => setShowSaveModal(false)}
@@ -2893,7 +2893,7 @@ function BomSystemView({ bom, connections, selected, locale }: {
               hasSensors={classified.some(c => c.nodeType === "sensor")}
             />
           </Suspense>
-          <div className="absolute bottom-3 right-3 text-[10px] text-muted-foreground bg-card/80 backdrop-blur px-2 py-1 rounded-md border border-border">
+          <div className="absolute bottom-3 right-3 text-[11px] text-muted-foreground bg-card/80 backdrop-blur px-2 py-1 rounded-md border border-border">
             {oversatt(locale, "Dra för att rotera, skrolla för att zooma", "Drag to rotate, scroll to zoom")}
           </div>
         </div>
@@ -2908,7 +2908,7 @@ function BomSystemView({ bom, connections, selected, locale }: {
       {/* Active component detail strip */}
       {active !== null && bom[active] && (
         <div className="border-t border-border bg-info/5 px-4 py-3 flex items-start gap-3">
-          <span className={`size-6 rounded-full flex items-center justify-center text-[11px] font-bold text-primary-foreground shrink-0`}
+          <span className={`size-6 rounded-full flex items-center justify-center text-xs font-bold text-primary-foreground shrink-0`}
             style={{ background: NODE_META[classified[active]?.nodeType ?? "other"].color }}>
             {active + 1}
           </span>
@@ -2918,7 +2918,7 @@ function BomSystemView({ bom, connections, selected, locale }: {
             {kopplingarFör(active).length > 0 && (
               <div className="flex flex-wrap gap-1.5 mt-1">
                 {kopplingarFör(active).map((k, i) => (
-                  <span key={i} className="text-[11px] px-1.5 py-0.5 rounded bg-info/10 text-info">{k}</span>
+                  <span key={i} className="text-xs px-1.5 py-0.5 rounded bg-info/10 text-info">{k}</span>
                 ))}
               </div>
             )}
@@ -3207,15 +3207,15 @@ function ComponentCards({ classified, active, setActive, locale }: {
           >
             {/* Number + type row */}
             <div className="flex items-center gap-2 mb-2">
-              <span className="size-6 rounded-full flex items-center justify-center text-[11px] font-bold text-white shrink-0"
+              <span className="size-6 rounded-full flex items-center justify-center text-xs font-bold text-white shrink-0"
                 style={{ background: meta.color }}>
                 {item.idx + 1}
               </span>
-              <span className="text-[10px] uppercase tracking-wide font-medium truncate"
+              <span className="text-[11px] uppercase tracking-wide font-medium truncate"
                 style={{ color: meta.color }}>
                 {oversatt(locale, ...meta.label)}
               </span>
-              <span className="ml-auto text-[10px] text-muted-foreground shrink-0">×{item.quantity}</span>
+              <span className="ml-auto text-[11px] text-muted-foreground shrink-0">×{item.quantity}</span>
             </div>
 
             {/* Category icon area */}
@@ -3228,10 +3228,10 @@ function ComponentCards({ classified, active, setActive, locale }: {
             <div className="text-xs font-semibold leading-tight line-clamp-2 text-foreground">
               {visatNamn(item.product, locale) ?? item.sku}
             </div>
-            <div className="mt-1 text-[10px] font-mono text-muted-foreground">{item.sku}</div>
+            <div className="mt-1 text-[11px] font-mono text-muted-foreground">{item.sku}</div>
 
             {/* Role badge */}
-            <div className="mt-1.5 text-[10px] text-muted-foreground line-clamp-1 italic">
+            <div className="mt-1.5 text-[11px] text-muted-foreground line-clamp-1 italic">
               {item.role}
             </div>
           </button>

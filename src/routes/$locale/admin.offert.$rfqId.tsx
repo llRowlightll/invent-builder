@@ -131,7 +131,7 @@ function Inkopsinfo({ rad, pris, currency, omraknad }: { rad: Inkopsrad; pris: n
   );
 }
 
-export default function AdminOffertPage() {
+function AdminOffertPage() {
   const { locale, rfqId } = Route.useParams();
   const { isAdmin, authLoading } = useAdminGuard();
   const navigate = useNavigate();

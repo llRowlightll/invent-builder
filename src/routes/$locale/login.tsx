@@ -1,15 +1,18 @@
 import { oversatt } from "@/lib/oversatt";
+import { inloggningsfel, internAdress } from "@/lib/inloggningsfel";
 import { sidMeta } from "@/lib/sidmeta";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { makeT, type Locale } from "@/lib/i18n";
 import { MailCheck } from "lucide-react";
-import { textParam } from "@/lib/sokparam";
+import { textparametrar } from "@/lib/sokparam";
+
+// Utanför rutten: skriven på plats tappar TypeScript parametrarnas namn.
+const lasAdressen = textparametrar("redirect");
 
 export const Route = createFileRoute("/$locale/login")({
-  validateSearch: z.object({ redirect: textParam() }),
+  validateSearch: lasAdressen,
   head: ({ params }) => sidMeta("login", params.locale),
   component: LoginPage,
 });
@@ -37,11 +40,12 @@ function LoginPage() {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     setLoading(false);
     if (error) {
-      setError(error.message);
+      setError(inloggningsfel(error, locale));
       return;
     }
-    if (redirect) {
-      navigate({ to: redirect as never });
+    const tillbaka = internAdress(redirect);
+    if (tillbaka) {
+      navigate({ to: tillbaka as never });
     } else {
       navigate({ to: "/$locale/app", params: { locale } });
     }
@@ -92,7 +96,8 @@ function LoginPage() {
                 autoFocus
                 value={forgotEmail}
                 onChange={(e) => setForgotEmail(e.target.value)}
-                placeholder="du@foretag.se"
+                autoComplete="email"
+                placeholder={oversatt(locale, "namn@foretag.se", "name@company.com")}
                 className="w-full rounded-md border border-input bg-card px-3 py-2 text-sm"
               />
             </Field>
@@ -120,6 +125,7 @@ function LoginPage() {
           <input
             type="email"
             required
+            autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             className="w-full rounded-md border border-input bg-card px-3 py-2 text-sm"
@@ -127,7 +133,7 @@ function LoginPage() {
         </Field>
         <div>
           <div className="flex items-center justify-between mb-1.5">
-            <span className="text-xs uppercase tracking-wider text-muted-foreground">{t("auth.password")}</span>
+            <label htmlFor="losenord" className="text-xs uppercase tracking-wider text-muted-foreground">{t("auth.password")}</label>
             <button
               type="button"
               onClick={() => { setShowForgot(true); setForgotEmail(email); }}
@@ -137,14 +143,16 @@ function LoginPage() {
             </button>
           </div>
           <input
+            id="losenord"
             type="password"
             required
+            autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             className="w-full rounded-md border border-input bg-card px-3 py-2 text-sm"
           />
         </div>
-        {error && <p className="text-sm text-destructive">{error}</p>}
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <button
           type="submit"
           disabled={loading}

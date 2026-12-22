@@ -118,7 +118,7 @@ async function extractPdfText(file: File): Promise<string> {
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
-export default function AdminPricingPage() {
+function AdminPricingPage() {
   const [tab, setTab] = useState<"list" | "intake">("list");
 
   // ── Prislista state ────────────────────────────────────────────────────────

@@ -12,7 +12,7 @@ type Chunk = {
 };
 type BrandStat = { brand: string | null; n: number };
 
-export default function AdminKnowledgePage() {
+function AdminKnowledgePage() {
   const [chunks, setChunks] = useState<Chunk[]>([]);
   const [stats, setStats] = useState<BrandStat[]>([]);
   const [total, setTotal] = useState(0);
