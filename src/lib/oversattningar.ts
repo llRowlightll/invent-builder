@@ -505,4 +505,11 @@ export const ORDLISTA: Ordlista = {
   "Part no.": ["Art.-Nr.", "Ref."],
   "Lead time": ["Lieferzeit", "Plazo de entrega"],
   "days": ["Tage", "días"],
+  "Could not retrieve an answer right now. Please try again.": ["Die Antwort konnte gerade nicht abgerufen werden. Bitte versuchen Sie es erneut.", "No se ha podido obtener una respuesta en este momento. Inténtelo de nuevo."],
+  "1 item has \"{0}\" in the article number, name or series.": ["1 Artikel enthält „{0}“ in Artikelnummer, Name oder Serie.", "1 artículo contiene «{0}» en la referencia, el nombre o la serie."],
+  "{0} items have \"{1}\" in the article number, name or series.": ["{0} Artikel enthalten „{1}“ in Artikelnummer, Name oder Serie.", "{0} artículos contienen «{1}» en la referencia, el nombre o la serie."],
+  "Search results for \"{0}\".": ["Suchergebnisse für „{0}“.", "Resultados de búsqueda para «{0}»."],
+  "Image analysis is not available right now. Describe the component in text instead.": ["Die Bildanalyse ist derzeit nicht verfügbar. Bitte beschreiben Sie die Komponente in Textform.", "El análisis de imágenes no está disponible en este momento. Describa el componente por escrito."],
+  "Image analysis failed. Please try again.": ["Die Bildanalyse ist fehlgeschlagen. Bitte versuchen Sie es erneut.", "El análisis de la imagen ha fallado. Inténtelo de nuevo."],
+  "Image analysis failed. Check your connection.": ["Die Bildanalyse ist fehlgeschlagen. Bitte prüfen Sie Ihre Verbindung.", "El análisis de la imagen ha fallado. Compruebe su conexión."],
 };

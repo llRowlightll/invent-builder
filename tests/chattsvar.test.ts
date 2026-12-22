@@ -1,7 +1,7 @@
 /// <reference lib="deno.ns" />
 // Körs med: deno test tests/chattsvar.test.ts
-import { assertEquals, assertStringIncludes } from "jsr:@std/assert@^1";
-import { avslutaKlipptSvar, skiljKallrad, tillBubbeltext } from "../src/lib/chattsvar.ts";
+import { assert, assertEquals, assertStringIncludes } from "jsr:@std/assert@^1";
+import { avslutaKlipptSvar, skiljKallrad, svarssprak, tillBubbeltext } from "../src/lib/chattsvar.ts";
 
 // Det klippta kunskapssvaret från drift 2026-10-05, förkortat.
 const DRIFT = [
@@ -71,4 +71,22 @@ Deno.test("källraden på svenska tolkas likadant", () => {
   assertEquals(r.svar, "Svar.");
   assertEquals(r.kallor, ["SMC — smc-cp96-om_cp96n_om0197qen.pdf"]);
   assertEquals(skiljKallrad("Svar.\nKÄLLOR: inga", KANDIDATER).kallor, []);
+});
+
+// Tyska och spanska kunder fick engelska svar: instruktionen kände bara sv/en (2026-12-22).
+Deno.test("svarsspråket följer sidans språk", () => {
+  assert(/Swedish/.test(svarssprak("sv")));
+  assert(/English/.test(svarssprak("en")));
+  assert(/German/.test(svarssprak("de")) && /Sie/.test(svarssprak("de")));
+  assert(/Spanish/.test(svarssprak("es")) && /usted/.test(svarssprak("es")));
+  assert(/English/.test(svarssprak("xx")));
+});
+
+Deno.test("källraden känns igen även när modellen översätter den", () => {
+  for (const ord of ["QUELLEN", "FUENTES", "Källor"]) {
+    const r = skiljKallrad(`Ein Satz.\n${ord}: none`, KANDIDATER);
+    assertEquals(r.kallor, []);
+    assertEquals(r.svar, "Ein Satz.");
+  }
+  assertEquals(skiljKallrad("Text.\nQUELLEN: keine", KANDIDATER).kallor, []);
 });

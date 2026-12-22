@@ -39,7 +39,11 @@ export function usableForceN(bore_mm: number, pressure_bar = 6): number {
  * F_available = π/4 × d² × P × η  → d = sqrt(4F / (π × P × η))
  */
 export function minBoreForMass(mass_kg: number): number {
-  const force_n = mass_kg * 9.81 * SAFETY_FACTOR;
+  return minBoreForForce(mass_kg * 9.81 * SAFETY_FACTOR);
+}
+
+/** Minsta standardborrning för en kraft som redan är kravet (utan säkerhetsfaktor). */
+export function minBoreForForce(force_n: number): number {
   const d_m = Math.sqrt((4 * force_n) / (Math.PI * WORKING_PRESSURE_PA * EFFICIENCY));
   const d_mm = d_m * 1000;
   // Round up to next standard bore
@@ -115,6 +119,12 @@ const T = {
     de: `Last ${m} kg → Kolbenkraft ${f} N erforderlich (SF ${sf}×) → min. Bohrung ${b} mm`,
     es: `Carga ${m} kg → fuerza de pistón ${f} N necesaria (FS ${sf}×) → diámetro mín. ${b} mm`,
   }),
+  kraft: (f: number, b: number) => ({
+    sv: `Angiven kraft ${f} N vid 6 bar → min borr ${b} mm`,
+    en: `Stated force ${f} N at 6 bar → min bore ${b} mm`,
+    de: `Angegebene Kraft ${f} N bei 6 bar → min. Bohrung ${b} mm`,
+    es: `Fuerza indicada ${f} N a 6 bar → diámetro mín. ${b} mm`,
+  }),
   mini: () => ({ sv: "Minicylinder / rundcylinder räcker (borr ≤ 16 mm)", en: "A mini / round cylinder is enough (bore ≤ 16 mm)", de: "Mini-/Rundzylinder reicht aus (Bohrung ≤ 16 mm)", es: "Basta un minicilindro / cilindro redondo (diámetro ≤ 16 mm)" }),
   // Stod förut "borr 25–50 mm" direkt efter "min borr 50 mm".
   standard: (b: number) => ({ sv: `Standardprofilcylinder rekommenderas (borr ${b} mm eller större)`, en: `Standard profile cylinder recommended (bore ${b} mm or larger)`, de: `Standard-Profilzylinder empfohlen (Bohrung ${b} mm oder größer)`, es: `Se recomienda un cilindro de perfil estándar (diámetro de ${b} mm o mayor)` }),
@@ -184,6 +194,14 @@ export function computePhysics(dims: PhysicsDimensions, locale = "sv"): PhysicsR
     } else {
       result.reasoning.push(T.tung(minBore)[l]);
     }
+  }
+
+  // En angiven kraft är redan kravet. Grepp- och hållkraft gäller griporganet
+  // och vridmoment har en egen väg, så de dimensionerar ingen cylinder.
+  const griporgan = dims.application === "gripping" || dims.application === "vacuum_grip" || dims.application === "rotary";
+  if (effectiveMass == null && dims.force_n != null && dims.force_n > 0 && !griporgan) {
+    result.minBore_mm = minBoreForForce(dims.force_n);
+    result.reasoning.push(T.kraft(Math.round(dims.force_n), result.minBore_mm)[l]);
   }
 
   // Override bore if user explicitly stated bore
