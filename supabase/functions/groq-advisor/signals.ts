@@ -1089,9 +1089,19 @@ export function calcMinBoreMm(loadKg: number, pressureBar = 6, statedForceN = 0)
   return Math.ceil(2 * Math.sqrt(areaMm2 / Math.PI));
 }
 
+/**
+ * "1 800 N", "1.800 N" och "1,800 N" är 1800 N. Utan det här lästes de som 800
+ * respektive 1,8 N -- en kraftigt underdimensionerad cylinder. Tre siffror
+ * efter avgränsaren är aldrig decimaler när enheten är newton; ett mått före
+ * talet ("Ø32 500 N") är inget tusental.
+ */
+function utanTusental(text: string): string {
+  return text.replace(/(?<![Øø\d.,-])([1-9]\d{0,2})[ .,\u00a0\u202f](\d{3})(?=\s*N\b)/g, "$1$2");
+}
+
 /** Extract mass/load in kg from free text + answers. */
 export function extractLoadKg(text: string, answers: Record<string, string>): number {
-  const allText = text + " " + Object.entries(answers).map(([k, v]) => `${k} ${v}`).join(" ");
+  const allText = utanTusental(text + " " + Object.entries(answers).map(([k, v]) => `${k} ${v}`).join(" "));
   // Inte "kgf": "gripkraft 50 kgf" är en kraft. Den lästes som en last på 50 kg,
   // och tumregeln gav ett krav på 5000 N i stället för ≈ 490 N (granskningen
   // 2026-10-14).
@@ -1112,8 +1122,8 @@ export function extractLoadKg(text: string, answers: Record<string, string>): nu
   }
   // "Pressa med 3000 N" och "900 N klämkraft" är kraftkrav, inga vikter.
   if (extractStatedForceN(text, answers) > 0 || extractGripForceN(text, answers) > 0 || extractHoldingForceN(text, answers) > 0) return 0;
-  const nMatch = allText.match(/(\d+(?:[.,]\d+)?)\s*N\b/);
-  if (nMatch) return parseFloat(nMatch[1].replace(",", ".")) / 9.81;
+  const nMatch = allText.match(/(\d+(?:[.,]\d+)?)\s*(k?)N\b/);
+  if (nMatch) return parseFloat(nMatch[1].replace(",", ".")) * (nMatch[2] ? 1000 : 1) / 9.81;
   return 0;
 }
 
@@ -1133,7 +1143,8 @@ function storstaTal(v: string): number {
  * Ø131. Svaret på maskinbyggarens kraftfråga ({kraft_n: "3000"}) lästes inte
  * heller.
  */
-export function extractStatedForceN(text: string, answers: Record<string, string>): number {
+export function extractStatedForceN(fritext: string, answers: Record<string, string>): number {
+  const text = utanTusental(fritext);
   for (const [k, v] of Object.entries(answers)) {
     if (!/kraft|force/i.test(k) || /grepp|grip|håll|hall|hold/i.test(k)) continue;
     const kn = String(v).match(/(\d+(?:[.,]\d+)?)\s*kN\b/i);
@@ -1142,7 +1153,7 @@ export function extractStatedForceN(text: string, answers: Record<string, string
     if (n > 0) return n;
   }
   const kn = text.match(/(\d+(?:[.,]\d+)?)\s*kN\b/i);
-  if (kn) return parseFloat(kn[1].replace(",", ".")) * 1000;
+  if (kn && !newtonArVikt(text, kn.index ?? 0)) return parseFloat(kn[1].replace(",", ".")) * 1000;
   // "2 ton kraft", "pressa med 500 kg": massan × g (kravbild.ts kraftIMassaN).
   const somMassa = kraftIMassaN(text);
   if (somMassa > 0) return somMassa;
@@ -1160,9 +1171,45 @@ export function extractStatedForceN(text: string, answers: Record<string, string
   if (!m || /\b(?:last\w*|vikt\w*|väg\w*|weigh\w*|load\w*|massa?|gewicht\w*|carga\w*|peso\w*)\b/i.test(m[1])) {
     // Tyskt verb sist: "Werkstück mit 600 N klemmen".
     const efter = text.match(/(\d+(?:[.,]\d+)?)\s*N\s+(?:[\wäöüß]+\s+){0,2}(?:klemm\w*|drück\w*|press\w*|spann(?:en|t)|stanz\w*)\b/i);
-    return !m && efter ? parseFloat(efter[1].replace(",", ".")) : 0;
+    return !m && efter ? parseFloat(efter[1].replace(",", ".")) : kraftUtanOrdFramfor(text);
   }
   return parseFloat(m[2].replace(",", "."));
+}
+
+const VIKTORD = String.raw`\b(?:last(?:en|er)?|nyttolast\w*|vikt\w*|väg(?:er|a|ande)|tyngd\w*|weigh\w*|loads?|payload|massa?|gewicht\w*|wieg\w*|schwer\w*|cargas?|pesos?|pesa\w*)\b`;
+const LYFTORD = String.raw`lyft|hiss|vertikal|lodrät|uppåt|\blift|\brais|hoist|vertical|upward|heben|\bhebt|hebe|senkrecht|\belev|levant|subir`;
+/** Griporganets krav. De har egna läsare (extractGripForceN/-HoldingForceN). */
+const GRIPORD = String.raw`grip|grepp|greif|håll|\bhold|halt(?:en|e|ekraft)\b|vakuum|vacuum|\bsug|vac[ií]o|agarr|sujet|sujec|retenci|pinza|ventosa`;
+/** Kraft på sidan av kolvstången dimensionerar styrningen, inte borrningen. */
+const SIDOKRAFT = String.raw`sidokraft|sidolast|tvärkraft|tvärlast|radial|lateral|side\s*(?:load|force)|querkraft|querlast|seitenlast`;
+/** Sagt efter talet är det alltid en kraft: "900 N Kraft", "900 N tryckkraft". */
+const KRAFTORD_EFTER = String.raw`\s+(?:i\s+|of\s+|an\s+|de\s+)?(?:(?:tryck|skjut|drag|press|ställ|kolv)?kraft\b|(?:schub|druck|zug|press)kraft|(?:push(?:ing)?\s+|pull(?:ing)?\s+|piston\s+)?(?:force|thrust)\b|fuerza\b(?!\s+de\s+(?:agarre|sujec|retenc))|empuje\b)`;
+
+/** Är newtontalet på plats `i` en vikt? "lasten är 5 kN", "lyfta 500 N". */
+function newtonArVikt(text: string, i: number): boolean {
+  if (new RegExp(`^[\\d.,]+\\s*k?N${KRAFTORD_EFTER}`, "i").test(text.slice(i))) return false;
+  const mening = text.slice(0, i).split(/[.!?](?:\s|$)/).pop() ?? "";
+  return new RegExp(VIKTORD, "i").test(mening) || new RegExp(LYFTORD, "i").test(text);
+}
+
+/**
+ * Kraften när inget kraftord står framför: "ca 900 N vid 6 bar", "900 N Kraft",
+ * "cylinder som ger 900 N".
+ *
+ * Hittat 2026-12-22 i drift: "etwa 900 N bei 6 bar" lästes som en vikt på 92 kg
+ * och dubblades till kravet 1800 N, på alla fyra språk. Kunden bad om 900 N.
+ *
+ * Står ett viktord i meningen före talet, eller handlar uppgiften om ett lyft,
+ * är newton fortfarande en vikt med säkerhetsfaktor: att underdimensionera ett
+ * lyft är den farliga riktningen.
+ */
+function kraftUtanOrdFramfor(text: string): number {
+  const m = [...text.matchAll(/(\d+(?:[.,]\d+)?)\s*N\b/g)][0];
+  if (!m) return 0;
+  const n = parseFloat(m[1].replace(",", "."));
+  if (new RegExp(KRAFTORD_EFTER, "i").exec(text.slice((m.index ?? 0) + m[0].length))?.index === 0) return n;
+  if (new RegExp(`${GRIPORD}|${SIDOKRAFT}`, "i").test(text)) return 0;
+  return newtonArVikt(text, m.index ?? 0) ? 0 : n;
 }
 
 /** Extract required torque (Nm) for a rotary-actuator request. */
@@ -1210,7 +1257,8 @@ const HALLKRAFTSORD = String.raw`(?:håll[-\s]?kraft|hallkraft|hold(?:ing)?\s*fo
 const KRAFTTAL = String.raw`(\d+(?:[.,]\d+)?)\s*(kN|N|kgf|kp)\b`;
 
 /** Kraften efter (eller före) ett kraftord, i newton: kN, N, kgf och kp. */
-function kraftEfterOrd(text: string, fore: string, efter: string): number {
+function kraftEfterOrd(fritext: string, fore: string, efter: string): number {
+  const text = utanTusental(fritext);
   const m = text.match(new RegExp(`${fore}[^\\d]{0,10}${KRAFTTAL}`, "i")) ??
     text.match(new RegExp(`${KRAFTTAL}[^\\d]{0,15}${efter}`, "i"));
   if (!m) return 0;

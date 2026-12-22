@@ -1,7 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import type { PhysicsDimensions } from "./physics";
-import { avslutaKlipptSvar, skiljKallrad } from "./chattsvar";
+import { avslutaKlipptSvar, skiljKallrad, svarssprak } from "./chattsvar";
+import { oversatt } from "./oversatt";
 import { matcharFraga } from "./sokord";
 import { hamtaAlla } from "./hamta-alla";
 import { arAtexFraga, atexSvar } from "./atex-svar";
@@ -106,17 +107,11 @@ async function callGatewaySvar(
   }
 }
 
-function langInstruction(locale?: string) {
-  return locale === "sv"
-    ? "Respond ONLY in Swedish. Never mix languages."
-    : "Respond ONLY in English. Never mix languages.";
-}
-
 // ─── RAG: Ask anything — searches PDF knowledge base + answers with context ───
 export const aiAskKnowledge = createServerFn({ method: "POST" })
   .inputValidator((d: { question: string; locale?: string; history?: ChatMessage[] }) => d)
   .handler(async ({ data }): Promise<{ answer: string; sources: string[]; source: "ai" | "fallback" }> => {
-    const isSv = data.locale === "sv";
+    const locale = data.locale ?? "sv";
 
     // ATEX och Ex-skydd: fast, granskat svar i stället för språkmodellen
     // (se atex-svar.ts -- kundgranskningen fick "T4 = 300 °C").
@@ -145,7 +140,7 @@ export const aiAskKnowledge = createServerFn({ method: "POST" })
       // Chattbubblan visar ren text, **fetstil** och rader -- inga tabeller.
       `Format for a chat bubble: short paragraphs and bullet lines starting with "•". **Bold** is fine. No tables, no HTML, no # headings. Aim for at most about 200 words.`,
       `End with one last line "SOURCES: <file names you actually used, comma-separated>" or "SOURCES: none".`,
-      langInstruction(data.locale),
+      svarssprak(data.locale),
     ].join(" ");
 
     const userPrompt = context
@@ -173,9 +168,7 @@ export const aiAskKnowledge = createServerFn({ method: "POST" })
     }
 
     return {
-      answer: isSv
-        ? "Kunde inte hämta svar just nu. Kontrollera din fråga och försök igen."
-        : "Could not retrieve an answer right now. Please try again.",
+      answer: oversatt(locale, "Kunde inte hämta svar just nu. Försök igen om en stund.", "Could not retrieve an answer right now. Please try again."),
       sources: [],
       source: "fallback",
     };
@@ -220,15 +213,15 @@ async function direktaTraffar(query: string): Promise<string[]> {
 export const aiSearchProducts = createServerFn({ method: "POST" })
   .inputValidator((d: { query: string; locale?: string }) => d)
   .handler(async ({ data }): Promise<AiSearchResult> => {
-    const isSv = data.locale !== "en";
+    const locale = data.locale ?? "sv";
     const direkt = await direktaTraffar(data.query);
     if (direkt.length > 0) {
       // Listan filtreras på frågan själv och de direkta träffarna står först.
       // Inget fabrikat eller kategori låses: det är frågans ord som avgör.
       return {
-        explanation: isSv
-          ? `${direkt.length} ${direkt.length === 1 ? "artikel har" : "artiklar har"} "${data.query.trim()}" i artikelnumret, namnet eller serien.`
-          : `${direkt.length} ${direkt.length === 1 ? "item has" : "items have"} "${data.query.trim()}" in the article number, name or series.`,
+        explanation: direkt.length === 1
+          ? oversatt(locale, "1 artikel har \"{0}\" i artikelnumret, namnet eller serien.", "1 item has \"{0}\" in the article number, name or series.", [data.query.trim()])
+          : oversatt(locale, "{0} artiklar har \"{1}\" i artikelnumret, namnet eller serien.", "{0} items have \"{1}\" in the article number, name or series.", [direkt.length, data.query.trim()]),
         keywords: [data.query.trim()],
         spec_filters: [],
         ranked_skus: direkt,
@@ -250,13 +243,14 @@ export const aiSearchProducts = createServerFn({ method: "POST" })
       };
 
       const results = edgeData.results ?? [];
-      if (results.length === 0) return fallbackSearch(data.query, data.locale !== "en");
+      if (results.length === 0) return fallbackSearch(data.query, locale);
 
       // Förklaringen är EN mening: den bästa träffens skäl. Tre ihopfogade skäl
       // upprepade samma sak tre gånger (2026-11-11).
       const topResult = results[0];
-      const explanation = (topResult.match_reason ? `${topResult.name}: ${topResult.match_reason}` : "")
-        || (isSv ? `Sökresultat för "${data.query}".` : `Search results for "${data.query}".`);
+      // Skälet skrivs alltid på svenska av sökfunktionen, så det visas bara där.
+      const explanation = (locale === "sv" && topResult.match_reason ? `${topResult.name}: ${topResult.match_reason}` : "")
+        || oversatt(locale, "Sökresultat för \"{0}\".", "Search results for \"{0}\".", [data.query]);
 
       // Kategorin låses bara när nästan alla träffar delar den, och fabrikatet
       // bara när frågan själv nämner det. Den första träffens fabrikat låste
@@ -265,7 +259,7 @@ export const aiSearchProducts = createServerFn({ method: "POST" })
       results.forEach((r) => { if (r.category) categoryCounts[r.category] = (categoryCounts[r.category] ?? 0) + 1; });
       const [vanligast, antal] = Object.entries(categoryCounts).sort((a, b) => b[1] - a[1])[0] ?? [];
       const category_slug = vanligast && (antal ?? 0) >= Math.ceil(results.length * 0.8) ? vanligast : undefined;
-      const brand_slug = fallbackSearch(data.query, isSv).brand_slug;
+      const brand_slug = fallbackSearch(data.query, locale).brand_slug;
 
       return {
         explanation,
@@ -278,16 +272,14 @@ export const aiSearchProducts = createServerFn({ method: "POST" })
       };
     } catch (e) {
       console.error("aiSearchProducts edge fn failed", e);
-      return fallbackSearch(data.query, data.locale !== "en");
+      return fallbackSearch(data.query, locale);
     }
   });
 
-function fallbackSearch(query: string, isSv: boolean): AiSearchResult {
+function fallbackSearch(query: string, locale: string): AiSearchResult {
   const t = query.toLowerCase();
   const result: AiSearchResult = {
-    explanation: isSv
-      ? `Visar resultat för "${query}".`
-      : `Showing results for "${query}".`,
+    explanation: oversatt(locale, "Sökresultat för \"{0}\".", "Search results for \"{0}\".", [query]),
     keywords: query.split(/\s+/).filter((w) => w.length > 2),
     spec_filters: [],
     source: "fallback",
@@ -447,13 +439,12 @@ function fallbackDimExtract(text: string): PhysicsDimensions & { source: "fallba
 export const aiVisionChat = createServerFn({ method: "POST" })
   .inputValidator((d: { imageBase64: string; mimeType: string; question?: string; locale?: string; history?: ChatMessage[] }) => d)
   .handler(async ({ data }): Promise<{ text: string; searchQuery: string | null; error: string | null }> => {
-    const { imageBase64, mimeType, question, locale } = data;
+    const { imageBase64, mimeType, question } = data;
+    const locale = data.locale ?? "sv";
     const apiKey = process.env.ANTHROPIC_API_KEY;
     if (!apiKey) {
       return {
-        text: locale === "sv"
-          ? "Bildanalys är inte aktiverad. Sätt ANTHROPIC_API_KEY i miljövariablerna."
-          : "Image analysis is not enabled. Set ANTHROPIC_API_KEY in environment variables.",
+        text: oversatt(locale, "Bildanalysen är inte tillgänglig just nu. Beskriv komponenten i text i stället.", "Image analysis is not available right now. Describe the component in text instead."),
         searchQuery: null,
         error: "no_key",
       };
@@ -482,7 +473,7 @@ export const aiVisionChat = createServerFn({ method: "POST" })
           max_tokens: 700,
           system: isSv
             ? "Du är en expert på industriell automation och hjälper B2B-kunder att identifiera komponenter och hitta lösningar. Svara alltid på svenska."
-            : "You are an industrial automation expert helping B2B customers identify components and find solutions.",
+            : `You are an industrial automation expert helping B2B customers identify components and find solutions. ${svarssprak(locale)}`,
           messages: [
             // Previous text exchanges for context
             ...(data.history ?? []).slice(-4).map(h => ({
@@ -506,7 +497,7 @@ export const aiVisionChat = createServerFn({ method: "POST" })
         console.error("Anthropic vision error:", errText);
         const felkod = `api_${res.status}:${anthropicFeltyp(errText)}`;
         return {
-          text: isSv ? "Bildanalys misslyckades. Försök igen." : "Image analysis failed. Please try again.",
+          text: oversatt(locale, "Bildanalysen misslyckades. Försök igen.", "Image analysis failed. Please try again."),
           searchQuery: null,
           error: felkod,
         };
@@ -532,7 +523,7 @@ export const aiVisionChat = createServerFn({ method: "POST" })
     } catch (err) {
       console.error("aiVisionChat error:", err);
       return {
-        text: isSv ? "Bildanalys misslyckades. Kontrollera anslutningen." : "Image analysis failed. Check your connection.",
+        text: oversatt(locale, "Bildanalysen misslyckades. Kontrollera anslutningen.", "Image analysis failed. Check your connection."),
         searchQuery: null,
         error: String(err),
       };

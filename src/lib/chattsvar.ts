@@ -59,15 +59,28 @@ export function avslutaKlipptSvar(text: string, locale: string): string {
  * Saknas raden (klippt svar, äldre modell) visas källorna som förut.
  */
 export function skiljKallrad(svar: string, kandidater: string[]): { svar: string; kallor: string[] } {
-  const m = /\n?[ \t]*(?:\*\*)?(?:SOURCES|K[ÄA]LLOR):(?:\*\*)?[ \t]*([^\n]*)[ \t]*$/i.exec(svar.trimEnd());
+  const m = /\n?[ \t]*(?:\*\*)?(?:SOURCES|K[ÄA]LLOR|QUELLEN|FUENTES):(?:\*\*)?[ \t]*([^\n]*)[ \t]*$/i.exec(svar.trimEnd());
   if (!m) return { svar, kallor: kandidater };
   const text = svar.trimEnd().slice(0, m.index).trimEnd();
   const angivna = m[1].trim();
-  if (!angivna || /^(none|inga|-|–)$/i.test(angivna)) return { svar: text, kallor: [] };
+  if (!angivna || /^(none|inga|keine|ninguna|-|–)\.?$/i.test(angivna)) return { svar: text, kallor: [] };
   // Kandidaterna ser ut som "SMC — fil.pdf"; modellen anger oftast bara filnamnet.
   const kallor = kandidater.filter((k) => {
     const fil = k.split(" — ").pop() ?? k;
     return angivna.includes(fil) || angivna.includes(k);
   });
   return { svar: text, kallor };
+}
+
+/**
+ * Språkinstruktionen till modellen. Koden kände bara svenska och engelska, så
+ * tyska och spanska kunder fick engelska svar på en tysk sida.
+ */
+export function svarssprak(locale?: string): string {
+  const sprak = {
+    sv: "Swedish",
+    de: "German, using the formal \"Sie\" and German technical terms",
+    es: "Spanish (Spain), using the formal \"usted\" and Spanish technical terms",
+  }[locale ?? ""] ?? "English";
+  return `Respond ONLY in ${sprak}. Never mix languages. Product names and part numbers stay as they are.`;
 }
