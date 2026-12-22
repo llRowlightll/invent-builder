@@ -15,7 +15,8 @@ import { beskrivning, kallor, produktnamn, specEtikett, specVarde, synligaSpecar
 import { ExternalLink, FileText, Settings } from "lucide-react";
 import { tillverkarlank } from "@/lib/tillverkarlank";
 import { borrEtikett, borrningar, cylinderstandard, likvardigaCylindrar } from "@/lib/likvardiga";
-import { formatBelopp, prisErbjudande, type PubliktPris } from "@/lib/priser";
+import { formatBelopp, inklMoms, prisErbjudande, type PubliktPris } from "@/lib/priser";
+import { tolkaFrakt } from "@/lib/korgpris";
 import { hamtaPublikaPriser } from "@/lib/priser-hamta";
 import { serieGrannar } from "@/lib/lankar";
 import { BESKRIVNING_MAX, kortaText, produktTitel } from "@/lib/metatext";
@@ -63,8 +64,9 @@ export const Route = createFileRoute("/$locale/product/$sku")({
       // Högst 160 tecken, så att sökresultatet inte klipps mitt i ett ord.
       // Priset först när det finns: det är det en inköpare letar efter. Blir
       // det för långt kortas slutet (erbjudandet först, sedan texten).
+      // Priset inklusive moms, samma som sidan och Googles produktfil visar.
       const prisRad = pris && !pris.fran
-        ? t("productPage.priceExVat").replace("{p}", formatBelopp(pris.pris, locale as Locale))
+        ? t("productPage.priceIncVat").replace("{p}", formatBelopp(inklMoms(pris.pris), locale as Locale))
         : "";
       const prisText = prisRad && !prisRad.endsWith(".") ? `${prisRad}.` : prisRad;
       const bas = egen || `${displayName} (${sku}) — ${categoryName(product.category.slug, locale, product.category.name)}.`;
@@ -100,9 +102,14 @@ export const Route = createFileRoute("/$locale/product/$sku")({
   // client-side; "Fler i serien" hämtas här, så att sidan länkar vidare i
   // sidans HTML (2026-12-15: produktsidorna länkade inte till en enda annan
   // artikel, och Google hittade dem bara via sitemapen).
-  loader: async ({ params }): Promise<{ product: ProductRow | null; pris: PubliktPris | null; serie: Granne[] }> => {
+  loader: async ({ params }): Promise<{ product: ProductRow | null; pris: PubliktPris | null; serie: Granne[]; frakt: number | null }> => {
     // Priset hämtas samtidigt; det är tomt tills ägaren slagit på "Visa priser".
     const prisLofte = hamtaPublikaPriser([params.sku]);
+    // Standardfrakten per order (admin → Inställningar). Visas på sidan och i
+    // Offer.shippingDetails; utan den står "Anges i offerten" som förut.
+    const fraktLofte = Promise.resolve(
+      supabase.from("site_content").select("value").eq("key", "frakt.standard").maybeSingle(),
+    ).then(({ data }) => tolkaFrakt(data?.value ?? null)).catch(() => null);
     const { data, error } = await supabase
       .from("products")
       .select(
@@ -115,7 +122,7 @@ export const Route = createFileRoute("/$locale/product/$sku")({
     // 200 med en tom sida -- en "mjuk 404" som Google kan indexera
     // (kritikerrundan 2026-11-18). Ett databasfel är inte en saknad artikel.
     if (!error && !data) throw notFound();
-    if (error || !data) return { product: null, pris: null, serie: [] };
+    if (error || !data) return { product: null, pris: null, serie: [], frakt: null };
     const d = data as unknown as {
       brand_id: string | null; category_id: string | null;
       id: string; sku: string; name: string; name_en: string | null; description: string | null; description_en: string | null; description_de: string | null; description_es: string | null; family: string | null;
@@ -157,7 +164,8 @@ export const Route = createFileRoute("/$locale/product/$sku")({
         .map((r) => ({ sku: r.sku, namn: produktnamn(r, params.locale) }));
     }
     const pris = (await prisLofte)[d.sku] ?? null;
-    return { product, pris, serie };
+    const frakt = await fraktLofte;
+    return { product, pris, serie, frakt };
   },
   component: ProductDetail,
   notFoundComponent: ArtikelSaknas,
@@ -167,7 +175,7 @@ function ProductDetail() {
   const { locale, sku } = Route.useParams();
   // Cast: TanStack's deep generic inference returns `undefined` for this route's
   // loaderData type (head + loader + notFoundComponent), but the loader does run.
-  const { product, pris, serie } = Route.useLoaderData() as unknown as { product: ProductRow | null; pris: PubliktPris | null; serie: Granne[] | undefined };
+  const { product, pris, serie, frakt } = Route.useLoaderData() as unknown as { product: ProductRow | null; pris: PubliktPris | null; serie: Granne[] | undefined; frakt: number | null | undefined };
   const t = makeT(locale as Locale);
   const [related, setRelated] = useState<ProductRow[]>([]);
   const [alternatives, setAlternatives] = useState<ProductRow[]>([]);
@@ -269,6 +277,7 @@ function ProductDetail() {
       { "@type": "ListItem", position: 3, name: produktnamn(product, locale), item: canonicalUrl },
     ],
   };
+  const erbjudande = prisErbjudande(pris, canonicalUrl, { dagar: product.lead_time_days, frakt: frakt ?? null });
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -283,8 +292,10 @@ function ProductDetail() {
     // price som ett FEL (GSC: "Ange antingen price eller
     // priceSpecification.price"). Priset är säljpriset ur publika_priser
     // (aldrig inköpspriset) och finns först när ägaren slagit på "Visa
-    // priser"; en serie med från-pris får inget Offer (se priser.ts).
-    ...(prisErbjudande(pris, canonicalUrl) && { offers: prisErbjudande(pris, canonicalUrl) }),
+    // priser"; en serie med från-pris får inget Offer, och bara ett dagspris
+    // får ett -- Google läser Offer.price som priset kunden betalar, inklusive
+    // moms (se priser.ts).
+    ...(erbjudande && { offers: erbjudande }),
     ...(Object.keys(product.specs).length > 0 && {
       additionalProperty: synligaSpecar(product.specs).map(([k, v]) => ({
         "@type": "PropertyValue",
@@ -418,20 +429,33 @@ function ProductDetail() {
             uppskattningen där den finns, märkt som en sådan -- 40 % av
             katalogen delar samma 21 dagar, så siffran är inte bekräftad. */}
         {/* Utan publikt pris (ingen prislista, eller "Visa priser" av) säger
-            raden att priset lämnas i offerten (2026-11-11). Med pris: säljpriset
-            exkl. moms, "från" för en serie, och att offertens pris gäller --
-            villkoren säger att priser på sajten är indikativa. */}
-        <Row
-          k={t("productPage.priceRow")}
-          v={pris
-            ? t(pris.fran ? "productPage.priceFromExVat" : "productPage.priceExVat").replace("{p}", formatBelopp(pris.pris, locale as Locale))
-            : t("productPage.priceOnQuote")}
-        />
+            raden att priset lämnas i offerten (2026-11-11). Med pris: priset
+            inklusive moms störst -- Google kräver det för Sverige, och det är
+            samma belopp som i produktfilen -- och exkl. moms under, för
+            företagskunden. Ett dagspris (kontrollerat inom 72 h) är priset
+            kunden betalar; ett äldre är indikativt (villkoren avsnitt 3). */}
+        {pris ? (
+          <div className="flex justify-between gap-3">
+            <span className="text-muted-foreground">{t("productPage.priceRow")}</span>
+            <span className="text-right">
+              <span className="block text-base font-semibold text-foreground">
+                {t(pris.fran ? "productPage.priceFromIncVat" : "productPage.priceIncVat").replace("{p}", formatBelopp(inklMoms(pris.pris), locale as Locale))}
+              </span>
+              <span className="block text-xs text-muted-foreground">
+                {t(pris.fran ? "productPage.priceFromExVat" : "productPage.priceExVat").replace("{p}", formatBelopp(pris.pris, locale as Locale))}
+              </span>
+            </span>
+          </div>
+        ) : (
+          <Row k={t("productPage.priceRow")} v={t("productPage.priceOnQuote")} />
+        )}
         {pris && (
-          <p className="text-xs text-muted-foreground">
-            {pris.prisdatum
-              ? t(pris.fran ? "productPage.priceFromIndicative" : "productPage.priceIndicative").replace("{d}", pris.prisdatum)
-              : t("productPage.priceIndicativeNoDate")}
+          <p className={pris.dagspris && !pris.fran ? "text-xs text-foreground" : "text-xs text-muted-foreground"}>
+            {pris.dagspris && !pris.fran && pris.kontrollerad
+              ? t("productPage.priceDaily").replace("{d}", pris.kontrollerad)
+              : pris.prisdatum
+                ? t(pris.fran ? "productPage.priceFromIndicative" : "productPage.priceIndicative").replace("{d}", pris.prisdatum)
+                : t("productPage.priceIndicativeNoDate")}
           </p>
         )}
         <Row
@@ -440,8 +464,16 @@ function ProductDetail() {
             ? t("productPage.leadEstConfirm").replace("{d}", String(product.lead_time_days))
             : t("productPage.contactForDelivery")}
         />
-        {/* Frakt och betalning (ägaren 2026-11-16): samma som villkoren avsnitt 4 och 6. */}
-        <Row k={t("productPage.freightRow")} v={t("productPage.freightValue")} />
+        {/* Frakt och betalning (ägaren 2026-11-16): samma som villkoren avsnitt 3 och 6.
+            Frakten är standardfrakten per order (ägaren 2026-12-22). */}
+        <Row
+          k={t("productPage.freightRow")}
+          v={frakt
+            ? t("productPage.freightPerOrder")
+                .replace("{p}", formatBelopp(frakt, locale as Locale))
+                .replace("{q}", formatBelopp(inklMoms(frakt), locale as Locale))
+            : t("productPage.freightValue")}
+        />
         <Row k={t("productPage.paymentRow")} v={t("productPage.paymentValue")} />
       </section>
 

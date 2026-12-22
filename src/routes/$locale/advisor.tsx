@@ -7,7 +7,7 @@ import { useAuth } from "@/lib/auth-context";
 import { loadCatalog } from "@/lib/catalog";
 import type { ProductRow } from "@/lib/types";
 import { SITE, hreflangLinks } from "@/lib/site";
-import { fetchCompanySettings, visningsnamn, type CompanySettings } from "@/lib/company-settings";
+import { fetchCompanySettings, type CompanySettings } from "@/lib/company-settings";
 import { analyzeDocument, type ComponentIdentification } from "@/lib/document-ai";
 import { categoryName } from "@/lib/categories";
 import { Camera, Mail } from "lucide-react";
@@ -290,13 +290,11 @@ function AdvisorPage() {
         <a href={`mailto:${co?.email || "info@maskinval.se"}`} className="inline-flex items-center gap-1.5 text-info font-medium hover:underline">
           <Mail className="size-4" aria-hidden />{co?.email || "info@maskinval.se"}
         </a>
-        {co?.phone && (
-          <a href={`tel:${co.phone.replace(/[^+\d]/g, "")}`} className="font-medium hover:underline">{co.phone}</a>
-        )}
+        {/* Telefon och adress står på kontaktsidan (noindex, ägaren 2026-12-22). */}
+        <Link to="/$locale/kontakt" params={{ locale }} className="font-medium hover:underline">
+          {locale === "sv" ? "Telefon och adress" : locale === "de" ? "Telefon und Adresse" : locale === "es" ? "Teléfono y dirección" : "Phone and address"}
+        </Link>
         <span className="text-muted-foreground">{KONTAKT[locale as keyof typeof KONTAKT] ?? KONTAKT.en}</span>
-        {co?.address && (
-          <span className="text-xs text-muted-foreground w-full">{visningsnamn(co)} · {co.address}{co.postal ? `, ${co.postal}` : ""}{co.org ? ` · Org.nr ${co.org}` : ""}</span>
-        )}
       </div>
 
       {/* Step 1: Use-case selector */}

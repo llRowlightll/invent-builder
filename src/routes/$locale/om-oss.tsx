@@ -84,13 +84,9 @@ function OmOss() {
   const x = TEXT[locale] ?? TEXT.en;
   const [bolag, setBolag] = useState<CompanySettings | null>(null);
   useEffect(() => { fetchCompanySettings().then(setBolag).catch(() => setBolag(null)); }, []);
-
-  // Bolagsnamnet med "AB" först när organisationsnumret finns -- före
-  // registreringen finns inget aktiebolag att skriva ut.
-  const rader = bolag ? [
-    bolag.org ? `${bolag.name} · org.nr ${bolag.org}` : "Maskinval",
-    [bolag.address, bolag.postal].filter(Boolean).join(", "),
-  ].filter(Boolean) : [];
+  // Adress, telefon och organisationsnummer står bara på kontaktsidan
+  // (noindex, ägaren 2026-12-22); här e-posten och en länk dit.
+  const tillKontakt = locale === "sv" ? "Telefon, adress och företagsuppgifter" : locale === "de" ? "Telefon, Adresse und Firmenangaben" : locale === "es" ? "Teléfono, dirección y datos de la empresa" : "Phone, address and company details";
 
   return (
     <div className="container-page py-10 max-w-3xl">
@@ -114,11 +110,8 @@ function OmOss() {
 
       <h2 className="mt-10 text-lg font-semibold">{x.kontaktTitel}</h2>
       <div className="mt-3 space-y-1 text-sm text-foreground/80">
-        {rader.map((r) => <div key={r}>{r}</div>)}
-        {bolag?.phone && (
-          <div><a href={`tel:${bolag.phone.replace(/[^\d+]/g, "")}`} className="text-info hover:underline">{bolag.phone}</a></div>
-        )}
         <div><a href={`mailto:${bolag?.email || "info@maskinval.se"}`} className="text-info hover:underline">{bolag?.email || "info@maskinval.se"}</a></div>
+        <div><Link to="/$locale/kontakt" params={{ locale }} className="text-info hover:underline">{tillKontakt}</Link></div>
       </div>
       <Link to="/$locale/advisor" params={{ locale }} search={{ q: undefined } as never}
         className="mt-4 inline-block rounded-md bg-info px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90">

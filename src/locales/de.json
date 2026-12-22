@@ -429,8 +429,8 @@
     "priceOnQuote": "Auf Anfrage – Angebot innerhalb von 1–2 Werktagen",
     "priceExVat": "{p} zzgl. MwSt.",
     "priceFromExVat": "ab {p} zzgl. MwSt.",
-    "priceIndicative": "Richtpreis, Stand {d}. Es gilt der Preis im Angebot.",
-    "priceIndicativeNoDate": "Richtpreis. Es gilt der Preis im Angebot.",
+    "priceIndicative": "Richtpreis, Stand {d}. Der Preis wird im Angebot oder in der Auftragsbestätigung bestätigt.",
+    "priceIndicativeNoDate": "Richtpreis. Der Preis wird im Angebot oder in der Auftragsbestätigung bestätigt.",
     "priceFromIndicative": "Richtpreis, Stand {d}, für die günstigste Variante der Serie. Den Preis für Ihre Variante nennen wir im Angebot.",
     "estimatedDelivery": "Geschätzte Lieferung",
     "availability": "Verfügbarkeit",
@@ -441,13 +441,17 @@
     "requestQuote": "Angebot anfragen",
     "askAi": "Unsicher? KI-Ingenieur fragen",
     "contactForDelivery": "Lieferzeit auf Anfrage",
-    "leadEstConfirm": "ca. {d} Tage, Bestätigung im Angebot",
+    "leadEstConfirm": "ca. {d} Tage, Bestätigung in der Auftragsbestätigung",
     "freightRow": "Fracht",
     "freightValue": "Wird im Angebot angegeben",
     "paymentRow": "Zahlung",
     "paymentValue": "Rechnung mit 30 Tagen Ziel nach Bonitätsprüfung, sonst Vorkasse",
     "orderAvailable": "Bestellen",
-    "hittaLiknande": "Alle {vad} aller Hersteller"
+    "hittaLiknande": "Alle {vad} aller Hersteller",
+    "priceIncVat": "{p} inkl. MwSt.",
+    "priceFromIncVat": "ab {p} inkl. MwSt.",
+    "priceDaily": "Tagespreis, geprüft am {d}. Diesen Preis zahlen Sie bei der Bestellung.",
+    "freightPerOrder": "{p} zzgl. MwSt. pro Bestellung innerhalb Schwedens ({q} inkl. MwSt.)"
   },
   "rfqPage": {
     "title": "Angebotsanfrage",
@@ -844,9 +848,13 @@
     "freightLater": "Zuzüglich, in der Auftragsbestätigung angegeben",
     "totalExVat": "Gesamt",
     "rowsWithoutPrice": "{n} Zeile(n) ohne Preis werden in der Auftragsbestätigung bepreist.",
-    "exVatNote": "Alle Beträge zzgl. MwSt.",
+    "exVatNote": "Positionspreise ohne MwSt. Für Kunden in Schweden kommt die MwSt. auf die Summe.",
     "orderNow": "Bestellen",
-    "orderNowNote": "Sie bestellen zu den obigen Preisen. Zahlungsbedingungen und Lieferzeit werden in der Auftragsbestätigung bestätigt."
+    "orderNowNote": "Sie bestellen zu den obigen Preisen. Zahlungsbedingungen und Lieferzeit werden in der Auftragsbestätigung bestätigt.",
+    "sumExVat": "Summe ohne MwSt.",
+    "vat": "MwSt. 25 %",
+    "totalIncVat": "Gesamt inkl. MwSt.",
+    "rowsIndicative": "{n} Position(en) mit Richtpreis, Bestätigung in der Auftragsbestätigung."
   },
   "configuratorPage": {
     "title": "EA Linearachse",

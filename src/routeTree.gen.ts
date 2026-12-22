@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as GoogleProdukterDotxmlRouteImport } from './routes/google-produkter[.]xml'
 import { Route as LocaleRouteImport } from './routes/$locale'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as LocaleIndexRouteImport } from './routes/$locale/index'
@@ -32,6 +33,7 @@ import { Route as LocaleOmOssRouteImport } from './routes/$locale/om-oss'
 import { Route as LocaleNewRouteImport } from './routes/$locale/new'
 import { Route as LocaleMachineBuilderRouteImport } from './routes/$locale/machine-builder'
 import { Route as LocaleLoginRouteImport } from './routes/$locale/login'
+import { Route as LocaleKontaktRouteImport } from './routes/$locale/kontakt'
 import { Route as LocaleGuiderRouteImport } from './routes/$locale/guider'
 import { Route as LocaleConvertRouteImport } from './routes/$locale/convert'
 import { Route as LocaleConfigureRouteImport } from './routes/$locale/configure'
@@ -85,6 +87,11 @@ import { Route as LocaleAdminOffertRfqIdRouteImport } from './routes/$locale/adm
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GoogleProdukterDotxmlRoute = GoogleProdukterDotxmlRouteImport.update({
+  id: '/google-produkter.xml',
+  path: '/google-produkter.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LocaleRoute = LocaleRouteImport.update({
@@ -195,6 +202,11 @@ const LocaleMachineBuilderRoute = LocaleMachineBuilderRouteImport.update({
 const LocaleLoginRoute = LocaleLoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => LocaleRoute,
+} as any)
+const LocaleKontaktRoute = LocaleKontaktRouteImport.update({
+  id: '/kontakt',
+  path: '/kontakt',
   getParentRoute: () => LocaleRoute,
 } as any)
 const LocaleGuiderRoute = LocaleGuiderRouteImport.update({
@@ -450,6 +462,7 @@ const LocaleAdminOffertRfqIdRoute = LocaleAdminOffertRfqIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$locale': typeof LocaleRouteWithChildren
+  '/google-produkter.xml': typeof GoogleProdukterDotxmlRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/$locale/admin': typeof LocaleAdminRouteWithChildren
   '/$locale/advisor': typeof LocaleAdvisorRoute
@@ -463,6 +476,7 @@ export interface FileRoutesByFullPath {
   '/$locale/configure': typeof LocaleConfigureRoute
   '/$locale/convert': typeof LocaleConvertRoute
   '/$locale/guider': typeof LocaleGuiderRouteWithChildren
+  '/$locale/kontakt': typeof LocaleKontaktRoute
   '/$locale/login': typeof LocaleLoginRoute
   '/$locale/machine-builder': typeof LocaleMachineBuilderRoute
   '/$locale/new': typeof LocaleNewRoute
@@ -523,6 +537,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/google-produkter.xml': typeof GoogleProdukterDotxmlRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/$locale/admin': typeof LocaleAdminRouteWithChildren
   '/$locale/advisor': typeof LocaleAdvisorRoute
@@ -534,6 +549,7 @@ export interface FileRoutesByTo {
   '/$locale/components': typeof LocaleComponentsRoute
   '/$locale/configure': typeof LocaleConfigureRoute
   '/$locale/convert': typeof LocaleConvertRoute
+  '/$locale/kontakt': typeof LocaleKontaktRoute
   '/$locale/login': typeof LocaleLoginRoute
   '/$locale/machine-builder': typeof LocaleMachineBuilderRoute
   '/$locale/new': typeof LocaleNewRoute
@@ -595,6 +611,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/$locale': typeof LocaleRouteWithChildren
+  '/google-produkter.xml': typeof GoogleProdukterDotxmlRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/$locale/admin': typeof LocaleAdminRouteWithChildren
   '/$locale/advisor': typeof LocaleAdvisorRoute
@@ -608,6 +625,7 @@ export interface FileRoutesById {
   '/$locale/configure': typeof LocaleConfigureRoute
   '/$locale/convert': typeof LocaleConvertRoute
   '/$locale/guider': typeof LocaleGuiderRouteWithChildren
+  '/$locale/kontakt': typeof LocaleKontaktRoute
   '/$locale/login': typeof LocaleLoginRoute
   '/$locale/machine-builder': typeof LocaleMachineBuilderRoute
   '/$locale/new': typeof LocaleNewRoute
@@ -671,6 +689,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/$locale'
+    | '/google-produkter.xml'
     | '/sitemap.xml'
     | '/$locale/admin'
     | '/$locale/advisor'
@@ -684,6 +703,7 @@ export interface FileRouteTypes {
     | '/$locale/configure'
     | '/$locale/convert'
     | '/$locale/guider'
+    | '/$locale/kontakt'
     | '/$locale/login'
     | '/$locale/machine-builder'
     | '/$locale/new'
@@ -744,6 +764,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/google-produkter.xml'
     | '/sitemap.xml'
     | '/$locale/admin'
     | '/$locale/advisor'
@@ -755,6 +776,7 @@ export interface FileRouteTypes {
     | '/$locale/components'
     | '/$locale/configure'
     | '/$locale/convert'
+    | '/$locale/kontakt'
     | '/$locale/login'
     | '/$locale/machine-builder'
     | '/$locale/new'
@@ -815,6 +837,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/$locale'
+    | '/google-produkter.xml'
     | '/sitemap.xml'
     | '/$locale/admin'
     | '/$locale/advisor'
@@ -828,6 +851,7 @@ export interface FileRouteTypes {
     | '/$locale/configure'
     | '/$locale/convert'
     | '/$locale/guider'
+    | '/$locale/kontakt'
     | '/$locale/login'
     | '/$locale/machine-builder'
     | '/$locale/new'
@@ -890,6 +914,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   LocaleRoute: typeof LocaleRouteWithChildren
+  GoogleProdukterDotxmlRoute: typeof GoogleProdukterDotxmlRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
   ApiPublicNotifyRfqRoute: typeof ApiPublicNotifyRfqRoute
@@ -902,6 +927,13 @@ declare module '@tanstack/react-router' {
       path: '/sitemap.xml'
       fullPath: '/sitemap.xml'
       preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/google-produkter.xml': {
+      id: '/google-produkter.xml'
+      path: '/google-produkter.xml'
+      fullPath: '/google-produkter.xml'
+      preLoaderRoute: typeof GoogleProdukterDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/$locale': {
@@ -1056,6 +1088,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/$locale/login'
       preLoaderRoute: typeof LocaleLoginRouteImport
+      parentRoute: typeof LocaleRoute
+    }
+    '/$locale/kontakt': {
+      id: '/$locale/kontakt'
+      path: '/kontakt'
+      fullPath: '/$locale/kontakt'
+      preLoaderRoute: typeof LocaleKontaktRouteImport
       parentRoute: typeof LocaleRoute
     }
     '/$locale/guider': {
@@ -1509,6 +1548,7 @@ interface LocaleRouteChildren {
   LocaleConfigureRoute: typeof LocaleConfigureRoute
   LocaleConvertRoute: typeof LocaleConvertRoute
   LocaleGuiderRoute: typeof LocaleGuiderRouteWithChildren
+  LocaleKontaktRoute: typeof LocaleKontaktRoute
   LocaleLoginRoute: typeof LocaleLoginRoute
   LocaleMachineBuilderRoute: typeof LocaleMachineBuilderRoute
   LocaleNewRoute: typeof LocaleNewRoute
@@ -1553,6 +1593,7 @@ const LocaleRouteChildren: LocaleRouteChildren = {
   LocaleConfigureRoute: LocaleConfigureRoute,
   LocaleConvertRoute: LocaleConvertRoute,
   LocaleGuiderRoute: LocaleGuiderRouteWithChildren,
+  LocaleKontaktRoute: LocaleKontaktRoute,
   LocaleLoginRoute: LocaleLoginRoute,
   LocaleMachineBuilderRoute: LocaleMachineBuilderRoute,
   LocaleNewRoute: LocaleNewRoute,
@@ -1590,6 +1631,7 @@ const LocaleRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   LocaleRoute: LocaleRouteWithChildren,
+  GoogleProdukterDotxmlRoute: GoogleProdukterDotxmlRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   AuthCallbackRoute: AuthCallbackRoute,
   ApiPublicNotifyRfqRoute: ApiPublicNotifyRfqRoute,

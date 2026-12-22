@@ -535,7 +535,7 @@ function LocaleLayout() {
             <p className="mt-2 text-[11px]">{t("footer.productTypes")}</p>
           </div>
         </div>
-        <Bolagsrad />
+        <Bolagsrad locale={locale} />
         <div className="container-page mt-4 pt-4 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-muted-foreground">
           <span>© {new Date().getFullYear()} {t("common.appName")} — {t("footer.copyright")}</span>
           <div className="flex flex-wrap gap-4 justify-center sm:justify-end">
@@ -586,25 +586,20 @@ function SidanSaknas() {
 /**
  * Vem som säljer, i sidfoten på varje sida. Kundgranskningen 2026-11-13: tolv
  * av tjugo kunder hittade inget organisationsnummer, ingen adress och ingen
- * telefon. Allt kommer från admin → Inställningar (site_content), så ett nytt
- * telefonnummer eller ett org.nr syns överallt när det sparas där -- inget av
- * det står i koden.
+ * telefon. Sedan 2026-12-22 står de på kontaktsidan (noindex) och sidfoten
+ * länkar dit: ägaren vill inte att adressen eller telefonnumret går att söka
+ * fram tillsammans med Maskinval, och sidfoten finns på varje indexerad sida.
  */
-function Bolagsrad() {
+function Bolagsrad({ locale }: { locale: Locale }) {
   const [b, setB] = useState<CompanySettings | null>(null);
   useEffect(() => { fetchCompanySettings().then(setB).catch(() => setB(null)); }, []);
-  if (!b) return null;
-  const delar = [
-    visningsnamn(b),
-    b.org ? `Org.nr ${b.org}` : "",
-    b.vat ? `Momsreg.nr ${b.vat}` : "",
-    [b.address, b.postal].filter(Boolean).join(", "),
-  ].filter(Boolean);
+  const epost = b?.email || "info@maskinval.se";
+  const text = locale === "sv" ? "Kontakt och företagsuppgifter" : locale === "de" ? "Kontakt und Firmenangaben" : locale === "es" ? "Contacto y datos de la empresa" : "Contact and company details";
   return (
     <div className="container-page mt-6 text-[11px] text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1">
-      <span>{delar.join(" · ")}</span>
-      {b.phone && <a href={`tel:${b.phone.replace(/[^\d+]/g, "")}`} className="hover:text-info transition">{b.phone}</a>}
-      {b.email && <a href={`mailto:${b.email}`} className="hover:text-info transition">{b.email}</a>}
+      <span>{visningsnamn(b)}</span>
+      <a href={`mailto:${epost}`} className="hover:text-info transition">{epost}</a>
+      <Link to="/$locale/kontakt" params={{ locale }} className="hover:text-info transition">{text}</Link>
     </div>
   );
 }
