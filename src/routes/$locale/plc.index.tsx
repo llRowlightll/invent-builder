@@ -1,3 +1,4 @@
+import { sidMeta } from "@/lib/sidmeta";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
@@ -13,12 +14,7 @@ import { Statusmarke } from "@/components/design/Statusmarke";
  * utan maskinbyggarens komponenter.
  */
 export const Route = createFileRoute("/$locale/plc/")({
-  head: () => ({
-    meta: [
-      { title: "Styrning & programmering — Maskinval" },
-      { name: "robots", content: "noindex" },
-    ],
-  }),
+  head: ({ params }) => sidMeta("plc", params.locale),
   component: PlcIngang,
 });
 

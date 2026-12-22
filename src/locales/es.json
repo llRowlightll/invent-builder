@@ -49,7 +49,11 @@
     "assemblies": "Ensamblajes",
     "new": "Novedades",
     "profile": "Perfil",
-    "menu": "Menú"
+    "menu": "Menú",
+    "language": "Idioma",
+    "skipToContent": "Saltar al contenido",
+    "addedToCart": "Añadido al carrito",
+    "viewCart": "Ver carrito"
   },
   "landing": {
     "heroTitle": "El componente industrial correcto. Rápido.",

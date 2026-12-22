@@ -1,3 +1,4 @@
+import { sidtext } from "@/lib/sidmeta";
 /**
  * /order/:orderId -- var är min order? Kundens spårning, som i en leveransapp.
  *
@@ -14,9 +15,9 @@ import { fraktbolagsnamn } from "@/lib/fraktbolag";
 import { aktuelltSteg, etaText, radstatus, type Resa } from "@/lib/orderresa";
 
 export const Route = createFileRoute("/$locale/order/$orderId")({
-  head: () => ({
+  head: ({ params }) => ({
     meta: [
-      { title: "Följ din order | Maskinval" },
+      { title: `${sidtext("order", params.locale)[0]} — Maskinval` },
       { name: "robots", content: "noindex,nofollow" },
       { name: "referrer", content: "no-referrer" },
     ],

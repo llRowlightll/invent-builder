@@ -11,7 +11,7 @@ import { OFFERT_GILTIG_DAGAR, offertGiltigTill } from "@/lib/villkor";
 
 export const Route = createFileRoute("/$locale/rfq/$rfqId")({
   head: ({ params }) => ({
-    meta: [{ title: `RFQ ${params.rfqId.slice(0, 8).toUpperCase()} — ${makeT(params.locale as Locale)("common.appName")}` }],
+    meta: [{ name: "robots", content: "noindex, nofollow" }, { title: `RFQ ${params.rfqId.slice(0, 8).toUpperCase()} — ${makeT(params.locale as Locale)("common.appName")}` }],
   }),
   component: RfqPage,
 });

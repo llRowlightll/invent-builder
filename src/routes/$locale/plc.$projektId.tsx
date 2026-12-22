@@ -1,3 +1,4 @@
+import { sidMeta } from "@/lib/sidmeta";
 import { createFileRoute, Link, useBlocker, useNavigate } from "@tanstack/react-router";
 import { STEG } from "@/lib/plc/steg";
 import { plcStegLagen } from "@/lib/plc/steglagen";
@@ -40,12 +41,7 @@ export const Route = createFileRoute("/$locale/plc/$projektId")({
     const n = Number(s.steg);
     return Number.isInteger(n) && n >= 1 && n <= 8 ? { steg: n } : {};
   },
-  head: () => ({
-    meta: [
-      { title: "Styrning & programmering — Maskinval" },
-      { name: "robots", content: "noindex" },
-    ],
-  }),
+  head: ({ params }) => sidMeta("plc", params.locale),
   component: PlcProjekt,
 });
 

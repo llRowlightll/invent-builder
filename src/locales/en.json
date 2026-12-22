@@ -49,7 +49,11 @@
     "assemblies": "Assemblies",
     "new": "What's New",
     "profile": "Profile",
-    "menu": "Menu"
+    "menu": "Menu",
+    "language": "Language",
+    "skipToContent": "Skip to content",
+    "addedToCart": "Added to cart",
+    "viewCart": "View cart"
   },
   "landing": {
     "heroTitle": "Find the right industrial component. Fast.",

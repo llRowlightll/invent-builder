@@ -14,6 +14,8 @@ import { Toaster } from "@/components/ui/sonner";
 import { toast } from "sonner";
 import { ShoppingCart } from "lucide-react";
 import { Snabbsok } from "@/components/Snabbsok";
+import { SidanSaknas } from "@/components/Felsidor";
+import { delningsmeta, sidtext } from "@/lib/sidmeta";
 import { delningsbildMeta } from "@/lib/site";
 import { besoksKalla, lasInternFranAdressen, logga, markeraIntern } from "@/lib/matning";
 import { fetchCompanySettings, visningsnamn, type CompanySettings } from "@/lib/company-settings";
@@ -27,7 +29,7 @@ export const Route = createFileRoute("/$locale")({
   },
   // Rotens meta kan inte se vilket språk sidan är på, så og:locale sattes
   // hårdkodat till en_US -- även på svenska sidor. Här finns parametern.
-  head: ({ params }) => {
+  head: ({ params, matches }) => {
     const karta: Record<string, string> = {
       sv: "sv_SE", en: "en_US", de: "de_DE", es: "es_ES",
     };
@@ -36,9 +38,17 @@ export const Route = createFileRoute("/$locale")({
     // utan egen titel, som 404-sidan, fick rotens engelska (kritikerrundan
     // 2026-11-18).
     const t = makeT(params.locale as Locale);
+    // Startsidan har en egen rutt, så två träffar (rot och språk) betyder att
+    // adressen inte finns.
+    const saknas = matches.length <= 2;
+    const titel = saknas
+      ? `${sidtext("saknas", params.locale)[0]} — Maskinval`
+      : `${t("common.appName")} — ${t("index.metaTitleSuffix")}`;
+    const beskrivning = saknas ? sidtext("saknas", params.locale)[1] : t("common.tagline");
     return {
       meta: [
-        { title: `${t("common.appName")} — ${t("index.metaTitleSuffix")}` },
+        ...delningsmeta(titel, beskrivning),
+        ...(saknas ? [{ name: "robots", content: "noindex" }] : []),
         { property: "og:locale", content: denna },
         ...Object.values(karta)
           .filter((l) => l !== denna)
@@ -59,6 +69,14 @@ const LOCALE_META: Record<Locale, { flag: string; label: string }> = {
   de: { flag: "🇩🇪", label: "DE" },
   es: { flag: "🇪🇸", label: "ES" },
 };
+
+const SPRAKNAMN: Record<Locale, string> = { sv: "Svenska", en: "English", de: "Deutsch", es: "Español" };
+
+/** Ägarens sidor. De låg som fyra knappar i sidhuvudet och trängde ut resten. */
+const ADMINSIDOR = [
+  ["dashboard", "Admin"], ["rfq", "Offertförfrågningar"], ["orders", "Ordrar"],
+  ["claims", "Reklamationer"], ["products", "Produkter"], ["crm", "CRM"],
+] as const;
 
 function useShoppingListCount() {
   const [count, setCount] = useState(0);
@@ -140,13 +158,14 @@ function LocaleLayout() {
   useEffect(() => {
     function onAdded(e: Event) {
       const namn = (e as CustomEvent<{ name: string }>).detail?.name ?? "";
-      toast(locale === "sv" ? "Tillagd i korgen" : "Added to cart", {
+      toast(t("nav.addedToCart"), {
         description: namn,
-        action: { label: locale === "sv" ? "Till korgen" : "View cart", onClick: () => navigate({ to: "/$locale/shopping-list", params: { locale } as never }) },
+        action: { label: t("nav.viewCart"), onClick: () => navigate({ to: "/$locale/shopping-list", params: { locale } as never }) },
       });
     }
     window.addEventListener("shopping-list-added", onAdded);
     return () => window.removeEventListener("shopping-list-added", onAdded);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [locale, navigate]);
 
   function acceptCookies(type: "all" | "necessary") {
@@ -159,7 +178,9 @@ function LocaleLayout() {
     setLocaleCookie(next);
     setLangOpen(false);
     const rest = path.replace(/^\/(en|sv|de|es)/, "");
-    navigate({ to: `/${next}${rest || ""}` as never, replace: true });
+    // Frågan följer med: den som filtrerat på cylindrar ska inte landa i hela
+    // katalogen för att hen bytte språk.
+    navigate({ to: `/${next}${rest || ""}` as never, search: ((p: unknown) => p) as never, replace: true });
   }
 
   // En AI-ingång i menyn: Bygg maskin (knappen till höger). Menyn hade förut
@@ -185,13 +206,20 @@ function LocaleLayout() {
 
   return (
     <div className="min-h-screen flex flex-col">
+      <a
+        href="#innehall"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-card focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-foreground focus:shadow-lg"
+      >
+        {t("nav.skipToContent")}
+      </a>
       <header className="bg-primary text-primary-foreground sticky top-0 z-30 shadow-sm">
         <div className="container-page flex items-center gap-4 h-16">
           {/* Logo */}
           <Link
             to="/$locale"
             params={{ locale }}
-            className="font-bold tracking-tight flex items-center gap-2 text-primary-foreground shrink-0"
+            aria-label={t("common.appName")}
+            className="font-bold tracking-tight flex min-h-10 items-center gap-2 text-primary-foreground shrink-0"
           >
             <span
               className="inline-flex items-center justify-center size-6 rounded bg-gold text-primary text-[11px] font-black"
@@ -203,7 +231,7 @@ function LocaleLayout() {
           </Link>
 
           {/* Desktop nav */}
-          <nav className="hidden xl:flex items-center gap-0.5 text-sm text-primary-foreground/75 ml-2">
+          <nav aria-label={t("nav.menu")} className="hidden xl:flex items-center gap-0.5 text-sm text-primary-foreground/75 ml-2">
             {navLinks.map((l) => (
               <Link
                 key={l.to}
@@ -217,7 +245,7 @@ function LocaleLayout() {
             ))}
           </nav>
 
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
             {/* Sökförslag medan man skriver, från varje sida (snabbsok.ts) */}
             <Snabbsok locale={locale} />
 
@@ -234,12 +262,13 @@ function LocaleLayout() {
             <Link
               to="/$locale/shopping-list"
               params={{ locale }}
-              className="relative hidden sm:flex items-center justify-center size-8 rounded-md hover:bg-primary-foreground/10 transition"
+              className="relative flex items-center justify-center size-10 rounded-md hover:bg-primary-foreground/10 transition"
               title={t("nav.shoppingList")}
+              aria-label={listCount > 0 ? `${t("nav.shoppingList")} (${listCount})` : t("nav.shoppingList")}
             >
-              <ShoppingCart className="size-4 text-primary-foreground/80" aria-hidden />
+              <ShoppingCart className="size-5 text-primary-foreground/90" aria-hidden />
               {listCount > 0 && (
-                <span className="absolute -top-1 -right-1 inline-flex items-center justify-center size-4 rounded-full bg-gold text-primary text-[9px] font-black leading-none">
+                <span aria-hidden className="absolute right-0 top-0 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-gold px-1 text-[11px] font-bold leading-none text-primary">
                   {listCount > 99 ? "99+" : listCount}
                 </span>
               )}
@@ -248,26 +277,35 @@ function LocaleLayout() {
             {/* Language dropdown */}
             <div className="relative" ref={langRef}>
               <button
+                type="button"
                 onClick={() => setLangOpen((o) => !o)}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-primary-foreground/25 text-xs text-primary-foreground/90 hover:text-primary-foreground hover:bg-primary-foreground/10 transition"
+                onKeyDown={(e) => { if (e.key === "Escape") setLangOpen(false); }}
+                aria-label={`${t("nav.language")}: ${SPRAKNAMN[locale as Locale] ?? locale}`}
+                aria-expanded={langOpen}
+                aria-controls="sprakmeny"
+                className="flex min-h-9 items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-primary-foreground/25 text-xs text-primary-foreground/90 hover:text-primary-foreground hover:bg-primary-foreground/10 transition"
               >
-                <span>{LOCALE_META[locale as Locale]?.flag ?? "🌐"}</span>
+                <span aria-hidden>{LOCALE_META[locale as Locale]?.flag ?? "🌐"}</span>
                 <span className="font-medium">{LOCALE_META[locale as Locale]?.label ?? locale.toUpperCase()}</span>
-                <span className="text-primary-foreground/50">▾</span>
+                <span className="text-primary-foreground/60" aria-hidden>▾</span>
               </button>
               {langOpen && (
-                <div className="absolute right-0 top-full mt-1 z-50 rounded-lg border border-border bg-card shadow-lg py-1 min-w-[120px]">
+                <div id="sprakmeny" onKeyDown={(e) => { if (e.key === "Escape") setLangOpen(false); }}
+                  className="absolute right-0 top-full mt-1 z-50 rounded-lg border border-border bg-card shadow-lg py-1 min-w-[150px]">
                   {(["sv", "en", "de", "es"] as Locale[]).map((loc) => (
                     <button
                       key={loc}
+                      type="button"
+                      lang={loc}
+                      aria-current={loc === locale ? "true" : undefined}
                       onClick={() => switchLocale(loc)}
-                      className={`w-full flex items-center gap-2 px-3 py-1.5 text-sm text-left hover:bg-surface-alt transition ${
+                      className={`w-full flex min-h-10 items-center gap-2 px-3 py-1.5 text-sm text-left hover:bg-surface-alt transition ${
                         loc === locale ? "text-info font-medium" : "text-foreground"
                       }`}
                     >
-                      <span>{LOCALE_META[loc].flag}</span>
-                      <span>{LOCALE_META[loc].label}</span>
-                      {loc === locale && <span className="ml-auto text-info text-xs">✓</span>}
+                      <span aria-hidden>{LOCALE_META[loc].flag}</span>
+                      <span>{SPRAKNAMN[loc]}</span>
+                      {loc === locale && <span className="ml-auto text-info text-xs" aria-hidden>✓</span>}
                     </button>
                   ))}
                 </div>
@@ -277,35 +315,12 @@ function LocaleLayout() {
             {/* Auth */}
             {user ? (
               <div className="hidden sm:flex items-center gap-2">
-                {isAdmin && (
-                  <>
-                    <button
-                      onClick={toggleEditMode}
-                      className={`text-xs px-2.5 py-1.5 rounded-md border font-medium transition ${
-                        isEditMode
-                          ? "bg-gold text-primary border-gold"
-                          : "border-primary-foreground/25 hover:bg-primary-foreground/10 text-primary-foreground/80"
-                      }`}
-                    >
-                      {isEditMode ? "✎ EDIT PÅ" : "✎ EDIT"}
-                    </button>
-                  <Link to={"/$locale/admin/dashboard" as never} params={{ locale } as never}
-                      className="text-xs px-2.5 py-1.5 rounded-md border border-primary-foreground/25 hover:bg-primary-foreground/10 text-primary-foreground/80">
-                      Admin ◈
-                    </Link>
-                    <Link to={"/$locale/admin/rfq" as never} params={{ locale } as never}
-                      className="text-xs px-2.5 py-1.5 rounded-md border border-primary-foreground/25 hover:bg-primary-foreground/10 text-primary-foreground/80">
-                      RFQ
-                    </Link>
-                    <Link to={"/$locale/admin/crm" as never} params={{ locale } as never}
-                      className="text-xs px-2.5 py-1.5 rounded-md border border-primary-foreground/25 hover:bg-primary-foreground/10 text-primary-foreground/80">
-                      CRM
-                    </Link>
-                    <Link to={"/$locale/admin/claims" as never} params={{ locale } as never}
-                      className="text-xs px-2.5 py-1.5 rounded-md border border-primary-foreground/25 hover:bg-primary-foreground/10 text-primary-foreground/80">
-                      Reklam.
-                    </Link>
-                  </>
+                {/* Redigeringsläget syns i sidhuvudet bara när det är på. */}
+                {isAdmin && isEditMode && (
+                  <button type="button" onClick={toggleEditMode}
+                    className="whitespace-nowrap rounded-md border border-gold bg-gold px-2.5 py-1.5 text-xs font-medium text-primary">
+                    ✎ Avsluta redigering
+                  </button>
                 )}
                 {/* Projekt, ordrar, profil och utloggning i en meny: som fyra
                     knappar tog de så mycket plats att sidhuvudet flödade över
@@ -340,6 +355,23 @@ function LocaleLayout() {
                         className="block px-3 py-1.5 text-sm text-foreground hover:bg-surface-alt">
                         {t("nav.profile")}
                       </Link>
+                      {isAdmin && (
+                        <>
+                          <div className="my-1 border-t border-border" />
+                          {ADMINSIDOR.map(([sida, namn]) => (
+                            <Link key={sida} to={`/$locale/admin/${sida}` as never} params={{ locale } as never}
+                              className="block px-3 py-1.5 text-sm text-foreground hover:bg-surface-alt">
+                              {namn}
+                            </Link>
+                          ))}
+                          {!isEditMode && (
+                            <button type="button" onClick={() => { setKontoOpen(false); toggleEditMode(); }}
+                              className="w-full px-3 py-1.5 text-left text-sm text-foreground hover:bg-surface-alt">
+                              ✎ Redigera sidan
+                            </button>
+                          )}
+                        </>
+                      )}
                       <div className="my-1 border-t border-border" />
                       <button
                         type="button"
@@ -364,27 +396,30 @@ function LocaleLayout() {
 
             {/* Mobile hamburger */}
             <button
-              className="xl:hidden p-2 rounded-md hover:bg-primary-foreground/10"
+              type="button"
+              className="xl:hidden flex size-10 flex-col items-center justify-center rounded-md hover:bg-primary-foreground/10"
               onClick={() => setMenuOpen((o) => !o)}
               aria-label={t("nav.menu")}
+              aria-expanded={menuOpen}
+              aria-controls="mobilmeny"
             >
-              <span className="block w-4 h-0.5 bg-primary-foreground mb-1" />
-              <span className="block w-4 h-0.5 bg-primary-foreground mb-1" />
-              <span className="block w-4 h-0.5 bg-primary-foreground" />
+              <span className="mb-1 block h-0.5 w-5 bg-primary-foreground" aria-hidden />
+              <span className="mb-1 block h-0.5 w-5 bg-primary-foreground" aria-hidden />
+              <span className="block h-0.5 w-5 bg-primary-foreground" aria-hidden />
             </button>
           </div>
         </div>
 
         {/* Mobile menu */}
         {menuOpen && (
-          <div className="xl:hidden border-t border-primary-foreground/15 bg-primary px-4 py-3 space-y-1">
+          <nav id="mobilmeny" aria-label={t("nav.menu")} className="xl:hidden max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-primary-foreground/15 bg-primary px-4 py-3 space-y-1">
             {navLinks.map((l) => (
               <Link
                 key={l.to}
                 to={l.to as never}
                 params={{ locale } as never}
                 onClick={() => setMenuOpen(false)}
-                className="block px-3 py-2 rounded-md text-sm text-primary-foreground/80 hover:bg-primary-foreground/10 hover:text-primary-foreground"
+                className="block px-3 py-2.5 rounded-md text-base text-primary-foreground/80 hover:bg-primary-foreground/10 hover:text-primary-foreground"
               >
                 {l.label}
               </Link>
@@ -393,7 +428,7 @@ function LocaleLayout() {
               to="/$locale/machine-builder"
               params={{ locale }}
               onClick={() => setMenuOpen(false)}
-              className="block px-3 py-2 rounded-md text-sm font-semibold text-gold hover:bg-primary-foreground/10"
+              className="block px-3 py-2.5 rounded-md text-base font-semibold text-gold hover:bg-primary-foreground/10"
             >
               ✦ {t("nav.machineBuilder")}
             </Link>
@@ -401,11 +436,11 @@ function LocaleLayout() {
               to="/$locale/shopping-list"
               params={{ locale }}
               onClick={() => setMenuOpen(false)}
-              className="flex items-center gap-2 px-3 py-2 rounded-md text-sm text-primary-foreground/80 hover:bg-primary-foreground/10 hover:text-primary-foreground"
+              className="flex items-center gap-2 px-3 py-2.5 rounded-md text-base text-primary-foreground/80 hover:bg-primary-foreground/10 hover:text-primary-foreground"
             >
               <ShoppingCart className="size-4 inline -mt-0.5 mr-1.5" aria-hidden />{t("nav.shoppingList")}
               {listCount > 0 && (
-                <span className="inline-flex items-center justify-center px-1.5 py-0.5 rounded-full bg-gold text-primary text-[9px] font-black">
+                <span className="inline-flex items-center justify-center px-1.5 py-0.5 rounded-full bg-gold text-primary text-[11px] font-bold">
                   {listCount}
                 </span>
               )}
@@ -431,34 +466,12 @@ function LocaleLayout() {
                     className="block px-3 py-2 text-sm text-primary-foreground/80 hover:text-primary-foreground">
                     {t("claimsPage.title")}
                   </Link>
-                  {isAdmin && (
-                    <>
-                      <Link to={"/$locale/admin/dashboard" as never} params={{ locale } as never} onClick={() => setMenuOpen(false)}
-                        className="block px-3 py-2 text-sm text-primary-foreground/80 hover:text-primary-foreground">
-                        Admin dashboard
-                      </Link>
-                      <Link to={"/$locale/admin/rfq" as never} params={{ locale } as never} onClick={() => setMenuOpen(false)}
-                        className="block px-3 py-2 text-sm text-primary-foreground/80 hover:text-primary-foreground">
-                        RFQ
-                      </Link>
-                      <Link to={"/$locale/admin/orders" as never} params={{ locale } as never} onClick={() => setMenuOpen(false)}
-                        className="block px-3 py-2 text-sm text-primary-foreground/80 hover:text-primary-foreground">
-                        Orderhantering
-                      </Link>
-                      <Link to={"/$locale/admin/claims" as never} params={{ locale } as never} onClick={() => setMenuOpen(false)}
-                        className="block px-3 py-2 text-sm text-primary-foreground/80 hover:text-primary-foreground">
-                        Reklamationer
-                      </Link>
-                      <Link to={"/$locale/admin/products" as never} params={{ locale } as never} onClick={() => setMenuOpen(false)}
-                        className="block px-3 py-2 text-sm text-primary-foreground/80 hover:text-primary-foreground">
-                        Produkter
-                      </Link>
-                      <Link to={"/$locale/admin/crm" as never} params={{ locale } as never} onClick={() => setMenuOpen(false)}
-                        className="block px-3 py-2 text-sm text-primary-foreground/80 hover:text-primary-foreground">
-                        CRM
-                      </Link>
-                    </>
-                  )}
+                  {isAdmin && ADMINSIDOR.map(([sida, namn]) => (
+                    <Link key={sida} to={`/$locale/admin/${sida}` as never} params={{ locale } as never} onClick={() => setMenuOpen(false)}
+                      className="block px-3 py-2 text-sm text-primary-foreground/80 hover:text-primary-foreground">
+                      {namn}
+                    </Link>
+                  ))}
                   <button onClick={async () => { await signOut(); navigate({ to: "/$locale", params: { locale } }); setMenuOpen(false); }}
                     className="block w-full text-left px-3 py-2 text-sm text-primary-foreground/80 hover:text-primary-foreground">
                     {t("common.signOut")}
@@ -471,17 +484,17 @@ function LocaleLayout() {
                 </Link>
               )}
             </div>
-          </div>
+          </nav>
         )}
       </header>
 
-      <main className="flex-1">
+      <main id="innehall" tabIndex={-1} className="flex-1 outline-none">
         <Outlet />
       </main>
 
       {/* Cookie consent banner — GDPR: both options equally prominent */}
       {cookieConsent === null && (
-        <div className="fixed bottom-0 inset-x-0 z-50 bg-card border-t border-border shadow-lg">
+        <div role="region" aria-label={t("cookies.policy")} className="fixed bottom-0 inset-x-0 z-40 bg-card border-t border-border shadow-lg">
           <div className="container-page py-4 flex flex-col sm:flex-row items-start sm:items-center gap-3">
             <div className="flex-1 min-w-0">
               <p className="text-sm text-muted-foreground">{t("cookies.message")}</p>
@@ -496,13 +509,13 @@ function LocaleLayout() {
             <div className="flex items-center gap-2 shrink-0">
               <button
                 onClick={() => acceptCookies("necessary")}
-                className="text-xs px-4 py-2 rounded-md border border-border text-foreground hover:border-info hover:text-info transition font-medium"
+                className="min-h-10 text-sm px-4 py-2 rounded-md border border-border text-foreground hover:border-info hover:text-info transition font-medium"
               >
                 {t("cookies.necessary")}
               </button>
               <button
                 onClick={() => acceptCookies("all")}
-                className="text-xs px-4 py-2 rounded-md border border-info bg-info text-primary-foreground hover:opacity-90 transition font-medium"
+                className="min-h-10 text-sm px-4 py-2 rounded-md border border-info bg-info text-primary-foreground hover:opacity-90 transition font-medium"
               >
                 {t("cookies.accept")}
               </button>
@@ -532,11 +545,11 @@ function LocaleLayout() {
           <div>
             <div className="font-medium text-foreground mb-2">{t("footer.brands")}</div>
             <p className="leading-relaxed">Festo · SMC · Parker · AVENTICS · Bosch Rexroth · Norgren · Metal Work · Camozzi</p>
-            <p className="mt-2 text-[11px]">{t("footer.productTypes")}</p>
+            <p className="mt-2">{t("footer.productTypes")}</p>
           </div>
         </div>
         <Bolagsrad locale={locale} />
-        <div className="container-page mt-4 pt-4 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-muted-foreground">
+        <div className="container-page mt-4 pt-4 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-muted-foreground">
           <span>© {new Date().getFullYear()} {t("common.appName")} — {t("footer.copyright")}</span>
           <div className="flex flex-wrap gap-4 justify-center sm:justify-end">
             <Link to="/$locale/om-oss" params={{ locale }} className="hover:text-info transition">{t("footer.about")}</Link>
@@ -558,31 +571,6 @@ function LocaleLayout() {
   );
 }
 
-const SAKNAS: Record<string, { rubrik: string; text: string; hem: string; katalog: string }> = {
-  sv: { rubrik: "Sidan finns inte", text: "Länken kan vara gammal, eller så har sidan flyttats.", hem: "Till startsidan", katalog: "Till katalogen" },
-  en: { rubrik: "Page not found", text: "The link may be old, or the page has moved.", hem: "Home", katalog: "Catalogue" },
-  de: { rubrik: "Seite nicht gefunden", text: "Der Link ist vielleicht veraltet, oder die Seite wurde verschoben.", hem: "Startseite", katalog: "Katalog" },
-  es: { rubrik: "Página no encontrada", text: "Puede que el enlace sea antiguo o que la página se haya movido.", hem: "Inicio", katalog: "Catálogo" },
-};
-
-function SidanSaknas() {
-  const path = typeof window !== "undefined" ? window.location.pathname : "";
-  const locale = (path.match(/^\/(sv|en|de|es)\b/)?.[1] ?? "sv") as Locale;
-  const x = SAKNAS[locale] ?? SAKNAS.sv;
-  return (
-    <div className="flex min-h-[60vh] items-center justify-center px-4">
-      <div className="text-center max-w-md">
-        <h1 className="text-2xl font-semibold">{x.rubrik}</h1>
-        <p className="mt-2 text-sm text-muted-foreground">{x.text}</p>
-        <div className="mt-4 flex justify-center gap-4 text-sm">
-          <Link to="/$locale" params={{ locale }} className="underline hover:text-info">{x.hem}</Link>
-          <Link to="/$locale/products" params={{ locale }} className="underline hover:text-info">{x.katalog}</Link>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 /**
  * Vem som säljer, i sidfoten på varje sida. Kundgranskningen 2026-11-13: tolv
  * av tjugo kunder hittade inget organisationsnummer, ingen adress och ingen
@@ -596,7 +584,7 @@ function Bolagsrad({ locale }: { locale: Locale }) {
   const epost = b?.email || "info@maskinval.se";
   const text = locale === "sv" ? "Kontakt och företagsuppgifter" : locale === "de" ? "Kontakt und Firmenangaben" : locale === "es" ? "Contacto y datos de la empresa" : "Contact and company details";
   return (
-    <div className="container-page mt-6 text-[11px] text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1">
+    <div className="container-page mt-6 text-xs text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1">
       <span>{visningsnamn(b)}</span>
       <a href={`mailto:${epost}`} className="hover:text-info transition">{epost}</a>
       <Link to="/$locale/kontakt" params={{ locale }} className="hover:text-info transition">{text}</Link>

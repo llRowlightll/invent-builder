@@ -1,3 +1,4 @@
+import { sidMeta } from "@/lib/sidmeta";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { z } from "zod";
@@ -12,26 +13,7 @@ import { textParam } from "@/lib/sokparam";
 
 export const Route = createFileRoute("/$locale/compare")({
   validateSearch: z.object({ skus: textParam() }),
-  head: ({ params }) => {
-    const locale = params.locale;
-    const t = makeT(locale as Locale);
-    return {
-      meta: [
-        { title: `${t("nav.compare")} — ${t("common.appName")}` },
-        { name: "description", content: "Jämför pneumatiska cylindrar och aktuatorer sida vid sida. Se skillnader i specs, IP-klass, slag och kraft mellan Festo, SMC, Parker, Bosch Rexroth och fler." },
-        { property: "og:title", content: `${t("nav.compare")} — ${t("common.appName")}` },
-        { property: "og:url", content: `${SITE}/${locale}/compare` },
-        // Varje kombination av artiklar blir en egen adress (?skus=...), och
-        // Google lade 2 000+ sådana i "genomsökt, inte indexerad" (2026-11-17).
-        // Länkarna följs, sidorna indexeras inte.
-        { name: "robots", content: "noindex, follow" },
-      ],
-      links: [
-        { rel: "canonical", href: `${SITE}/${locale}/compare` },
-        ...hreflangLinks("compare"),
-      ],
-    };
-  },
+  head: ({ params }) => sidMeta("compare", params.locale),
   component: ComparePage,
 });
 

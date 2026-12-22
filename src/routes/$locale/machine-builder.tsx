@@ -1,3 +1,4 @@
+import { sidMeta } from "@/lib/sidmeta";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { aiVarning } from "@/lib/ai-varning";
 import { lazy, Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
@@ -38,15 +39,7 @@ export const Route = createFileRoute("/$locale/machine-builder")({
   // ?fabrikat=smc förväljer "bara SMC", så en länk kan leda rakt in i det läget.
   validateSearch: (search: Record<string, unknown>): { fabrikat?: string } =>
     typeof search.fabrikat === "string" ? { fabrikat: search.fabrikat } : {},
-  head: ({ params }) => {
-    const t = makeT(params.locale as Locale);
-    return {
-      meta: [
-        { title: `${t("nav.machineBuilder")} — ${t("common.appName")}` },
-        { name: "description", content: t("machineBuilder.metaDesc") },
-      ],
-    };
-  },
+  head: ({ params }) => sidMeta("machine-builder", params.locale),
   component: MachineBuilderPage,
 });
 

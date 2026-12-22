@@ -1,3 +1,4 @@
+import { sidMeta } from "@/lib/sidmeta";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { aiVarning } from "@/lib/ai-varning";
 import { useEffect, useRef, useState } from "react";
@@ -24,28 +25,7 @@ export const Route = createFileRoute("/$locale/chat")({
   validateSearch: (search: Record<string, unknown>) => ({
     q: typeof search.q === "string" ? search.q : undefined,
   }),
-  head: ({ params }) => {
-    const locale = params.locale;
-    const t = makeT(locale as Locale);
-    // Kanonisk adress och språkversioner saknades (indexeringen 2026-11-19).
-    const beskrivning: Record<string, string> = {
-      sv: "AI-ingenjören hjälper dig hitta rätt industrikomponent. Beskriv din applikation på svenska eller engelska.",
-      en: "The AI engineer helps you find the right industrial component. Describe your application in your own words.",
-      de: "Der KI-Ingenieur hilft Ihnen, die richtige Industriekomponente zu finden. Beschreiben Sie Ihre Anwendung mit eigenen Worten.",
-      es: "El ingeniero de IA le ayuda a encontrar el componente industrial adecuado. Describa su aplicación con sus propias palabras.",
-    };
-    return {
-      meta: [
-        { title: `${t("nav.chat")} — ${t("common.appName")}` },
-        { name: "description", content: beskrivning[locale] ?? beskrivning.en },
-        { property: "og:url", content: `${SITE}/${locale}/chat` },
-      ],
-      links: [
-        { rel: "canonical", href: `${SITE}/${locale}/chat` },
-        ...hreflangLinks("chat"),
-      ],
-    };
-  },
+  head: ({ params }) => sidMeta("chat", params.locale),
   component: ChatPage,
 });
 

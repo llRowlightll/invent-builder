@@ -62,14 +62,17 @@ const TEXT: Record<string, Text> = {
   },
 };
 
+/** "Om Maskinval" bär redan namnet. */
+const sidtitel = (t: string) => (t.includes("Maskinval") ? t : `${t} — Maskinval`);
+
 export const Route = createFileRoute("/$locale/om-oss")({
   head: ({ params }) => {
     const x = TEXT[params.locale] ?? TEXT.en;
     return {
       meta: [
-        { title: `${x.titel} — Maskinval` },
+        { title: sidtitel(x.titel) },
         { name: "description", content: x.meta },
-        { property: "og:title", content: `${x.titel} — Maskinval` },
+        { property: "og:title", content: sidtitel(x.titel) },
         { property: "og:description", content: x.meta },
         { property: "og:url", content: `${SITE}/${params.locale}/om-oss` },
       ],

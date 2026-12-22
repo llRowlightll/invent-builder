@@ -1,3 +1,4 @@
+import { sidMeta } from "@/lib/sidmeta";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { fetchCompanySettings } from "@/lib/company-settings";
@@ -7,15 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { rensaUtkast, useUtkast } from "@/lib/utkast";
 
 export const Route = createFileRoute("/$locale/talk")({
-  head: ({ params }) => {
-    const t = makeT(params.locale as Locale);
-    return {
-      meta: [
-        { title: `${t("talk.title")} — ${t("common.appName")}` },
-        { name: "description", content: t("talk.lead") },
-      ],
-    };
-  },
+  head: ({ params }) => sidMeta("talk", params.locale),
   // ?till=manniska öppnar fliken för ett meddelande till en människa, och q
   // fyller i meddelandet (PLC-modulens "Hjälp av automationsingenjör").
   validateSearch: (s: Record<string, unknown>): { till?: "manniska"; q?: string } => ({

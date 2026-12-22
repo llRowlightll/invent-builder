@@ -1,3 +1,4 @@
+import { sidMeta } from "@/lib/sidmeta";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { makeT, type Locale } from "@/lib/i18n";
@@ -22,9 +23,7 @@ import {
 } from "@/lib/cart";
 
 export const Route = createFileRoute("/$locale/shopping-list")({
-  head: ({ params }) => ({
-    meta: [{ name: "robots", content: "noindex,follow" }, { title: `${makeT(params.locale as Locale)("shoppingList.title")} — ${makeT(params.locale as Locale)("common.appName")}` }],
-  }),
+  head: ({ params }) => sidMeta("shopping-list", params.locale),
   component: ShoppingListPage,
 });
 

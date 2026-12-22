@@ -1,3 +1,4 @@
+import { sidMeta } from "@/lib/sidmeta";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { z } from "zod";
@@ -10,15 +11,7 @@ import { textParam } from "@/lib/sokparam";
 
 export const Route = createFileRoute("/$locale/claims")({
   validateSearch: z.object({ order: textParam() }),
-  head: ({ params }) => {
-    const t = makeT(params.locale as Locale);
-    return {
-      meta: [
-        { title: `${t("claimsPage.title")} — ${t("common.appName")}` },
-        { name: "description", content: t("claimsPage.subtitle") },
-      ],
-    };
-  },
+  head: ({ params }) => sidMeta("claims", params.locale),
   component: ClaimsPage,
 });
 

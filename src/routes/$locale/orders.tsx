@@ -1,3 +1,4 @@
+import { sidMeta } from "@/lib/sidmeta";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { makeT, type Locale } from "@/lib/i18n";
@@ -6,12 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { ClipboardList, FileText, Inbox, Package, Receipt, Truck } from "lucide-react";
 
 export const Route = createFileRoute("/$locale/orders")({
-  head: () => ({
-    meta: [
-      { title: "Mina ordrar — Maskinval" },
-      { name: "robots", content: "noindex" },
-    ],
-  }),
+  head: ({ params }) => sidMeta("orders", params.locale),
   component: OrdersPage,
 });
 

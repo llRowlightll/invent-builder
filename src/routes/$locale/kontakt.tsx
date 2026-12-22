@@ -1,3 +1,4 @@
+import { sidMeta } from "@/lib/sidmeta";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { fetchCompanySettings, visningsnamn, type CompanySettings } from "@/lib/company-settings";
 import type { Locale } from "@/lib/i18n";
@@ -56,15 +57,7 @@ const TEXT: Record<string, Text> = {
 };
 
 export const Route = createFileRoute("/$locale/kontakt")({
-  head: ({ params }) => {
-    const x = TEXT[params.locale] ?? TEXT.en;
-    return {
-      meta: [
-        { title: `${x.titel} — Maskinval` },
-        { name: "robots", content: "noindex, follow" },
-      ],
-    };
-  },
+  head: ({ params }) => sidMeta("kontakt", params.locale),
   loader: async (): Promise<{ bolag: CompanySettings | null }> => {
     try {
       return { bolag: await fetchCompanySettings() };

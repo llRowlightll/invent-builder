@@ -1,3 +1,4 @@
+import { sidMeta } from "@/lib/sidmeta";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -31,15 +32,7 @@ function validateSwedishOrgNumber(orgNr: string): boolean {
 type OrgStatus = "idle" | "checking" | "valid" | "invalid";
 
 export const Route = createFileRoute("/$locale/signup")({
-  head: ({ params }) => {
-    const t = makeT(params.locale as Locale);
-    return {
-      meta: [
-        { title: `${t("auth.signupTitle")} — ${t("common.appName")}` },
-        { name: "description", content: t("auth.signupSubtitle") },
-      ],
-    };
-  },
+  head: ({ params }) => sidMeta("signup", params.locale),
   component: SignupPage,
 });
 

@@ -1,3 +1,4 @@
+import { sidMeta } from "@/lib/sidmeta";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { z } from "zod";
@@ -8,15 +9,7 @@ import { textParam } from "@/lib/sokparam";
 
 export const Route = createFileRoute("/$locale/login")({
   validateSearch: z.object({ redirect: textParam() }),
-  head: ({ params }) => {
-    const t = makeT(params.locale as Locale);
-    return {
-      meta: [
-        { title: `${t("auth.loginTitle")} — ${t("common.appName")}` },
-        { name: "description", content: t("auth.loginSubtitle") },
-      ],
-    };
-  },
+  head: ({ params }) => sidMeta("login", params.locale),
   component: LoginPage,
 });
 

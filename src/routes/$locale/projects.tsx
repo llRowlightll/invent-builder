@@ -1,3 +1,4 @@
+import { sidMeta } from "@/lib/sidmeta";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { makeT, type Locale } from "@/lib/i18n";
@@ -9,12 +10,7 @@ import { hamtaPublikaPriser } from "@/lib/priser-hamta";
 import { FileText, Ruler } from "lucide-react";
 
 export const Route = createFileRoute("/$locale/projects")({
-  head: () => ({
-    meta: [
-      { title: "Mina projekt — Maskinval" },
-      { name: "robots", content: "noindex" },
-    ],
-  }),
+  head: ({ params }) => sidMeta("projects", params.locale),
   component: ProjectsPage,
 });
 

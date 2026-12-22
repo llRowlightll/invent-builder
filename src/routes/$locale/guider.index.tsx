@@ -1,23 +1,11 @@
+import { sidMeta } from "@/lib/sidmeta";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { makeT, type Locale } from "@/lib/i18n";
 import { GUIDES } from "@/lib/guides";
 import { SITE, hreflangLinks } from "@/lib/site";
 
 export const Route = createFileRoute("/$locale/guider/")({
-  head: ({ params }) => ({
-    meta: [
-      { title: "Guider — pneumatik & automation | Maskinval" },
-      {
-        name: "description",
-        content:
-          "Köpguider för pneumatik och automation: dimensionera cylinder för vertikal eller horisontell last, välja ventil och gripdon, beräkna luftförbrukning, IP-klass och ATEX, och välja mellan elektrisk och pneumatisk aktuator.",
-      },
-    ],
-    links: [
-      { rel: "canonical", href: `${SITE}/${(params as { locale: string }).locale}/guider` },
-      ...hreflangLinks("guider"),
-    ],
-  }),
+  head: ({ params }) => sidMeta("guider", params.locale),
   component: GuidesIndex,
 });
 

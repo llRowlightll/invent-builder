@@ -49,7 +49,11 @@
     "assemblies": "Sammansättningar",
     "new": "Nyheter",
     "profile": "Profil",
-    "menu": "Meny"
+    "menu": "Meny",
+    "language": "Språk",
+    "skipToContent": "Hoppa till innehållet",
+    "addedToCart": "Tillagd i korgen",
+    "viewCart": "Till korgen"
   },
   "landing": {
     "heroTitle": "Hitta rätt industrikomponent. Snabbt.",

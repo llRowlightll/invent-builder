@@ -1,3 +1,4 @@
+import { sidMeta } from "@/lib/sidmeta";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Fragment } from "react";
 import { makeT, type Locale } from "@/lib/i18n";
@@ -39,20 +40,7 @@ import { OFFERT_GILTIG_DAGAR, RETUR, VILLKOR_DATUM, VILLKOR_VERSION } from "@/li
  * och telefon ska inte gå att söka fram tillsammans med Maskinval.
  */
 export const Route = createFileRoute("/$locale/terms")({
-  head: ({ params }) => {
-    const sv = params.locale === "sv";
-    return {
-      meta: [
-        { title: sv ? "Allmänna villkor — Maskinval" : "Terms and conditions — Maskinval" },
-        {
-          name: "description",
-          content: sv
-            ? "Maskinvals allmänna villkor för användning av plattformen och köp av industrikomponenter."
-            : "Maskinval's terms and conditions for using the platform and buying industrial components.",
-        },
-      ],
-    };
-  },
+  head: ({ params }) => sidMeta("terms", params.locale),
   // Standardfrakten (admin → Inställningar) i avsnitt 3, i sidans HTML.
   loader: async (): Promise<{ frakt: number | null }> => {
     try {

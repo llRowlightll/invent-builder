@@ -49,7 +49,11 @@
     "assemblies": "Baugruppen",
     "new": "Neuheiten",
     "profile": "Profil",
-    "menu": "Menü"
+    "menu": "Menü",
+    "language": "Sprache",
+    "skipToContent": "Zum Inhalt springen",
+    "addedToCart": "In den Warenkorb gelegt",
+    "viewCart": "Zum Warenkorb"
   },
   "landing": {
     "heroTitle": "Die richtige Industriekomponente. Schnell.",

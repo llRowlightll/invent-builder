@@ -1,3 +1,4 @@
+import { sidMeta } from "@/lib/sidmeta";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -9,15 +10,7 @@ import { BomTable, ValidationList } from "@/components/Bom";
 import { aiExtractRequirements, aiExplain } from "@/lib/ai.functions";
 
 export const Route = createFileRoute("/$locale/project")({
-  head: ({ params }) => {
-    const t = makeT(params.locale as Locale);
-    return {
-      meta: [
-        { title: `${t("project.title")} — ${t("common.appName")}` },
-        { name: "description", content: t("project.intro") },
-      ],
-    };
-  },
+  head: ({ params }) => sidMeta("project", params.locale),
   component: ProjectPage,
 });
 

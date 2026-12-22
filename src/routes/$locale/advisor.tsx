@@ -1,3 +1,4 @@
+import { sidMeta } from "@/lib/sidmeta";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { makeT, type Locale } from "@/lib/i18n";
@@ -32,21 +33,7 @@ export const Route = createFileRoute("/$locale/advisor")({
   validateSearch: (search: Record<string, unknown>) => ({
     q: typeof search.q === "string" ? search.q : undefined,
   }),
-  head: ({ params }) => {
-    const locale = params.locale;
-    const t = makeT(locale as Locale);
-    return {
-      meta: [
-        { title: `Produktrådgivare — ${t("common.appName")}` },
-        { name: "description", content: locale === "sv" ? "Beskriv din applikation så föreslår AI komponenter ur katalogen, till exempel cylinder, ventil och anslutningar, utifrån dina krav." : "Describe your application and AI suggests components from the catalogue, such as cylinder, valve and fittings, based on your requirements." },
-        { property: "og:url", content: `${SITE}/${locale}/advisor` },
-      ],
-      links: [
-        { rel: "canonical", href: `${SITE}/${locale}/advisor` },
-        ...hreflangLinks("advisor"),
-      ],
-    };
-  },
+  head: ({ params }) => sidMeta("advisor", params.locale),
   component: AdvisorPage,
 });
 

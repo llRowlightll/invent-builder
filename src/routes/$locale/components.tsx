@@ -1,18 +1,11 @@
+import { sidMeta } from "@/lib/sidmeta";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { makeT, translate, type Locale, type TKey } from "@/lib/i18n";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/$locale/components")({
-  head: ({ params }) => {
-    const t = makeT(params.locale as Locale);
-    return {
-      meta: [
-        { title: `${t("components.title")} — ${t("common.appName")}` },
-        { name: "description", content: t("components.lead") },
-      ],
-    };
-  },
+  head: ({ params }) => sidMeta("components", params.locale),
   component: ComponentsPage,
   validateSearch: (s: Record<string, unknown>) => ({
     cat: typeof s.cat === "string" ? s.cat : undefined,

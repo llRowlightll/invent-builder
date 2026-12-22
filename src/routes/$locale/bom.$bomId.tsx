@@ -9,7 +9,7 @@ import { BomTable, bomToCsv, downloadCsv, bomToEmailText } from "@/components/Bo
 
 export const Route = createFileRoute("/$locale/bom/$bomId")({
   head: ({ params }) => ({
-    meta: [{ title: `BOM ${params.bomId.slice(0, 8)} — ${makeT(params.locale as Locale)("common.appName")}` }],
+    meta: [{ name: "robots", content: "noindex, nofollow" }, { title: `BOM ${params.bomId.slice(0, 8)} — ${makeT(params.locale as Locale)("common.appName")}` }],
   }),
   component: BomPage,
 });

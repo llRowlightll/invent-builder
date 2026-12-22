@@ -23,7 +23,7 @@ export const Route = createFileRoute("/$locale/configurator/schema/$schemaId")({
   head: ({ params }) => {
     const t = makeT(params.locale as Locale);
     return {
-      meta: [{ title: `${t("configurator.title")} — ${params.schemaId}` }],
+      meta: [{ name: "robots", content: "noindex, nofollow" }, { title: `${t("configurator.title")} — ${params.schemaId}` }],
     };
   },
   component: ConfiguratorRunner,
