@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 import type { Bekraftelse } from "@/lib/plc/modell";
 import { Statusmarke } from "@/components/design/Statusmarke";
 
-export type Tx = (sv: string, en: string) => string;
+export type Tx = (sv: string, en: string, varden?: readonly unknown[]) => string;
 
 const FALTKLASS = "mt-1 w-full px-2.5 py-1.5 rounded-lg border border-input bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-cta/40";
 
@@ -51,10 +51,10 @@ export function Val<T extends string>({ id, etikett, value, onChange, alternativ
  */
 export function Statusbricka({ tx, status, orsak }: { tx: Tx; status: Bekraftelse; orsak?: string }) {
   return status === "bekraftad"
-    ? <Statusmarke tillstand="bekraftat" text={tx("Bekräftad", "Confirmed")} locale={tx("sv", "en")} title={orsak} />
+    ? <Statusmarke tillstand="bekraftat" text={tx("Bekräftad", "Confirmed")} locale="sv" title={orsak} />
     : status === "inaktuell"
-      ? <Statusmarke tillstand="komplettering" text={tx("Inaktuell", "Outdated")} locale={tx("sv", "en")} title={orsak} />
-      : <Statusmarke tillstand="forslag" text={tx("Förslag", "Proposal")} locale={tx("sv", "en")} title={orsak} />;
+      ? <Statusmarke tillstand="komplettering" text={tx("Inaktuell", "Outdated")} locale="sv" title={orsak} />
+      : <Statusmarke tillstand="forslag" text={tx("Förslag", "Proposal")} locale="sv" title={orsak} />;
 }
 
 /**

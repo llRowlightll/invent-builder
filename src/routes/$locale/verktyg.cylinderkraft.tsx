@@ -1,3 +1,4 @@
+import { talsprak } from "@/lib/oversatt";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { Calculator } from "lucide-react";
@@ -52,20 +53,38 @@ const TEXT: Record<string, T> = {
     metaBeskrivning: "Calculate force and air consumption for a pneumatic cylinder: theoretical and usable force on extend and retract, minimum bore for a load, and Nl/min.",
     formler: "Formulas: force = π/4 · d² · p, usable force = force · 0.75. Air per stroke = stroke volume · (p + 1.013) / 1.013; the rod is deducted on the return stroke.",
   },
-};
-TEXT.de = { ...TEXT.en,
-  titel: "Zylinderrechner: Kraft und Luftverbrauch",
-  ingress: "Berechnen Sie die Kraft eines Pneumatikzylinders und seinen Luftverbrauch. Dieselbe Berechnung wie im Maschinenbaukasten.",
-  borr: "Kolben-Ø", tryck: "Druck (bar)", slag: "Hub (mm)", cykler: "Doppelhübe pro Minute", last: "Last (kg)",
-  kraft: "Kraft", ut: "Ausfahren", in: "Einfahren", teoretisk: "Theoretisch", anvandbar: "Nutzbar", luft: "Luftverbrauch",
-  metaBeskrivning: "Kraft und Luftverbrauch eines Pneumatikzylinders berechnen: theoretische und nutzbare Kraft, minimaler Kolbendurchmesser für eine Last und Nl/min.",
-};
-TEXT.es = { ...TEXT.en,
-  titel: "Calculadora de cilindros: fuerza y consumo de aire",
-  ingress: "Calcule la fuerza de un cilindro neumático y cuánto aire consume. El mismo cálculo que usa el constructor de máquinas.",
-  borr: "Diámetro", tryck: "Presión (bar)", slag: "Carrera (mm)", cykler: "Ciclos dobles por minuto", last: "Carga (kg)",
-  kraft: "Fuerza", ut: "Avance", in: "Retroceso", teoretisk: "Teórica", anvandbar: "Útil", luft: "Consumo de aire",
-  metaBeskrivning: "Calcule la fuerza y el consumo de aire de un cilindro neumático: fuerza teórica y útil, diámetro mínimo para una carga y Nl/min.",
+  de: {
+    titel: "Zylinderrechner: Kraft und Luftverbrauch",
+    ingress: "Berechnen Sie die Kraft eines Pneumatikzylinders und seinen Luftverbrauch. Dieselbe Berechnung wie im Maschinenbaukasten.",
+    borr: "Kolbendurchmesser", tryck: "Druck (bar)", slag: "Hub (mm)", cykler: "Doppelhübe pro Minute", last: "Last (kg)",
+    lastHjalp: "0 eingeben, wenn Sie nur die Kraft sehen möchten.", stang: "Kolbenstange (mm)", stangHjalp: "Standard nach ISO 6432 und ISO 15552. Ändern Sie den Wert, wenn Ihr Zylinder davon abweicht.",
+    kraft: "Kraft", ut: "Ausfahren", in: "Einfahren", teoretisk: "Theoretisch", anvandbar: "Nutzbar",
+    anvandbarHjalp: "Die nutzbare Kraft berücksichtigt die Dichtungsreibung (Wirkungsgrad 0,75). Vergleichen Sie eine Anforderung immer damit, nicht mit dem theoretischen Katalogwert.",
+    krav: "Erforderliche Kraft für die Last (× 9,81 × Sicherheitsfaktor 2)", racker: "Der Kolbendurchmesser reicht bei diesem Druck für die Last.",
+    rackerInte: (d) => d ? `Der Kolbendurchmesser reicht nicht. Kleinster Standarddurchmesser bei diesem Druck: Ø${d}.` : "Kein Standarddurchmesser bis Ø200 reicht bei diesem Druck.",
+    luft: "Luftverbrauch", perCykel: "Nl pro Doppelhub", perMin: "Nl/min", energi: "Strom für die Drucklufterzeugung",
+    energiHjalp: "Etwa 0,10–0,12 kWh pro Nm³ bei 7 bar. Leckage und Überdruck kommen hinzu.",
+    hitta: (d) => `Zylinder Ø${d} aller Marken`, bygg: "Ganze Maschine beschreiben",
+    guideKraft: "Leitfaden: Pneumatikzylinder auslegen (Englisch)", guideLuft: "Leitfaden: Luftverbrauch berechnen (Englisch)",
+    metaBeskrivning: "Kraft und Luftverbrauch eines Pneumatikzylinders berechnen: theoretische und nutzbare Kraft, minimaler Kolbendurchmesser für eine Last und Nl/min.",
+    formler: "Formeln: Kraft = π/4 · d² · p, nutzbare Kraft = Kraft · 0,75. Luft pro Hub = Hubvolumen · (p + 1,013) / 1,013; beim Rückhub wird die Kolbenstange abgezogen.",
+  },
+  es: {
+    titel: "Calculadora de cilindros: fuerza y consumo de aire",
+    ingress: "Calcule la fuerza de un cilindro neumático y cuánto aire consume. El mismo cálculo que usa el constructor de máquinas.",
+    borr: "Diámetro", tryck: "Presión (bar)", slag: "Carrera (mm)", cykler: "Ciclos dobles por minuto", last: "Carga (kg)",
+    lastHjalp: "Deje 0 si solo quiere ver la fuerza.", stang: "Vástago (mm)", stangHjalp: "Estándar según ISO 6432 e ISO 15552. Cámbielo si su cilindro es distinto.",
+    kraft: "Fuerza", ut: "Avance", in: "Retroceso", teoretisk: "Teórica", anvandbar: "Útil",
+    anvandbarHjalp: "La fuerza útil descuenta la fricción de las juntas (rendimiento 0,75). Compare siempre un requisito con ella, no con el valor teórico del catálogo.",
+    krav: "Fuerza necesaria para la carga (× 9,81 × factor de seguridad 2)", racker: "El diámetro es suficiente para la carga a esta presión.",
+    rackerInte: (d) => d ? `El diámetro no es suficiente. Diámetro estándar mínimo a esta presión: Ø${d}.` : "Ningún diámetro estándar hasta Ø200 es suficiente a esta presión.",
+    luft: "Consumo de aire", perCykel: "Nl por ciclo doble", perMin: "Nl/min", energi: "Electricidad para producir el aire",
+    energiHjalp: "Aproximadamente 0,10–0,12 kWh por Nm³ a 7 bar. Las fugas y la sobrepresión se suman.",
+    hitta: (d) => `Cilindros de Ø${d} de todas las marcas`, bygg: "Describir la máquina completa",
+    guideKraft: "Guía: dimensionar un cilindro neumático (en inglés)", guideLuft: "Guía: calcular el consumo de aire (en inglés)",
+    metaBeskrivning: "Calcule la fuerza y el consumo de aire de un cilindro neumático: fuerza teórica y útil, diámetro mínimo para una carga y Nl/min.",
+    formler: "Fórmulas: fuerza = π/4 · d² · p, fuerza útil = fuerza · 0,75. Aire por carrera = volumen de la carrera · (p + 1,013) / 1,013; en el retroceso se descuenta el vástago.",
+  },
 };
 
 export const Route = createFileRoute("/$locale/verktyg/cylinderkraft")({
@@ -87,7 +106,7 @@ export const Route = createFileRoute("/$locale/verktyg/cylinderkraft")({
 });
 
 function tal(n: number, locale: string, dec = 0): string {
-  return n.toLocaleString(locale === "sv" ? "sv-SE" : locale, { maximumFractionDigits: dec, minimumFractionDigits: dec });
+  return n.toLocaleString(talsprak(locale), { maximumFractionDigits: dec, minimumFractionDigits: dec });
 }
 
 function Cylinderraknare() {
@@ -127,11 +146,11 @@ function Cylinderraknare() {
         <label className="text-sm"><span className="text-muted-foreground">{x.cykler}</span><div className="mt-1">{nummer(cykler, setCykler, 0, 1)}</div></label>
         <label className="text-sm">
           <span className="text-muted-foreground">{x.last}</span><div className="mt-1">{nummer(last, setLast, 0, 1)}</div>
-          <span className="mt-1 block text-[11px] text-muted-foreground">{x.lastHjalp}</span>
+          <span className="mt-1 block text-xs text-muted-foreground">{x.lastHjalp}</span>
         </label>
         <label className="text-sm">
           <span className="text-muted-foreground">{x.stang}</span><div className="mt-1">{nummer(kolvstang, (n) => setStang(n), 0, 1)}</div>
-          <span className="mt-1 block text-[11px] text-muted-foreground">{x.stangHjalp}</span>
+          <span className="mt-1 block text-xs text-muted-foreground">{x.stangHjalp}</span>
         </label>
       </div>
 
@@ -145,7 +164,7 @@ function Cylinderraknare() {
               <tr><td>{x.in}</td><td className="text-right">{tal(r.teoretiskInN, locale)} N</td><td className="text-right font-semibold">{tal(r.anvandbarInN, locale)} N</td></tr>
             </tbody>
           </table>
-          <p className="mt-2 text-[11px] text-muted-foreground leading-snug">{x.anvandbarHjalp}</p>
+          <p className="mt-2 text-xs text-muted-foreground leading-snug">{x.anvandbarHjalp}</p>
           {r.kravN > 0 && (
             <div className={`mt-3 rounded-md px-3 py-2 text-sm ${r.racker ? "bg-success-surface text-success-deep" : "bg-warning-surface text-warning-deep"}`}>
               <div className="text-xs">{x.krav}: <span className="font-semibold tabular-nums">{tal(r.kravN, locale)} N</span></div>
@@ -160,11 +179,11 @@ function Cylinderraknare() {
             <dt className="text-muted-foreground">{x.perMin}</dt><dd className="text-right font-semibold">{tal(r.nlPerMin, locale, 0)}</dd>
             <dt className="text-muted-foreground">{x.energi}</dt><dd className="text-right">{tal(r.kwhPerTimme[0], locale, 2)}–{tal(r.kwhPerTimme[1], locale, 2)} kWh/h</dd>
           </dl>
-          <p className="mt-2 text-[11px] text-muted-foreground leading-snug">{x.energiHjalp}</p>
+          <p className="mt-2 text-xs text-muted-foreground leading-snug">{x.energiHjalp}</p>
         </div>
       </section>
 
-      <p className="mt-4 text-[11px] text-muted-foreground leading-snug max-w-3xl">{x.formler}</p>
+      <p className="mt-4 text-xs text-muted-foreground leading-snug max-w-3xl">{x.formler}</p>
 
       <div className="mt-6 flex flex-wrap gap-3 text-sm">
         <Link to="/$locale/products" params={{ locale }} search={{ category: "cylinder", borr: String(r.minstaBorrMm && !r.racker ? r.minstaBorrMm : borr) } as never}

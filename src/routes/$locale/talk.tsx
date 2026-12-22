@@ -1,3 +1,4 @@
+import { oversatt } from "@/lib/oversatt";
 import { sidMeta } from "@/lib/sidmeta";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -96,7 +97,7 @@ function TalkPage() {
             <p className="text-sm text-foreground">
               {t("talk.ringOss")}{" "}
               <Link to="/$locale/kontakt" params={{ locale }} className="font-medium text-info hover:underline">
-                {locale === "sv" ? "numret står på kontaktsidan" : locale === "de" ? "Nummer auf der Kontaktseite" : locale === "es" ? "número en la página de contacto" : "number on the contact page"}
+                {oversatt(locale, "numret står på kontaktsidan", "the number is on the contact page")}
               </Link>
             </p>
           )}

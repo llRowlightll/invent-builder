@@ -35,7 +35,7 @@ export function Steg4Signaler({ tx, underlag, sattSignaler, sattParametrar }: {
     const { lista, nya } = sammanfoga(underlag.signaler, foreslaSignaler(underlag.importerat));
     sattSignaler(lista);
     setMeddelande(nya > 0
-      ? tx(`${nya} nya signaler föreslagna ur stycklistan.`, `${nya} new signals proposed from the bill of materials.`)
+      ? tx("{0} nya signaler föreslagna ur stycklistan.", "{0} new signals proposed from the bill of materials.", [nya])
       : tx("Inga nya förslag: allt i stycklistan finns redan i listan.", "No new proposals: everything in the bill of materials is already listed."));
   }
   function laggTill() {
@@ -51,7 +51,7 @@ export function Steg4Signaler({ tx, underlag, sattSignaler, sattParametrar }: {
     }
     const { lista, nya } = sammanfoga(underlag.parametrar, foreslaParametrar(underlag.steg));
     sattParametrar(lista);
-    setPMeddelande(tx(`${nya} nya parametrar föreslagna.`, `${nya} new parameters proposed.`));
+    setPMeddelande(tx("{0} nya parametrar föreslagna.", "{0} new parameters proposed.", [nya]));
   }
 
   return (

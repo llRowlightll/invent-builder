@@ -1,3 +1,4 @@
+import { oversatt } from "@/lib/oversatt";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { ArrowLeftRight } from "lucide-react";
 import { loadCatalog } from "@/lib/catalog";
@@ -106,8 +107,8 @@ export const Route = createFileRoute("/$locale/motsvarighet/$sku")({
     const g = cylindergrupp(produkt);
     return {
       produkt,
-      rader: lika.map((x) => ({ p: x.p, etikett: sv ? x.etikett.sv : x.etikett.en })),
-      grupp: g ? gruppnamn(g.grupp, sv) : null,
+      rader: lika.map((x) => ({ p: x.p, etikett: oversatt(params.locale, x.etikett.sv, x.etikett.en) })),
+      grupp: g ? gruppnamn(g.grupp, params.locale) : null,
       representant: motsvarighetsrepresentant(produkt, katalog).sku,
     };
   },

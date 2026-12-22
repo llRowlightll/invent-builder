@@ -39,7 +39,7 @@ export function Steg5Sekvens({ tx, underlag, sattSteg, andraFunktion }: {
     }
     const { lista, nya } = sammanfoga(underlag.steg, forslag);
     sattSteg(lista);
-    setMeddelande(tx(`${nya} nya steg föreslagna.`, `${nya} new steps proposed.`));
+    setMeddelande(tx("{0} nya steg föreslagna.", "{0} new steps proposed.", [nya]));
   }
   const ob = underlag.funktion.obligatoriska;
 
@@ -188,7 +188,7 @@ export function Steg5Sekvens({ tx, underlag, sattSteg, andraFunktion }: {
 
                   {/* Övergången till nästa steg: villkoret står mellan korten,
                       där det gäller -- inte som ett fält bland andra. */}
-                  <div className="flex items-stretch gap-3 py-1.5 pl-[1.35rem]" aria-label={tx(`Övergång från ${rubrik}`, `Transition from ${rubrik}`)}>
+                  <div className="flex items-stretch gap-3 py-1.5 pl-[1.35rem]" aria-label={tx("Övergång från {0}", "Transition from {0}", [rubrik])}>
                     <span aria-hidden className={`w-px ${s.slutvillkor ? "bg-primary/40" : "bg-warning-deep/40"}`} />
                     <p className="py-1 text-[13px]">
                       <span className="text-muted-foreground">↓ {tx("när", "when")} </span>

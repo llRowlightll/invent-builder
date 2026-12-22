@@ -1,3 +1,4 @@
+import { oversatt } from "@/lib/oversatt";
 import {
   delaSvar, EGENSKAPSNAMN, kravetsVarde, OBJEKTNAMN, TOLKNINGSPREFIX, tolkaKravbild,
   type Krav, type ObjektTyp,
@@ -17,8 +18,8 @@ export function Tolkningspanel({ locale, description, answers, setAnswers }: {
   answers: Record<string, string>;
   setAnswers: (a: Record<string, string>) => void;
 }) {
-  const sv = locale === "sv";
-  const tx = (s: string, e: string) => (sv ? s : e);
+  const tx = (s: string, e: string, varden?: readonly unknown[]) => oversatt(locale, s, e, varden);
+  const par = (p?: readonly [string, string]) => (p ? tx(p[0], p[1]) : undefined);
   const { svar, tolkning } = delaSvar(answers);
   const kb = tolkaKravbild(description, svar, tolkning);
   const franBeskrivningen = kb.krav.filter((k) => k.kalla.typ !== "svar");
@@ -69,7 +70,7 @@ export function Tolkningspanel({ locale, description, answers, setAnswers }: {
           <h4 className="text-xs font-semibold text-muted-foreground">{tx("Identifierade uppgifter", "Identified data")}</h4>
           {[...grupper.entries()].map(([objekt, lista]) => (
             <div key={objekt}>
-              <div className="text-xs font-medium text-foreground mb-1">{OBJEKTNAMN[objekt as ObjektTyp]?.[sv ? 0 : 1] ?? objekt}</div>
+              <div className="text-xs font-medium text-foreground mb-1">{par(OBJEKTNAMN[objekt as ObjektTyp]) ?? objekt}</div>
               <ul className="divide-y divide-line rounded-lg border border-line">
                 {lista.map((k) => {
                   const beslut = tolkning[k.id];
@@ -77,7 +78,7 @@ export function Tolkningspanel({ locale, description, answers, setAnswers }: {
                   return (
                     <li key={k.id} className={`grid grid-cols-1 items-center gap-x-3 gap-y-1.5 px-3 py-2 text-sm sm:grid-cols-[minmax(0,1fr)_auto] ${avvisad ? "opacity-60" : ""}`}>
                       <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-                      <span className="text-muted-foreground min-w-[9rem]">{EGENSKAPSNAMN[k.egenskap]?.[sv ? 0 : 1] ?? k.egenskap}</span>
+                      <span className="text-muted-foreground min-w-[9rem]">{par(EGENSKAPSNAMN[k.egenskap]) ?? k.egenskap}</span>
                       <span className={`font-medium text-foreground ${avvisad ? "line-through" : ""}`}>{kravetsVarde(k, locale)}</span>
                       {k.ursprung === "berakning" && (
                         <span title={k.metod}><Statusmarke tillstand="preliminart" text={tx("Härlett", "Derived")} locale={locale} /></span>
@@ -94,7 +95,7 @@ export function Tolkningspanel({ locale, description, answers, setAnswers }: {
                           type="button"
                           onClick={() => satt(k.id, beslut === "bekraftat" ? null : "bekraftat")}
                           aria-pressed={beslut === "bekraftat"}
-                          aria-label={`${tx("Stämmer", "Correct")}: ${EGENSKAPSNAMN[k.egenskap]?.[sv ? 0 : 1] ?? k.egenskap} ${kravetsVarde(k, locale)}`}
+                          aria-label={`${tx("Stämmer", "Correct")}: ${par(EGENSKAPSNAMN[k.egenskap]) ?? k.egenskap} ${kravetsVarde(k, locale)}`}
                           className={`rounded-full border px-2.5 py-0.5 text-xs transition-colors ${beslut === "bekraftat" ? "border-success/40 bg-success-surface text-success-deep" : "border-border text-muted-foreground hover:border-primary/40 hover:text-foreground"}`}
                         >
                           {tx("Stämmer", "Correct")}
@@ -103,7 +104,7 @@ export function Tolkningspanel({ locale, description, answers, setAnswers }: {
                           type="button"
                           onClick={() => satt(k.id, beslut === "avvisat" ? null : "avvisat")}
                           aria-pressed={beslut === "avvisat"}
-                          aria-label={`${tx("Stämmer inte", "Wrong")}: ${EGENSKAPSNAMN[k.egenskap]?.[sv ? 0 : 1] ?? k.egenskap} ${kravetsVarde(k, locale)}`}
+                          aria-label={`${tx("Stämmer inte", "Wrong")}: ${par(EGENSKAPSNAMN[k.egenskap]) ?? k.egenskap} ${kravetsVarde(k, locale)}`}
                           className={`rounded-full border px-2.5 py-0.5 text-xs transition-colors ${beslut === "avvisat" ? "border-danger-deep/30 bg-danger-surface text-danger-deep" : "border-border text-muted-foreground hover:border-primary/40 hover:text-foreground"}`}
                         >
                           {tx("Stämmer inte", "Wrong")}
@@ -124,8 +125,8 @@ export function Tolkningspanel({ locale, description, answers, setAnswers }: {
           <h4 className="text-xs font-semibold text-muted-foreground">{tx("Osäkra tolkningar: ditt besked behövs", "Uncertain readings: your call is needed")}</h4>
           {kb.osakra.map((o) => (
             <fieldset key={o.id} className="rounded-lg border border-warning-deep/20 bg-warning-surface px-4 py-3">
-              <legend className="sr-only">{sv ? o.fraga.sv : o.fraga.en}</legend>
-              <p className="text-sm text-foreground">{sv ? o.fraga.sv : o.fraga.en}</p>
+              <legend className="sr-only">{oversatt(locale, o.fraga.sv, o.fraga.en)}</legend>
+              <p className="text-sm text-foreground">{oversatt(locale, o.fraga.sv, o.fraga.en)}</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 {o.alternativ.map((a) => {
                   const vald = tolkning[o.id] === a.id;
@@ -137,7 +138,7 @@ export function Tolkningspanel({ locale, description, answers, setAnswers }: {
                       aria-pressed={vald}
                       className={`rounded-full border px-3.5 py-1 text-sm transition-colors ${vald ? "border-primary bg-primary font-medium text-primary-foreground" : "border-border bg-surface text-foreground hover:border-primary/40"}`}
                     >
-                      {vald && "✓ "}{sv ? a.sv : a.en}
+                      {vald && "✓ "}{oversatt(locale, a.sv, a.en)}
                       {!tolkning[o.id] && o.forval === a.id && <span className="ml-1 text-[11px] text-muted-foreground">({tx("antas tills du väljer", "assumed until you choose")})</span>}
                     </button>
                   );
@@ -155,8 +156,8 @@ export function Tolkningspanel({ locale, description, answers, setAnswers }: {
             {kb.saknas.map((s) => (
               <li key={s.id} className="text-sm">
                 <details>
-                  <summary className="cursor-pointer text-foreground marker:text-muted-foreground">{sv ? s.sv : s.en}</summary>
-                  <p className="mt-1 ml-4 text-xs text-muted-foreground max-w-prose">{sv ? s.varfor.sv : s.varfor.en}</p>
+                  <summary className="cursor-pointer text-foreground marker:text-muted-foreground">{oversatt(locale, s.sv, s.en)}</summary>
+                  <p className="mt-1 ml-4 text-xs text-muted-foreground max-w-prose">{oversatt(locale, s.varfor.sv, s.varfor.en)}</p>
                 </details>
               </li>
             ))}

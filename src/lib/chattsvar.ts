@@ -1,3 +1,4 @@
+import { oversatt } from "./oversatt.ts";
 /**
  * Chattbubblan visar ren text, **fetstil** och rader. Modellen skriver ändå
  * ibland tabeller, rubriker och <br> -- i drift 2026-10-05 visades en hel
@@ -35,7 +36,7 @@ export function tillBubbeltext(text: string): string {
  * Ett svar som klipptes vid max_tokens slutar mitt i ett ord. Kapa till sista
  * hela raden -- eller meningen -- och säg att svaret kortades.
  */
-export function avslutaKlipptSvar(text: string, sv: boolean): string {
+export function avslutaKlipptSvar(text: string, locale: string): string {
   let svar = text.trim();
   const rad = svar.lastIndexOf("\n");
   if (rad > 0) svar = svar.slice(0, rad).trim();
@@ -43,9 +44,7 @@ export function avslutaKlipptSvar(text: string, sv: boolean): string {
     const mening = Math.max(svar.lastIndexOf(". "), svar.lastIndexOf("! "), svar.lastIndexOf("? "));
     if (mening > 0) svar = svar.slice(0, mening + 1);
   }
-  return svar + (sv
-    ? "\n\n(Svaret kortades. Ställ en smalare fråga för mer detaljer.)"
-    : "\n\n(The answer was cut short. Ask a narrower question for more detail.)");
+  return svar + `\n\n(${oversatt(locale, "Svaret kortades. Ställ en smalare fråga för mer detaljer.", "The answer was cut short. Ask a narrower question for more detail.")})`;
 }
 
 /**

@@ -1,3 +1,5 @@
+import { oversatt } from "@/lib/oversatt";
+import { talsprak } from "@/lib/oversatt";
 import { sidMeta } from "@/lib/sidmeta";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
@@ -198,7 +200,7 @@ function ProjectsPage() {
                       )}
                       <p className="text-xs text-muted-foreground mt-1">
                         {t("projects.createdAt")}{" "}
-                        {new Date(project.updated_at).toLocaleDateString(locale === "sv" ? "sv-SE" : locale, {
+                        {new Date(project.updated_at).toLocaleDateString(talsprak(locale), {
                           year: "numeric", month: "short", day: "numeric",
                         })}
                       </p>
@@ -210,7 +212,7 @@ function ProjectsPage() {
                         onClick={() => setExpandedId(isExpanded ? null : project.id)}
                         className="px-3 py-1.5 text-xs font-medium rounded-lg border border-border bg-surface text-foreground/80 hover:text-foreground hover:border-primary/40 transition-colors"
                       >
-                        {isExpanded ? "▲ Dölj" : `▼ Produkter (${lines.length})`}
+                        {isExpanded ? `▲ ${oversatt(locale, "Dölj", "Hide")}` : `▼ ${t("nav.products")} (${lines.length})`}
                       </button>
                       {project.typ === "befintlig_maskin" ? (
                         // En befintlig maskin har ingen stycklista att bygga vidare på
@@ -282,7 +284,7 @@ function ProjectsPage() {
                                       : "border border-border hover:border-info hover:text-info text-muted-foreground"
                                   }`}
                                 >
-                                  {added ? "✓ Tillagd" : "+ Offert"}
+                                  {added ? `✓ ${oversatt(locale, "Tillagd", "Added")}` : `+ ${t("nav.shoppingList")}`}
                                 </button>
                               </div>
                             );
@@ -295,34 +297,34 @@ function ProjectsPage() {
                             onClick={() => addAllToOffert(lines)}
                             className="text-xs px-3 py-1.5 rounded-lg bg-cta text-cta-foreground hover:bg-cta-hover transition-colors font-semibold"
                           >
-                            <FileText className="size-4 inline -mt-0.5 mr-1" aria-hidden />Lägg till alla i offert
+                            <FileText className="size-4 inline -mt-0.5 mr-1" aria-hidden />{oversatt(locale, "Lägg alla i korgen", "Add all to cart")}
                           </button>
                           <Link
                             to="/$locale/products"
                             params={{ locale }}
                             className="text-xs px-3 py-1.5 rounded-md border border-border text-muted-foreground hover:border-info hover:text-info transition"
                           >
-                            + Lägg till fler från katalog →
+                            + {oversatt(locale, "Lägg till fler från katalogen", "Add more from the catalogue")} →
                           </Link>
                         </div>
                       </>
                     ) : (
                       /* Empty BOM — guide user to catalog */
                       <div className="text-center py-6">
-                        <p className="text-sm text-muted-foreground mb-3">Inga produkter i det här projektet ännu.</p>
+                        <p className="text-sm text-muted-foreground mb-3">{oversatt(locale, "Inga produkter i projektet än.", "No products in this project yet.")}</p>
                         <div className="flex flex-wrap gap-2 justify-center">
                           <button
                             onClick={() => openProject(project)}
                             className="text-xs px-3 py-1.5 rounded-md bg-primary text-primary-foreground hover:bg-primary/90 transition"
                           >
-                            ✦ Bygg med AI-verktyget
+                            ✦ {t("nav.machineBuilder")}
                           </button>
                           <Link
                             to="/$locale/products"
                             params={{ locale }}
                             className="text-xs px-3 py-1.5 rounded-md border border-border text-muted-foreground hover:border-info hover:text-info transition"
                           >
-                            Bläddra i katalogen →
+                            {oversatt(locale, "Bläddra i katalogen", "Browse the catalogue")} →
                           </Link>
                         </div>
                       </div>

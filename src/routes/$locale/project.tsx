@@ -1,3 +1,4 @@
+import { oversatt } from "@/lib/oversatt";
 import { sidMeta } from "@/lib/sidmeta";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -27,9 +28,7 @@ function ProjectPage() {
     {
       role: "assistant",
       text:
-        locale === "sv"
-          ? "Hej! Beskriv vad du vill flytta så föreslår jag en Bästa och en Billigaste lösning."
-          : "Hi! Describe what you need to move and I'll propose a Best and a Cheapest bundle.",
+        oversatt(locale, "Hej! Beskriv vad du vill flytta så föreslår jag en Bästa och en Billigaste lösning.", "Hi! Describe what you need to move and I'll propose a Best and a Cheapest bundle."),
     },
   ]);
   const [best, setBest] = useState<SelectionResult | null>(null);
@@ -72,9 +71,7 @@ function ProjectPage() {
           {
             role: "assistant",
             text:
-              locale === "sv"
-                ? `Genererat BÄSTA och BILLIGASTE paket. Orderkoder ${b.orderCode} / ${c.orderCode}.`
-                : `Generated BEST and CHEAPEST bundles. Order codes ${b.orderCode} / ${c.orderCode}.`,
+              oversatt(locale, "Genererat BÄSTA och BILLIGASTE paket. Orderkoder {0} / {1}.", "Generated BEST and CHEAPEST bundles. Order codes {0} / {1}.", [b.orderCode, c.orderCode]),
           },
         ]);
         const ctx = `BEST:\n${b.items.map((i) => `${i.role} ${i.product.sku}`).join("\n")}\n\nCHEAPEST:\n${c.items.map((i) => `${i.role} ${i.product.sku}`).join("\n")}`;

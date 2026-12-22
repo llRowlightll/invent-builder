@@ -1,3 +1,4 @@
+import { oversatt } from "@/lib/oversatt";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -194,7 +195,7 @@ function ErsattSida() {
     setTimeout(() => setLagd(null), 1800);
   }
 
-  const fragaAi = `${locale === "sv" ? "Jag behöver ersätta" : "I need to replace"} ${id?.kod ?? falt}`;
+  const fragaAi = `${oversatt(locale, "Jag behöver ersätta", "I need to replace")} ${id?.kod ?? falt}`;
 
   return (
     <div className="container-page py-10 max-w-5xl">

@@ -1,3 +1,4 @@
+import { oversatt } from "@/lib/oversatt";
 import { sidMeta } from "@/lib/sidmeta";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
@@ -63,27 +64,23 @@ function LoginPage() {
           onClick={() => { setShowForgot(false); setForgotSent(false); }}
           className="text-xs text-muted-foreground hover:text-info mb-6 flex items-center gap-1"
         >
-          ← {locale === "sv" ? "Tillbaka till inloggning" : "Back to login"}
+          ← {oversatt(locale, "Tillbaka till inloggning", "Back to login")}
         </button>
         <h1 className="text-2xl font-semibold tracking-tight">
-          {locale === "sv" ? "Återställ lösenord" : "Reset password"}
+          {oversatt(locale, "Återställ lösenord", "Reset password")}
         </h1>
         <p className="text-sm text-muted-foreground mt-1">
-          {locale === "sv"
-            ? "Ange din e-post så skickar vi en återställningslänk."
-            : "Enter your email and we'll send you a reset link."}
+          {oversatt(locale, "Ange din e-post så skickar vi en återställningslänk.", "Enter your email and we'll send you a reset link.")}
         </p>
 
         {forgotSent ? (
           <div className="mt-8 rounded-xl border border-success bg-success-surface p-5 text-center space-y-2">
             <MailCheck className="size-8 mx-auto text-info" aria-hidden />
             <p className="font-semibold text-foreground">
-              {locale === "sv" ? "Kolla din inkorg!" : "Check your inbox!"}
+              {oversatt(locale, "Kolla din inkorg!", "Check your inbox!")}
             </p>
             <p className="text-sm text-muted-foreground">
-              {locale === "sv"
-                ? `Vi har skickat en återställningslänk till ${forgotEmail}`
-                : `We've sent a reset link to ${forgotEmail}`}
+              {oversatt(locale, "Vi har skickat en återställningslänk till {0}", "We've sent a reset link to {0}", [forgotEmail])}
             </p>
           </div>
         ) : (
@@ -106,7 +103,7 @@ function LoginPage() {
             >
               {forgotLoading
                 ? t("common.loading")
-                : locale === "sv" ? "Skicka återställningslänk" : "Send reset link"}
+                : oversatt(locale, "Skicka återställningslänk", "Send reset link")}
             </button>
           </form>
         )}
@@ -136,7 +133,7 @@ function LoginPage() {
               onClick={() => { setShowForgot(true); setForgotEmail(email); }}
               className="text-xs text-info hover:underline"
             >
-              {locale === "sv" ? "Glömt lösenordet?" : "Forgot password?"}
+              {oversatt(locale, "Glömt lösenordet?", "Forgot password?")}
             </button>
           </div>
           <input

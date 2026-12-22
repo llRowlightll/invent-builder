@@ -1,3 +1,4 @@
+import { oversatt, talsprak } from "@/lib/oversatt";
 import { createFileRoute, Link, notFound, useNavigate, useParams } from "@tanstack/react-router";
 import { harLogga } from "@/lib/brand-logos";
 import { useEffect, useState } from "react";
@@ -40,8 +41,8 @@ const FORPACKNING_TEXT: Record<string, string> = {
   es: "Se vende en paquetes de {n} unidades. El precio es por paquete completo, {s} por unidad sin IVA. La cantidad del carrito es el número de paquetes.",
 };
 function styckpris(p: PubliktPris, locale: Locale): string {
-  const tal = (p.pris / p.forpackning).toLocaleString(locale === "sv" ? "sv-SE" : locale === "de" ? "de-DE" : locale === "es" ? "es-ES" : "en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  return locale === "sv" ? `${tal} kr` : `${tal} SEK`;
+  const tal = (p.pris / p.forpackning).toLocaleString(talsprak(locale), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return oversatt(locale, "{0} kr", "{0} SEK", [tal]);
 }
 
 export const Route = createFileRoute("/$locale/product/$sku")({
@@ -247,14 +248,14 @@ function ProductDetail() {
       const cylindrar = likvardigaCylindrar(product, cat);
       if (cylindrar) {
         setAlternatives(cylindrar.map((x) => x.p));
-        setAltBasis(Object.fromEntries(cylindrar.map((x) => [x.p.sku, isSv ? x.etikett.sv : x.etikett.en])));
+        setAltBasis(Object.fromEntries(cylindrar.map((x) => [x.p.sku, oversatt(locale, x.etikett.sv, x.etikett.en)])));
       } else {
         setAlternatives(traffar.map((x) => x.p));
         setAltBasis(Object.fromEntries(traffar.map((x) => [x.p.sku,
           x.basis === "dimension"
-            ? (isSv ? "Samma gänga och slangdimension" : "Same thread and tube size")
-            : (x.basis.startsWith("bore") && borrEtikett(product, x.p, isSv))
-              || (isSv ? "Samma produkttyp — jämför specifikationerna" : "Same product type — compare specs"),
+            ? (oversatt(locale, "Samma gänga och slangdimension", "Same thread and tube size"))
+            : (x.basis.startsWith("bore") && borrEtikett(product, x.p, locale))
+              || (oversatt(locale, "Samma produkttyp — jämför specifikationerna", "Same product type — compare specs")),
         ])));
       }
       // Show a "Configure" button when this product's family has a configurator.
@@ -517,7 +518,7 @@ function ProductDetail() {
           {/* Källan för ett värde är ingen egenskap -- den hör hemma som not. */}
           {kallor(product.specs, locale).map((kl) => (
             <p key={kl.egenskap} className="mt-2 text-xs text-muted-foreground">
-              {isSv ? "Källa" : "Source"}, {kl.egenskap.toLowerCase()}: {kl.text.replace(/\s*(?:Kunskapsbasen|Knowledge base)\s+\d{4}-\d{2}-\d{2}\.?\s*$/i, "")}
+              {oversatt(locale, "Källa", "Source")}, {kl.egenskap.toLowerCase()}: {kl.text.replace(/\s*(?:Kunskapsbasen|Knowledge base)\s+\d{4}-\d{2}-\d{2}\.?\s*$/i, "")}
             </p>
           ))}
           <HittaLiknande product={product} locale={locale as Locale} />

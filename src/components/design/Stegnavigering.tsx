@@ -1,3 +1,4 @@
+import { oversatt } from "@/lib/oversatt";
 import { Check, Lock, TriangleAlert, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
@@ -34,14 +35,14 @@ const STAPEL: Record<StegTillstand, string> = {
   aktivt: "bg-primary", klart: "bg-success", saknas: "bg-warning-deep", konflikt: "bg-danger-deep", last: "bg-border", ny: "bg-border",
 };
 
-function lageText(t: StegTillstand, sv: boolean): string {
+function lageText(t: StegTillstand, locale: string): string {
   switch (t) {
-    case "aktivt": return sv ? "pågår" : "current";
-    case "klart": return sv ? "klart" : "done";
-    case "saknas": return sv ? "uppgifter saknas" : "information missing";
-    case "konflikt": return sv ? "konflikt" : "conflict";
-    case "last": return sv ? "inte tillgängligt än" : "not available yet";
-    case "ny": return sv ? "inte påbörjat" : "not started";
+    case "aktivt": return oversatt(locale, "pågår", "current");
+    case "klart": return oversatt(locale, "klart", "done");
+    case "saknas": return oversatt(locale, "uppgifter saknas", "information missing");
+    case "konflikt": return oversatt(locale, "konflikt", "conflict");
+    case "last": return oversatt(locale, "inte tillgängligt än", "not available yet");
+    case "ny": return oversatt(locale, "inte påbörjat", "not started");
   }
 }
 
@@ -70,14 +71,14 @@ export function Stegnavigering({ steg, onValj, locale, etikett, className }: {
       {/* Smal skärm: det aktiva steget i klartext och en stapel per steg. */}
       <div className="sm:hidden">
         <p className="text-xs text-muted-foreground">
-          {sv ? "Steg" : "Step"} {aktiv + 1} {sv ? "av" : "of"} {steg.length}
+          {oversatt(locale, "Steg", "Step")} {aktiv + 1} {oversatt(locale, "av", "of")} {steg.length}
         </p>
         <p className="text-sm font-semibold text-foreground">{steg[aktiv]?.namn}</p>
         <ol className="mt-2 flex gap-1" aria-label={etikett}>
           {steg.map((s, i) => (
             <li key={s.id} className="flex-1">
               <span className={cn("block h-1 rounded-full", STAPEL[s.tillstand])} />
-              <span className="sr-only">{sv ? "Steg" : "Step"} {i + 1}, {s.namn}, {lageText(s.tillstand, sv)}</span>
+              <span className="sr-only">{oversatt(locale, "Steg", "Step")} {i + 1}, {s.namn}, {lageText(s.tillstand, locale)}</span>
             </li>
           ))}
         </ol>
@@ -94,14 +95,14 @@ export function Stegnavigering({ steg, onValj, locale, etikett, className }: {
                 s.tillstand === "aktivt" ? "text-foreground" : s.tillstand === "last" ? "text-muted-foreground/70" : "text-muted-foreground")}>
                 {s.namn}
               </span>
-              <span className="sr-only">, {lageText(s.tillstand, sv)}</span>
+              <span className="sr-only">, {lageText(s.tillstand, locale)}</span>
             </>
           );
           return (
             <li key={s.id} className="flex items-center" aria-current={s.tillstand === "aktivt" ? "step" : undefined}>
               {kanValjas(s) ? (
                 <button type="button" onClick={() => onValj!(s.id)}
-                  title={sv ? `Gå till ${s.namn.toLowerCase()}` : `Go to ${s.namn.toLowerCase()}`}
+                  title={oversatt(locale, "Gå till {0}", "Go to {0}", [s.namn.toLowerCase()])}
                   className="flex items-center gap-2 rounded-full py-1 pl-1 pr-2.5 transition-colors hover:bg-muted">
                   {inner}
                 </button>

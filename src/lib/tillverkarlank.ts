@@ -1,3 +1,4 @@
+import { oversatt } from "./oversatt.ts";
 /**
  * Länk till tillverkarens CAD och datablad för en katalograd.
  *
@@ -58,7 +59,7 @@ export function tillverkarlank(p: { sku: string; brand: { slug: string } }, loca
     return { href: `https://www.traceparts.com/en/search?Keywords=${p.sku}`, text: t.traceparts };
   }
   if (p.brand.slug === "smc") {
-    const region = locale === "sv" ? "sv-se" : "en-eu";
+    const region = oversatt(locale, "sv-se", "en-eu");
     return { href: `https://www.smc.eu/${region}/search?searchTerm=${encodeURIComponent(smcSokord(p.sku))}`, text: t.smc };
   }
   if (p.brand.slug === "norgren" && NORGREN_PROVAD.test(p.sku)) {

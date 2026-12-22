@@ -27,7 +27,7 @@ export function Steg7Test({ tx, underlag, sattTest }: { tx: Tx; underlag: Underl
     }
     const { lista, nya } = sammanfoga(underlag.testfall, foreslaTestfall(underlag.signaler, underlag.steg, underlag.larm));
     sattTest(lista);
-    setMeddelande(tx(`${nya} nya testfall föreslagna. Alla står som ej utförda.`, `${nya} new test cases proposed. All are not performed.`));
+    setMeddelande(tx("{0} nya testfall föreslagna. Alla står som ej utförda.", "{0} new test cases proposed. All are not performed.", [nya]));
   }
   const utforda = underlag.testfall.filter((t) => t.utfall !== "ej_utfort").length;
 
@@ -43,7 +43,7 @@ export function Steg7Test({ tx, underlag, sattTest }: { tx: Tx; underlag: Underl
         </p>
       </details>
       <Forslagsknapp tx={tx} text={tx("Föreslå testplan", "Propose test plan")} onClick={foresla} meddelande={meddelande} />
-      <p className="text-sm text-foreground">{tx(`${underlag.testfall.length} testfall, ${utforda} utförda.`, `${underlag.testfall.length} test cases, ${utforda} performed.`)}</p>
+      <p className="text-sm text-foreground">{tx("{0} testfall, {1} utförda.", "{0} test cases, {1} performed.", [underlag.testfall.length, utforda])}</p>
       <ul className="space-y-2">
         {underlag.testfall.map((t) => {
           const kanRegistreras = t.ansvarig.trim() !== "" && t.datum.trim() !== "";
@@ -52,10 +52,10 @@ export function Steg7Test({ tx, underlag, sattTest }: { tx: Tx; underlag: Underl
               extra={
                 // Utfallet är en persons besked, med namn och datum -- aldrig systemets.
                 t.utfall === "godkant"
-                  ? <Statusmarke tillstand="utfort" text={tx(`Godkänt ${t.datum}, ${t.ansvarig}`, `Passed ${t.datum}, ${t.ansvarig}`)} locale={tx("sv", "en")} />
+                  ? <Statusmarke tillstand="utfort" text={tx("Godkänt {0}, {1}", "Passed {0}, {1}", [t.datum, t.ansvarig])} locale="sv" />
                   : t.utfall === "ej_godkant"
-                    ? <Statusmarke tillstand="uppfyllerInte" text={tx(`Ej godkänt ${t.datum}, ${t.ansvarig}`, `Failed ${t.datum}, ${t.ansvarig}`)} locale={tx("sv", "en")} />
-                    : <Statusmarke tillstand="ejProvat" text={tx("Ej utfört", "Not performed")} locale={tx("sv", "en")} />
+                    ? <Statusmarke tillstand="uppfyllerInte" text={tx("Ej godkänt {0}, {1}", "Failed {0}, {1}", [t.datum, t.ansvarig])} locale="sv" />
+                    : <Statusmarke tillstand="ejProvat" text={tx("Ej utfört", "Not performed")} locale="sv" />
               }
               kalla={t.avser.length ? t.avser.map((id) => etikett(id, underlag)).join(", ") : t.kravRef}
               onBekrafta={() => sattTest(underlag.testfall.map((x) => (x.id === t.id ? vaxlaBekraftelse(x) : x)))}

@@ -13,7 +13,7 @@ export function Steg6Larm({ tx, underlag, sattLarm }: { tx: Tx; underlag: Underl
   function foresla() {
     const { lista, nya } = sammanfoga(underlag.larm, foreslaLarm(underlag.importerat, underlag.signaler, underlag.steg));
     sattLarm(lista);
-    setMeddelande(tx(`${nya} nya larm och granskningspunkter föreslagna.`, `${nya} new alarms and review points proposed.`));
+    setMeddelande(tx("{0} nya larm och granskningspunkter föreslagna.", "{0} new alarms and review points proposed.", [nya]));
   }
   const grupper: Array<{ typ: Larm["typ"]; namn: [string, string]; text: [string, string] }> = [
     { typ: "process", namn: ["Processlarm", "Process alarms"], text: ["Störningar i processen som operatören åtgärdar.", "Process disturbances the operator deals with."] },

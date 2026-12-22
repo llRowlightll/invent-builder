@@ -1,3 +1,4 @@
+import { oversatt, talsprak } from "@/lib/oversatt";
 import { sidtext } from "@/lib/sidmeta";
 /**
  * /order/:orderId -- var är min order? Kundens spårning, som i en leveransapp.
@@ -98,12 +99,84 @@ const T = {
     fragor: "Questions? Reply to any of our emails or write to",
     uppdateras: "This page updates by itself.",
   },
+  de: {
+    laddar: "Auftrag wird geladen …",
+    saknas: "Der Auftrag wurde nicht gefunden. Prüfen Sie den Link in der E-Mail oder kontaktieren Sie uns.",
+    order: "Auftrag",
+    rubrik: {
+      mottagen: "Wir haben Ihre Bestellung erhalten",
+      bestalld: "Beim Hersteller bestellt",
+      bekraftad: "Vom Hersteller bestätigt",
+      delvis: "Teilweise unterwegs",
+      skickad: "Unterwegs zu Ihnen",
+      levererad: "Geliefert",
+      avbruten: "Der Auftrag ist storniert",
+    },
+    under: {
+      mottagen: "Wir bestellen jetzt beim Hersteller.",
+      bestalld: "Wir warten auf die Bestätigung des Liefertermins durch den Hersteller.",
+      bekraftad: "Der Hersteller hat bestätigt. Beim Versand erhalten Sie eine E-Mail mit der Sendungsverfolgung.",
+      delvis: "Ein Teil ist versandt, der Rest folgt in einer eigenen Sendung.",
+      skickad: "Alles ist versandt. Verfolgen Sie das Paket beim Paketdienst.",
+      levererad: "Vielen Dank für Ihre Bestellung! Die Rechnung folgt separat.",
+      avbruten: "Kontaktieren Sie uns bei Fragen.",
+    },
+    steg: { mottagen: "Eingegangen", bestalld: "Bestellt", bekraftad: "Bestätigt", skickad: "Unterwegs", levererad: "Geliefert" },
+    eta: "Voraussichtliche Lieferung",
+    levererades: "Geliefert am",
+    forsandelser: "Sendungen",
+    forsandelse: "Sendung",
+    spara: "Paket verfolgen",
+    mottaget: "Ich habe das Paket erhalten",
+    kvitterad: "Bestätigt",
+    innehall: "Im Paket",
+    rader: "Artikel",
+    oc: "Auftragsbestätigung anzeigen",
+    fragor: "Fragen? Antworten Sie auf eine unserer E-Mails oder schreiben Sie an",
+    uppdateras: "Diese Seite aktualisiert sich von selbst.",
+  },
+  es: {
+    laddar: "Cargando el pedido …",
+    saknas: "No se encontró el pedido. Compruebe el enlace del correo o contáctenos.",
+    order: "Pedido",
+    rubrik: {
+      mottagen: "Hemos recibido su pedido",
+      bestalld: "Pedido al fabricante",
+      bekraftad: "Confirmado por el fabricante",
+      delvis: "Parcialmente en camino",
+      skickad: "En camino",
+      levererad: "Entregado",
+      avbruten: "El pedido está cancelado",
+    },
+    under: {
+      mottagen: "Estamos haciendo el pedido al fabricante.",
+      bestalld: "A la espera de que el fabricante confirme la fecha de entrega.",
+      bekraftad: "El fabricante ha confirmado. Recibirá un correo con el seguimiento cuando se envíe.",
+      delvis: "Una parte ya se ha enviado; el resto irá en otro envío.",
+      skickad: "Todo se ha enviado. Siga el paquete con el transportista.",
+      levererad: "¡Gracias por su pedido! La factura llegará por separado.",
+      avbruten: "Contáctenos si tiene preguntas.",
+    },
+    steg: { mottagen: "Recibido", bestalld: "Pedido", bekraftad: "Confirmado", skickad: "En camino", levererad: "Entregado" },
+    eta: "Entrega estimada",
+    levererades: "Entregado el",
+    forsandelser: "Envíos",
+    forsandelse: "Envío",
+    spara: "Seguir el paquete",
+    mottaget: "He recibido el paquete",
+    kvitterad: "Confirmado",
+    innehall: "En el paquete",
+    rader: "Artículos",
+    oc: "Ver la confirmación del pedido",
+    fragor: "¿Preguntas? Responda a cualquiera de nuestros correos o escriba a",
+    uppdateras: "Esta página se actualiza sola.",
+  },
 };
 
 export default function OrderResa() {
   const { locale, orderId } = Route.useParams();
   const sv = locale === "sv";
-  const t = sv ? T.sv : T.en;
+  const t = T[locale as keyof typeof T] ?? T.en;
   const [resa, setResa] = useState<Resa | null>(null);
   const [laddar, setLaddar] = useState(true);
   const [kvitterar, setKvitterar] = useState<string | null>(null);
@@ -142,7 +215,7 @@ export default function OrderResa() {
   }
 
   const nu = aktuelltSteg(resa);
-  const eta = etaText(resa, sv ? "sv" : "en");
+  const eta = etaText(resa, locale);
 
   return (
     <div className="container-page max-w-3xl py-8 space-y-6">
@@ -177,7 +250,7 @@ export default function OrderResa() {
                   </div>
                   {s.tid && (
                     <div className="text-[10px] sm:text-[11px] text-muted-foreground">
-                      {new Date(s.tid).toLocaleDateString(sv ? "sv-SE" : "en-GB", { day: "numeric", month: "short" })}
+                      {new Date(s.tid).toLocaleDateString(talsprak(locale), { day: "numeric", month: "short" })}
                     </div>
                   )}
                 </li>
@@ -203,7 +276,7 @@ export default function OrderResa() {
                 </span>
               </div>
               {f.status !== "delivered" && f.beraknad && (
-                <div className="text-sm text-muted-foreground">{t.eta}: {etaText({ ...resa, eta: f.beraknad, eta_kalla: "fraktbolag" }, sv ? "sv" : "en")?.datum}</div>
+                <div className="text-sm text-muted-foreground">{t.eta}: {etaText({ ...resa, eta: f.beraknad, eta_kalla: "fraktbolag" }, locale)?.datum}</div>
               )}
               {(f.rader ?? []).length > 0 && (
                 <div className="text-xs text-muted-foreground">
@@ -235,7 +308,7 @@ export default function OrderResa() {
         <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t.rader}</h2>
         <ul className="mt-2 divide-y divide-border">
           {resa.rader.map((r) => {
-            const st = radstatus(r, sv ? "sv" : "en");
+            const st = radstatus(r, locale);
             return (
               <li key={r.line_no} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
                 <div className="min-w-0">

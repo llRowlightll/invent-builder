@@ -1,3 +1,4 @@
+import { oversatt } from "@/lib/oversatt";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useState, useEffect, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -160,16 +161,12 @@ function configuratorIntro(fam: FamSeo | null, locale: string): string {
       : `Configure ${fam.name} — ${noun}${std}${slag}. ${offert}`;
   }
   const noun = catNounWithArticle(fam.category_slug, locale);
-  const std = fam.standard ? (sv ? ` enligt ${fam.standard}` : ` to ${fam.standard}`) : "";
+  const std = fam.standard ? (oversatt(locale, " enligt {0}", " to {0}", [fam.standard])) : "";
   const hasStroke = (fam.stroke_max_mm ?? 0) > (fam.stroke_min_mm ?? 0);
   const stroke = hasStroke
-    ? sv
-      ? ` med slaglängd ${fam.stroke_min_mm}–${fam.stroke_max_mm} mm`
-      : ` with stroke ${fam.stroke_min_mm}–${fam.stroke_max_mm} mm`
+    ? oversatt(locale, " med slaglängd {0}–{1} mm", " with stroke {0}–{1} mm", [fam.stroke_min_mm, fam.stroke_max_mm])
     : "";
-  return sv
-    ? `Konfigurera din ${fam.name} — ${noun}${std}${stroke}. ${offert}`
-    : `Configure your ${fam.name} — ${noun}${std}${stroke}. ${offert}`;
+  return oversatt(locale, "Konfigurera din {0} — {1}{2}{3}. {4}", "Configure your {0} — {1}{2}{3}. {4}", [fam.name, noun, std, stroke, offert]);
 }
 
 const KONFIGURERA: Record<string, string> = { sv: "Konfigurera", en: "Configure", de: "Konfigurieren", es: "Configurar" };
@@ -794,7 +791,7 @@ function ConfiguratorPage() {
           {accessories.length > 0 && (
             <div className="bg-white border border-border rounded-xl p-4">
               <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">
-                Tillbehör & tillval
+                {oversatt(locale, "Tillbehör och tillval", "Accessories and options")}
               </p>
               <div className="space-y-2 max-h-72 overflow-y-auto">
                 {accessories.map((acc) => (

@@ -1,3 +1,4 @@
+import { oversatt } from "@/lib/oversatt";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { makeT, type Locale } from "@/lib/i18n";
@@ -9,6 +10,7 @@ import { blandaKategorier } from "@/lib/lankar";
 import { forpackningsText, formatBelopp, inklMoms } from "@/lib/priser";
 import { Prisrad } from "@/components/Prisrad";
 import { noteraDatafel } from "@/lib/datafel";
+import { vanligaFragor } from "@/lib/vanligafragor";
 import type { ProductRow } from "@/lib/types";
 // Bakgrunden visar en märkeslös linjäraktuator. Fram till 2026-10-05 stod en
 // Siemens-drivenhet med två synliga logotyper bredvid den -- ett fabrikat
@@ -615,56 +617,9 @@ function Landing() {
   );
 }
 
-const FAQ_SV = [
-  {
-    q: "Vad är en pneumatisk cylinder?",
-    a: "En pneumatisk cylinder är ett linjärt aktuatorelement som omvandlar komprimerad luft till mekanisk rörelse. Den används i industriell automation för att lyfta, skjuta, klämma eller positionera detaljer. Vanliga standarder är ISO 15552 (profilcylinder) och ISO 6432 (rundcylinder).",
-  },
-  {
-    q: "Hur väljer man rätt pneumatisk cylinder?",
-    a: "Välj cylinder baserat på fyra parametrar: (1) Kraft — beräkna F = P × A (tryck × kolvarea). Vid 6 bar och 50 mm borr ger det 1 178 N. (2) Slaglängd — avståndet rörelsen ska täcka. (3) Montering — ISO 15552 för standardmontage, ISO 6432 för trång plats. (4) Miljö — IP65 för dammiga miljöer, ATEX för explosionsfarliga zoner. Maskinvals AI-rådgivare hjälper dig välja automatiskt.",
-  },
-  {
-    q: "Vad är skillnaden mellan pneumatisk och elektrisk aktuator?",
-    a: "Pneumatiska cylindrar är enkla, robusta och billiga — men saknar positionskontroll (bara två lägen: in/ut). Elektriska aktuatorer (servo/stepper) kan stanna var som helst på slaglängden; repeterbarheten är ungefär 0,003–0,05 mm med kulskruv och 0,05–0,3 mm med kuggrem. Elektriska passar vid precision ≤0,1 mm, variabla positioner eller när tryckluftsinstallation saknas.",
-  },
-  {
-    q: "Vilka märken erbjuder Maskinval?",
-    a: "Maskinval erbjuder komponenter från åtta fabrikat: Festo, SMC, Parker, AVENTICS, Bosch Rexroth, Norgren, Metal Work och Camozzi. Alla i en gemensam katalog där specifikationerna kan jämföras sida vid sida.",
-  },
-  {
-    q: "Vad är ISO 15552?",
-    a: "ISO 15552 (tidigare ISO 6431) är den internationella standarden för profilcylindrar. Standarden definierar montagemått, gängdimensioner och kolvdiametrar (32–320 mm) så att cylindrar från olika tillverkare är utbytbara. Parker P1D, Festo DSBC, AVENTICS PRA (tidigare Bosch Rexroth) och Camozzi Serie 63 är alla ISO 15552-cylindrar.",
-  },
-  {
-    q: "Hur snabbt levereras komponenter?",
-    a: "Leveranstiden beror på fabrikat och utförande. Katalogen visar en uppskattning per artikel; bekräftad leveranstid och pris får du i offerten, inom 1–2 arbetsdagar.",
-  },
-];
-
-const FAQ_EN = [
-  {
-    q: "What is a pneumatic cylinder?",
-    a: "A pneumatic cylinder is a linear actuator that converts compressed air into mechanical motion. Used in industrial automation to lift, push, clamp, or position parts. Common standards are ISO 15552 (profile cylinder) and ISO 6432 (round cylinder).",
-  },
-  {
-    q: "How do I select the right pneumatic cylinder?",
-    a: "Choose based on four parameters: (1) Force — F = P × A (pressure × piston area). At 6 bar and 50 mm bore this gives 1,178 N. (2) Stroke — the travel distance required. (3) Mounting — ISO 15552 for standard mounts, ISO 6432 for tight spaces. (4) Environment — IP65 for dusty environments, ATEX for explosive atmospheres. The Maskinval AI advisor selects automatically.",
-  },
-  {
-    q: "What is the difference between pneumatic and electric actuators?",
-    a: "Pneumatic cylinders are simple, robust, and low-cost — but offer only two positions (extend/retract). Electric actuators (servo/stepper) can stop at any point along the stroke; repeatability is roughly 0.003–0.05 mm with a ball screw and 0.05–0.3 mm with a toothed belt. Choose electric when precision ≤0.1 mm, variable positioning, or when compressed air infrastructure is unavailable.",
-  },
-  {
-    q: "Which brands does Maskinval offer?",
-    a: "Maskinval offers components from eight brands: Festo, SMC, Parker, AVENTICS, Bosch Rexroth, Norgren, Metal Work and Camozzi, in one catalogue where specifications can be compared side by side.",
-  },
-];
-
 function FaqSection({ locale }: { locale: string }) {
-  const isSv = locale === "sv";
-  const faqs = isSv ? FAQ_SV : FAQ_EN;
-  const heading = isSv ? "Vanliga frågor om pneumatik & automation" : "FAQ — Pneumatics & automation";
+  const faqs = vanligaFragor(locale);
+  const heading = oversatt(locale, "Vanliga frågor om pneumatik & automation", "FAQ — Pneumatics & automation");
 
   const faqSchema = {
     "@context": "https://schema.org",

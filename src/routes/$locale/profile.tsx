@@ -1,3 +1,4 @@
+import { oversatt } from "@/lib/oversatt";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -137,9 +138,9 @@ function ProfilePage() {
       setSaved(true);
       setTimeout(() => setSaved(false), 3000);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Okänt fel";
+      const msg = err instanceof Error ? err.message : oversatt(locale, "Okänt fel", "Unknown error");
       console.error("profile save error", msg);
-      setSaveError(`Kunde inte spara: ${msg}`);
+      setSaveError(`${oversatt(locale, "Kunde inte spara", "Could not save")}: ${msg}`);
     } finally {
       setSaving(false);
     }
