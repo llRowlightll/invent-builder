@@ -20,5 +20,4 @@
     <rect x="188" y="60" width="44" height="14" rx="2" fill="#9ca3af" stroke="#6b7280" stroke-width="1.5"/>
     <!-- spring symbol right side -->
     <path d="M338 150 L342 148 L346 152 L350 148 L354 152 L358 148 L362 152 L366 150" fill="none" stroke="#6b7280" stroke-width="1.5"/>
-    <text x="240" y="222" font-family="Arial,sans-serif" font-size="13" fill="#6b7280" text-anchor="middle" letter-spacing="0.5">Solenoidventil</text>
   </svg>

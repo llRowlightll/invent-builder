@@ -19,5 +19,4 @@
     <path d="M194 100 L162 100 M169 94 L160 100 L169 106" fill="none" stroke="#6b7280" stroke-width="1.5"/>
     <!-- centerline -->
     <line x1="48" y1="161" x2="432" y2="161" stroke="#9ca3af" stroke-width="1" stroke-dasharray="6 3"/>
-    <text x="240" y="226" font-family="Arial,sans-serif" font-size="13" fill="#6b7280" text-anchor="middle" letter-spacing="0.5">Kolvstångslös cylinder</text>
   </svg>

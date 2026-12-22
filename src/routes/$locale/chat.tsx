@@ -19,7 +19,8 @@ import { addToShoppingList } from "@/lib/cart";
 import { diversifyResults } from "@/lib/search-diversity";
 import { callAdvisor } from "@/lib/advisor-client";
 import { categoryName } from "@/lib/categories";
-import { kallor, produktnamn, specEtikett, specVarde, synligaSpecar } from "@/lib/spec-format";
+import { produktnamn } from "@/lib/produktnamn";
+import { specEtikett, specVarde, synligaSpecar } from "@/lib/spec-format";
 import { Camera, FileText } from "lucide-react";
 
 export const Route = createFileRoute("/$locale/chat")({
@@ -568,7 +569,9 @@ function ChatPage() {
           <button
             onClick={() => imageInputRef.current?.click()}
             disabled={busy}
+            type="button"
             title={oversatt(locale, "Bifoga bild på komponent eller maskin", "Attach image of component or machine")}
+            aria-label={oversatt(locale, "Bifoga bild på komponent eller maskin", "Attach image of component or machine")}
             className={`px-2.5 py-2.5 rounded-md border transition flex-shrink-0 text-base ${
               imageFile
                 ? "border-info bg-info/10 text-info"
@@ -586,7 +589,7 @@ function ChatPage() {
             placeholder={imageFile
               ? (oversatt(locale, "Vad vill du veta om bilden? (valfritt)", "What do you want to know about the image? (optional)"))
               : t("chatPage.inputPlaceholder")}
-            className="flex-1 px-3 py-2.5 rounded-md border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-info/50"
+            className="flex-1 min-w-0 px-3 py-2.5 rounded-md border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-info/50"
             autoFocus
           />
           <button
@@ -596,8 +599,8 @@ function ChatPage() {
           >
             {busy
               ? <span className="size-3 rounded-full border-2 border-primary-foreground/40 border-t-primary-foreground animate-spin" />
-              : <span>↑</span>}
-            {t("chatPage.sendButton")}
+              : <span aria-hidden>↑</span>}
+            <span className="max-sm:sr-only">{t("chatPage.sendButton")}</span>
           </button>
         </div>
         <p className="px-3 pb-2 -mt-1 text-xs text-muted-foreground">{aiVarning(locale)}</p>

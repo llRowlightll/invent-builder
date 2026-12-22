@@ -7,7 +7,8 @@ import { categoryName } from "@/lib/categories";
 import { borrningar, cylindergrupp, gruppnamn, likvardigaCylindrar, motsvarighetsrepresentant } from "@/lib/likvardiga";
 import { hittaArtikel } from "@/lib/ersattning";
 import { SITE, hreflangLinks } from "@/lib/site";
-import { produktnamn, specVarde } from "@/lib/spec-format";
+import { produktnamn } from "@/lib/produktnamn";
+import { specVarde } from "@/lib/spec-format";
 import type { ProductRow } from "@/lib/types";
 
 /**

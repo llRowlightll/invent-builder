@@ -490,4 +490,5 @@ export const ORDLISTA: Ordlista = {
   "Phone and address": ["Telefon und Adresse", "Teléfono y dirección"],
   "It could not be saved. Try again or email info@maskinval.se.": ["Das Speichern ist fehlgeschlagen. Versuchen Sie es erneut oder schreiben Sie an info@maskinval.se.", "No se pudo guardar. Inténtelo de nuevo o escriba a info@maskinval.se."],
   "Remove the image": ["Bild entfernen", "Quitar la imagen"],
+  "We will get back to you personally within 1–2 business days.": ["Wir melden uns innerhalb von 1–2 Werktagen persönlich bei Ihnen.", "Le responderemos personalmente en 1–2 días laborables."],
 };

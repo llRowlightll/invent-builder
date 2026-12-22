@@ -17,5 +17,4 @@
     <!-- spärrad riktning -->
     <line x1="114" y1="141" x2="68" y2="141" stroke="#d1d5db" stroke-width="2"/>
     <line x1="80" y1="130" x2="92" y2="152" stroke="#9ca3af" stroke-width="2"/>
-    <text x="240" y="218" font-family="Arial,sans-serif" font-size="13" fill="#6b7280" text-anchor="middle" letter-spacing="0.5">Backventil</text>
   </svg>

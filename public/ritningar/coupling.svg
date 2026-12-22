@@ -15,5 +15,4 @@
     <!-- push arrows -->
     <path d="M222 108 L238 108 M232 102 L240 108 L232 114" fill="none" stroke="#6b7280" stroke-width="1.5"/>
     <path d="M274 108 L258 108 M264 102 L256 108 L264 114" fill="none" stroke="#6b7280" stroke-width="1.5"/>
-    <text x="240" y="222" font-family="Arial,sans-serif" font-size="13" fill="#6b7280" text-anchor="middle" letter-spacing="0.5">Snabbkoppling</text>
   </svg>

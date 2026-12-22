@@ -12,5 +12,4 @@
     <!-- vinklad kontakt -->
     <rect x="380" y="126" width="34" height="30" rx="4" fill="#d1d5db" stroke="#6b7280" stroke-width="2"/>
     <rect x="392" y="96" width="30" height="30" rx="4" fill="#9ca3af" stroke="#4b5563" stroke-width="1.5"/>
-    <text x="240" y="218" font-family="Arial,sans-serif" font-size="13" fill="#6b7280" text-anchor="middle" letter-spacing="0.5">Kabel med kontakt</text>
   </svg>

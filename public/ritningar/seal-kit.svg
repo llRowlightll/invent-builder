@@ -14,6 +14,4 @@
     <line x1="328" y1="170" x2="360" y2="170" stroke="#6b7280" stroke-width="1.5"/>
     <line x1="360" y1="170" x2="360" y2="130" stroke="#6b7280" stroke-width="1.5"/>
     <rect x="354" y="124" width="12" height="12" rx="6" fill="#9ca3af" stroke="#6b7280" stroke-width="1.5"/>
-    <text x="380" y="152" font-family="Arial,sans-serif" font-size="9" fill="#6b7280">NBR/FKM</text>
-    <text x="240" y="228" font-family="Arial,sans-serif" font-size="13" fill="#6b7280" text-anchor="middle" letter-spacing="0.5">Tätningssats</text>
   </svg>

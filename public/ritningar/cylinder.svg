@@ -1,5 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 280">
     <rect width="480" height="280" fill="#f8f9fb"/>
+    <!-- centrerad: ritningen går från x=90 till 482 och klipptes i kanten -->
+    <g transform="translate(-46 -5)">
     <!-- end cap left -->
     <rect x="90" y="100" width="28" height="80" fill="#d1d5db" stroke="#6b7280" stroke-width="2"/>
     <!-- body -->
@@ -21,6 +23,5 @@
     <rect x="340" y="180" width="30" height="10" rx="1" fill="#d1d5db" stroke="#6b7280" stroke-width="1.5"/>
     <!-- centerline -->
     <line x1="80" y1="140" x2="400" y2="140" stroke="#9ca3af" stroke-width="1" stroke-dasharray="6 3"/>
-    <!-- label -->
-    <text x="240" y="218" font-family="Arial,sans-serif" font-size="13" fill="#6b7280" text-anchor="middle" letter-spacing="0.5">Pneumatisk cylinder</text>
+    </g>
   </svg>

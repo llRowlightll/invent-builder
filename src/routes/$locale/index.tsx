@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { makeT, type Locale } from "@/lib/i18n";
 import { supabase } from "@/integrations/supabase/client";
 import { loadCatalog } from "@/lib/catalog";
-import { produktnamn } from "@/lib/spec-format";
+import { produktnamn } from "@/lib/produktnamn";
 import { hamtaPrissatta, type PrissattArtikel } from "@/lib/prissatta";
 import { blandaKategorier } from "@/lib/lankar";
 import { forpackningsText, formatBelopp, inklMoms } from "@/lib/priser";

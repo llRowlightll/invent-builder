@@ -13,7 +13,8 @@ import { hamtaPublikaPriser } from "@/lib/priser-hamta";
 import type { PubliktPris } from "@/lib/priser";
 import { Prisrad } from "@/components/Prisrad";
 import { ArrowLeft, Check, Download, Plus, Search, ShoppingCart, X } from "lucide-react";
-import { kallor, produktnamn, specEtikett, specVarde, synligaSpecar } from "@/lib/spec-format";
+import { produktnamn } from "@/lib/produktnamn";
+import { arKalla, specEtikett, specVarde } from "@/lib/spec-format";
 import { textparametrar } from "@/lib/sokparam";
 
 // Utanför rutten: skriven på plats tappar TypeScript parametrarnas namn.
@@ -209,7 +210,8 @@ function extraRows(compared: ProductRow[], groupedKeys: Set<string>, locale: str
   compared.forEach((p) => Object.keys(p.specs).forEach((k) => allKeys.add(k)));
   const result: Array<{ label: string; cells: string[]; isDifferent: boolean }> = [];
   Array.from(allKeys).sort().forEach((k) => {
-    if (groupedKeys.has(k)) return;
+    // Källanteckningar är inga egenskaper: "Standard kalla" stod som en egen rad.
+    if (groupedKeys.has(k) || arKalla(k)) return;
     const cells = compared.map((p) => {
       const s = p.specs[k];
       return s ? specVarde(k, s, locale) : "—";

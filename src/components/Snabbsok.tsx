@@ -6,7 +6,7 @@ import { loadCatalog } from "@/lib/catalog";
 import { makeT, type Locale } from "@/lib/i18n";
 import { logga } from "@/lib/matning";
 import { snabbforslag } from "@/lib/snabbsok";
-import { produktnamn } from "@/lib/spec-format";
+import { produktnamn } from "@/lib/produktnamn";
 import type { ProductRow } from "@/lib/types";
 
 type Val =
@@ -113,7 +113,7 @@ export function Snabbsok({ locale }: { locale: Locale }) {
       >
         <Search className="size-4" aria-hidden />
         <span className="hidden lg:inline">{t("snabbsok.knapp")}</span>
-        <kbd className="hidden lg:inline text-[11px] px-1 rounded border border-primary-foreground/30 text-primary-foreground/70">/</kbd>
+        <kbd className="hidden lg:max-xl:inline text-[11px] px-1 rounded border border-primary-foreground/30 text-primary-foreground/70">/</kbd>
       </DialogPrimitive.Trigger>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-primary/40 backdrop-blur-[2px]" />

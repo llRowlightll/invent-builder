@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { makeT, type Locale } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth-context";
 import { loadCatalog } from "@/lib/catalog";
-import { produktnamn } from "@/lib/spec-format";
+import { produktnamn } from "@/lib/produktnamn";
 import { supabase } from "@/integrations/supabase/client";
 import type { ProductRow } from "@/lib/types";
 import { CheckSquare, Minus, Plus, Search, ShoppingCart, Trash2, X } from "lucide-react";

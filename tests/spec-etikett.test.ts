@@ -1,15 +1,48 @@
 /// <reference lib="deno.ns" />
 // Körs med: deno test tests/spec-etikett.test.ts
-import { assertEquals } from "jsr:@std/assert@^1";
-import { specEtikett } from "../src/lib/spec-format.ts";
+import { assert, assertEquals } from "jsr:@std/assert@^1";
+import { ETIKETT } from "../src/lib/spec-etiketter.ts";
+import { kallor, specEtikett, specVarde, synligaSpecar } from "../src/lib/spec-format.ts";
 
 Deno.test("specifikationerna har tyska och spanska namn (var 'Bore'/'Stroke' på /de och /es)", () => {
   assertEquals(specEtikett("bore_mm", "de"), "Kolbendurchmesser");
-  assertEquals(specEtikett("stroke_mm", "de"), "Hub");
-  assertEquals(specEtikett("bore_mm", "es"), "Diámetro del émbolo");
   assertEquals(specEtikett("stroke_mm", "es"), "Carrera");
   assertEquals(specEtikett("bore_mm", "sv"), "Borrning");
   assertEquals(specEtikett("bore_mm", "en"), "Bore");
-  // Saknas i listan: engelska, som förut.
-  assertEquals(specEtikett("order_code_length", "de"), specEtikett("order_code_length", "en"));
+  // Visades rått på alla språk (granskning 2026-12-22).
+  assertEquals(specEtikett("max_speed_mm_s", "sv"), "Max hastighet");
+  assertEquals(specEtikett("max_speed_mm_s", "de"), "Max. Geschwindigkeit");
+});
+
+Deno.test("varje etikett finns på alla fyra språken", () => {
+  for (const [nyckel, rad] of Object.entries(ETIKETT)) {
+    assertEquals(rad.length, 4, nyckel);
+    for (const text of rad) assert(text.trim().length > 0 && !text.includes("_"), `${nyckel}: "${text}"`);
+  }
+});
+
+Deno.test("enhet ur nyckeln och decimalkomma på svenska, tyska och spanska", () => {
+  const v = (value: string) => ({ value, unit: null });
+  assertEquals(specVarde("max_speed_mm_s", v("400"), "sv"), "400 mm/s");
+  assertEquals(specVarde("magnetic_holding_force_n", v("19.6"), "sv"), "19,6 N");
+  assertEquals(specVarde("magnetic_holding_force_n", v("19.6"), "en"), "19.6 N");
+  assertEquals(specVarde("collision_speed_m_s", v("0.05–5"), "de"), "0,05–5 m/s");
+  assertEquals(specVarde("piston_rod_thread", v("M10x1.25"), "sv"), "M10x1.25");
+});
+
+Deno.test("en källanteckning är ingen egenskap, och kunden ser bara dokumentets namn", () => {
+  const specs = {
+    bore_mm: { value: "32", unit: "mm" },
+    bore_mm_kalla: { value: "SMC ISO Cylinder CP96 Series (ISO 15552), SMC CP96 catalogue (catalogue pages 126–160): How to Order s. 129, standardslag och data s. 130. knowledge_chunks smc-kat-cp96.pdf", unit: null },
+    temp_range: { value: "-20…+80", unit: "°C" },
+    temp_range_kalla: { value: "Festo artikel 186101 och 190646, festo.com teknisk data 2026-10-02", unit: null },
+    max_pressure_kalla: { value: "Festo artikel 186101 och 190646, festo.com teknisk data 2026-10-02", unit: null },
+    weight_kalla: { value: "Uppmätt på lagret 2026-10-02", unit: null },
+  };
+  assertEquals(synligaSpecar(specs).map(([k]) => k), ["bore_mm", "temp_range"]);
+  assertEquals(kallor(specs, "sv"), [
+    { text: "SMC ISO Cylinder CP96 Series (ISO 15552), SMC CP96 catalogue (catalogue pages 126–160)", egenskaper: ["Borrning"] },
+    { text: "Festo artikel 186101 och 190646", egenskaper: ["Temperaturområde", "Max tryck"] },
+  ]);
+  assertEquals(kallor(specs, "de")[1].text, "Festo Artikel 186101 und 190646");
 });

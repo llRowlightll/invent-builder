@@ -9,6 +9,8 @@ export const RITNINGAR: Record<string, string> = {
 
   "cylinder": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 280">
     <rect width="480" height="280" fill="#f8f9fb"/>
+    <!-- centrerad: ritningen går från x=90 till 482 och klipptes i kanten -->
+    <g transform="translate(-46 -5)">
     <!-- end cap left -->
     <rect x="90" y="100" width="28" height="80" fill="#d1d5db" stroke="#6b7280" stroke-width="2"/>
     <!-- body -->
@@ -30,8 +32,7 @@ export const RITNINGAR: Record<string, string> = {
     <rect x="340" y="180" width="30" height="10" rx="1" fill="#d1d5db" stroke="#6b7280" stroke-width="1.5"/>
     <!-- centerline -->
     <line x1="80" y1="140" x2="400" y2="140" stroke="#9ca3af" stroke-width="1" stroke-dasharray="6 3"/>
-    <!-- label -->
-    <text x="240" y="218" font-family="Arial,sans-serif" font-size="13" fill="#6b7280" text-anchor="middle" letter-spacing="0.5">Pneumatisk cylinder</text>
+    </g>
   </svg>`,
 
   "electric-actuator": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 280">
@@ -54,7 +55,6 @@ export const RITNINGAR: Record<string, string> = {
     <path d="M136 138 L128 154 L137 154 L133 170 L148 150 L137 150 L143 138Z" fill="#f59e0b"/>
     <!-- cable entry -->
     <rect x="60" y="148" width="12" height="20" rx="2" fill="#9ca3af" stroke="#6b7280" stroke-width="1.5"/>
-    <text x="240" y="226" font-family="Arial,sans-serif" font-size="13" fill="#6b7280" text-anchor="middle" letter-spacing="0.5">Elektrisk aktuator</text>
   </svg>`,
 
   "valve": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 280">
@@ -79,7 +79,6 @@ export const RITNINGAR: Record<string, string> = {
     <rect x="188" y="60" width="44" height="14" rx="2" fill="#9ca3af" stroke="#6b7280" stroke-width="1.5"/>
     <!-- spring symbol right side -->
     <path d="M338 150 L342 148 L346 152 L350 148 L354 152 L358 148 L362 152 L366 150" fill="none" stroke="#6b7280" stroke-width="1.5"/>
-    <text x="240" y="222" font-family="Arial,sans-serif" font-size="13" fill="#6b7280" text-anchor="middle" letter-spacing="0.5">Solenoidventil</text>
   </svg>`,
 
   "valve-terminal": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 280">
@@ -109,8 +108,6 @@ export const RITNINGAR: Record<string, string> = {
     <!-- fieldbus module -->
     <rect x="344" y="100" width="54" height="80" rx="2" fill="#d1d5db" stroke="#6b7280" stroke-width="2"/>
     <rect x="350" y="108" width="42" height="14" rx="1" fill="#3b82f6" stroke="#2563eb" stroke-width="1"/>
-    <text x="371" y="119" font-family="Arial,sans-serif" font-size="7" fill="white" text-anchor="middle">FIELDBUS</text>
-    <text x="240" y="232" font-family="Arial,sans-serif" font-size="13" fill="#6b7280" text-anchor="middle" letter-spacing="0.5">Ventiläterminal</text>
   </svg>`,
 
   "gripper": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 280">
@@ -134,7 +131,6 @@ export const RITNINGAR: Record<string, string> = {
     <!-- sensor slots -->
     <rect x="198" y="80" width="6" height="40" rx="1" fill="#9ca3af" stroke="#6b7280" stroke-width="1"/>
     <rect x="276" y="80" width="6" height="40" rx="1" fill="#9ca3af" stroke="#6b7280" stroke-width="1"/>
-    <text x="240" y="230" font-family="Arial,sans-serif" font-size="13" fill="#6b7280" text-anchor="middle" letter-spacing="0.5">Gripper</text>
   </svg>`,
 
   "vacuum": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 280">
@@ -157,7 +153,6 @@ export const RITNINGAR: Record<string, string> = {
     <circle cx="240" cy="130" r="18" fill="none" stroke="#6b7280" stroke-width="1.5"/>
     <line x1="227" y1="117" x2="253" y2="143" stroke="#6b7280" stroke-width="1.5"/>
     <line x1="253" y1="117" x2="227" y2="143" stroke="#6b7280" stroke-width="1.5"/>
-    <text x="240" y="234" font-family="Arial,sans-serif" font-size="13" fill="#6b7280" text-anchor="middle" letter-spacing="0.5">Vakuumsystem</text>
   </svg>`,
 
   "air-preparation": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 280">
@@ -176,7 +171,6 @@ export const RITNINGAR: Record<string, string> = {
     <line x1="106" y1="108" x2="106" y2="165" stroke="#9ca3af" stroke-width="1.5"/>
     <line x1="114" y1="110" x2="114" y2="165" stroke="#9ca3af" stroke-width="1.5"/>
     <line x1="122" y1="114" x2="122" y2="165" stroke="#9ca3af" stroke-width="1.5"/>
-    <text x="106" y="202" font-family="Arial,sans-serif" font-size="9" fill="#6b7280" text-anchor="middle">FILTER</text>
     <!-- unit 2: regulator -->
     <rect x="202" y="96" width="76" height="100" rx="2" fill="#e5e7eb" stroke="#6b7280" stroke-width="2"/>
     <rect x="212" y="90" width="56" height="10" rx="1" fill="#d1d5db" stroke="#6b7280" stroke-width="1.5"/>
@@ -186,7 +180,6 @@ export const RITNINGAR: Record<string, string> = {
     <line x1="222" y1="150" x2="258" y2="150" stroke="#d1d5db" stroke-width="1"/>
     <!-- adjustment knob -->
     <rect x="228" y="83" width="24" height="10" rx="5" fill="#9ca3af" stroke="#6b7280" stroke-width="1.5"/>
-    <text x="240" y="202" font-family="Arial,sans-serif" font-size="9" fill="#6b7280" text-anchor="middle">REGUL.</text>
     <!-- unit 3: lubricator -->
     <rect x="336" y="96" width="76" height="100" rx="2" fill="#e5e7eb" stroke="#6b7280" stroke-width="2"/>
     <rect x="346" y="90" width="56" height="10" rx="1" fill="#d1d5db" stroke="#6b7280" stroke-width="1.5"/>
@@ -195,8 +188,6 @@ export const RITNINGAR: Record<string, string> = {
     <!-- drip tube -->
     <line x1="374" y1="115" x2="374" y2="170" stroke="#9ca3af" stroke-width="2" stroke-dasharray="4 2"/>
     <circle cx="374" cy="148" r="4" fill="#9ca3af"/>
-    <text x="374" y="202" font-family="Arial,sans-serif" font-size="9" fill="#6b7280" text-anchor="middle">SMÖRJ.</text>
-    <text x="240" y="234" font-family="Arial,sans-serif" font-size="13" fill="#6b7280" text-anchor="middle" letter-spacing="0.5">Luftberedning FRL</text>
   </svg>`,
 
   "hose": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 280">
@@ -211,8 +202,6 @@ export const RITNINGAR: Record<string, string> = {
     <rect x="396" y="88" width="24" height="24" rx="2" fill="#d1d5db" stroke="#6b7280" stroke-width="2"/>
     <rect x="410" y="92" width="10" height="16" rx="1" fill="#9ca3af" stroke="#6b7280" stroke-width="1"/>
     <!-- size label on hose -->
-    <text x="240" y="168" font-family="Arial,sans-serif" font-size="11" fill="#6b7280" text-anchor="middle">Ø6 / Ø8 / Ø10</text>
-    <text x="240" y="228" font-family="Arial,sans-serif" font-size="13" fill="#6b7280" text-anchor="middle" letter-spacing="0.5">Pneumatisk slang</text>
   </svg>`,
 
   "fitting": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 280">
@@ -232,7 +221,6 @@ export const RITNINGAR: Record<string, string> = {
     <!-- tube inserts indicator -->
     <line x1="90" y1="140" x2="216" y2="140" stroke="#9ca3af" stroke-width="2" stroke-dasharray="5 3"/>
     <line x1="264" y1="140" x2="390" y2="140" stroke="#9ca3af" stroke-width="2" stroke-dasharray="5 3"/>
-    <text x="240" y="222" font-family="Arial,sans-serif" font-size="13" fill="#6b7280" text-anchor="middle" letter-spacing="0.5">Push-in koppling</text>
   </svg>`,
 
   "speed-controller": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 280">
@@ -253,7 +241,6 @@ export const RITNINGAR: Record<string, string> = {
     <line x1="240" y1="86" x2="240" y2="98" stroke="#6b7280" stroke-width="2"/>
     <!-- flow arrow -->
     <path d="M90 140 L120 140 M112 133 L122 140 L112 147" fill="none" stroke="#6b7280" stroke-width="2"/>
-    <text x="240" y="224" font-family="Arial,sans-serif" font-size="13" fill="#6b7280" text-anchor="middle" letter-spacing="0.5">Hastighetsbegränsare</text>
   </svg>`,
 
   "coupling": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 280">
@@ -273,7 +260,6 @@ export const RITNINGAR: Record<string, string> = {
     <!-- push arrows -->
     <path d="M222 108 L238 108 M232 102 L240 108 L232 114" fill="none" stroke="#6b7280" stroke-width="1.5"/>
     <path d="M274 108 L258 108 M264 102 L256 108 L264 114" fill="none" stroke="#6b7280" stroke-width="1.5"/>
-    <text x="240" y="222" font-family="Arial,sans-serif" font-size="13" fill="#6b7280" text-anchor="middle" letter-spacing="0.5">Snabbkoppling</text>
   </svg>`,
 
   "seal-kit": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 280">
@@ -292,8 +278,6 @@ export const RITNINGAR: Record<string, string> = {
     <line x1="328" y1="170" x2="360" y2="170" stroke="#6b7280" stroke-width="1.5"/>
     <line x1="360" y1="170" x2="360" y2="130" stroke="#6b7280" stroke-width="1.5"/>
     <rect x="354" y="124" width="12" height="12" rx="6" fill="#9ca3af" stroke="#6b7280" stroke-width="1.5"/>
-    <text x="380" y="152" font-family="Arial,sans-serif" font-size="9" fill="#6b7280">NBR/FKM</text>
-    <text x="240" y="228" font-family="Arial,sans-serif" font-size="13" fill="#6b7280" text-anchor="middle" letter-spacing="0.5">Tätningssats</text>
   </svg>`,
 
   "linear-module": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 280">
@@ -319,7 +303,6 @@ export const RITNINGAR: Record<string, string> = {
     <!-- travel arrows -->
     <path d="M302 120 L334 120 M327 114 L336 120 L327 126" fill="none" stroke="#6b7280" stroke-width="1.5"/>
     <path d="M178 120 L146 120 M153 114 L144 120 L153 126" fill="none" stroke="#6b7280" stroke-width="1.5"/>
-    <text x="240" y="230" font-family="Arial,sans-serif" font-size="13" fill="#6b7280" text-anchor="middle" letter-spacing="0.5">Linjärmodul</text>
   </svg>`,
 
   // Kolvstångslös cylinder: profilrör med en vagn ovanpå, ingen kolvstång.
@@ -346,7 +329,6 @@ export const RITNINGAR: Record<string, string> = {
     <path d="M194 100 L162 100 M169 94 L160 100 L169 106" fill="none" stroke="#6b7280" stroke-width="1.5"/>
     <!-- centerline -->
     <line x1="48" y1="161" x2="432" y2="161" stroke="#9ca3af" stroke-width="1" stroke-dasharray="6 3"/>
-    <text x="240" y="226" font-family="Arial,sans-serif" font-size="13" fill="#6b7280" text-anchor="middle" letter-spacing="0.5">Kolvstångslös cylinder</text>
   </svg>`,
 
   // ── Kategorier som saknade ritning helt ────────────────────────────────
@@ -372,7 +354,6 @@ export const RITNINGAR: Record<string, string> = {
     <!-- portar -->
     <rect x="132" y="112" width="18" height="12" fill="#9ca3af" stroke="#6b7280" stroke-width="1.5"/>
     <rect x="132" y="164" width="18" height="12" fill="#9ca3af" stroke="#6b7280" stroke-width="1.5"/>
-    <text x="240" y="218" font-family="Arial,sans-serif" font-size="13" fill="#6b7280" text-anchor="middle" letter-spacing="0.5">Vridcylinder</text>
   </svg>`,
 
   "sensor": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 280">
@@ -393,7 +374,6 @@ export const RITNINGAR: Record<string, string> = {
     <circle cx="176" cy="141" r="7" fill="#9ca3af" stroke="#4b5563" stroke-width="1.5"/>
     <!-- kabel -->
     <path d="M 150 141 q -40 0 -56 26 t -54 22" fill="none" stroke="#6b7280" stroke-width="5" stroke-linecap="round"/>
-    <text x="240" y="218" font-family="Arial,sans-serif" font-size="13" fill="#6b7280" text-anchor="middle" letter-spacing="0.5">Givare</text>
   </svg>`,
 
   "mounting": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 280">
@@ -413,7 +393,6 @@ export const RITNINGAR: Record<string, string> = {
     <!-- skruv -->
     <rect x="240" y="120" width="12" height="46" fill="#9ca3af" stroke="#6b7280" stroke-width="1.5"/>
     <rect x="232" y="110" width="28" height="12" rx="2" fill="#6b7280" stroke="#4b5563" stroke-width="1.5"/>
-    <text x="240" y="230" font-family="Arial,sans-serif" font-size="13" fill="#6b7280" text-anchor="middle" letter-spacing="0.5">Fäste</text>
   </svg>`,
 
   "silencer": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 280">
@@ -438,7 +417,6 @@ export const RITNINGAR: Record<string, string> = {
     <path d="M 340 128 q 16 -6 30 -2" fill="none" stroke="#d1d5db" stroke-width="2"/>
     <path d="M 340 142 q 20 0 36 0" fill="none" stroke="#d1d5db" stroke-width="2"/>
     <path d="M 340 156 q 16 6 30 2" fill="none" stroke="#d1d5db" stroke-width="2"/>
-    <text x="240" y="218" font-family="Arial,sans-serif" font-size="13" fill="#6b7280" text-anchor="middle" letter-spacing="0.5">Ljuddämpare</text>
   </svg>`,
 
   "shock-absorber": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 280">
@@ -460,7 +438,6 @@ export const RITNINGAR: Record<string, string> = {
     <path d="M 430 141 l -22 0" stroke="#6b7280" stroke-width="2"/>
     <path d="M 408 141 l 10 -6 l 0 12 z" fill="#6b7280"/>
     <line x1="140" y1="141" x2="330" y2="141" stroke="#9ca3af" stroke-width="1" stroke-dasharray="6 3"/>
-    <text x="240" y="218" font-family="Arial,sans-serif" font-size="13" fill="#6b7280" text-anchor="middle" letter-spacing="0.5">Stötdämpare</text>
   </svg>`,
 
   "servo-motor": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 280">
@@ -484,7 +461,6 @@ export const RITNINGAR: Record<string, string> = {
     <rect x="140" y="122" width="24" height="44" rx="3" fill="#d1d5db" stroke="#6b7280" stroke-width="2"/>
     <!-- kontakt -->
     <rect x="200" y="82" width="34" height="18" rx="3" fill="#9ca3af" stroke="#4b5563" stroke-width="1.5"/>
-    <text x="240" y="222" font-family="Arial,sans-serif" font-size="13" fill="#6b7280" text-anchor="middle" letter-spacing="0.5">Servomotor</text>
   </svg>`,
 
   "servo-drive": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 280">
@@ -510,7 +486,6 @@ export const RITNINGAR: Record<string, string> = {
     </g>
     <!-- DIN-skena -->
     <rect x="150" y="212" width="180" height="10" fill="#d1d5db" stroke="#6b7280" stroke-width="1.5"/>
-    <text x="240" y="248" font-family="Arial,sans-serif" font-size="13" fill="#6b7280" text-anchor="middle" letter-spacing="0.5">Servodrivare</text>
   </svg>`,
 
   "check-valve": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 280">
@@ -532,7 +507,6 @@ export const RITNINGAR: Record<string, string> = {
     <!-- spärrad riktning -->
     <line x1="114" y1="141" x2="68" y2="141" stroke="#d1d5db" stroke-width="2"/>
     <line x1="80" y1="130" x2="92" y2="152" stroke="#9ca3af" stroke-width="2"/>
-    <text x="240" y="218" font-family="Arial,sans-serif" font-size="13" fill="#6b7280" text-anchor="middle" letter-spacing="0.5">Backventil</text>
   </svg>`,
 
   "cable": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 280">
@@ -549,7 +523,6 @@ export const RITNINGAR: Record<string, string> = {
     <!-- vinklad kontakt -->
     <rect x="380" y="126" width="34" height="30" rx="4" fill="#d1d5db" stroke="#6b7280" stroke-width="2"/>
     <rect x="392" y="96" width="30" height="30" rx="4" fill="#9ca3af" stroke="#4b5563" stroke-width="1.5"/>
-    <text x="240" y="218" font-family="Arial,sans-serif" font-size="13" fill="#6b7280" text-anchor="middle" letter-spacing="0.5">Kabel med kontakt</text>
   </svg>`,
 
   "rod-lock": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 280">
@@ -568,7 +541,6 @@ export const RITNINGAR: Record<string, string> = {
     <path d="M 240 164 l -5 7 l 10 0 z" fill="#6b7280"/>
     <!-- lossningsport -->
     <rect x="292" y="112" width="18" height="12" fill="#9ca3af" stroke="#6b7280" stroke-width="1.5"/>
-    <text x="240" y="218" font-family="Arial,sans-serif" font-size="13" fill="#6b7280" text-anchor="middle" letter-spacing="0.5">Stångbroms</text>
   </svg>`,
 
   "controller": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 280">
@@ -587,7 +559,6 @@ export const RITNINGAR: Record<string, string> = {
     <!-- bussanslutningar -->
     <rect x="166" y="164" width="52" height="18" rx="2" fill="#9ca3af" stroke="#4b5563" stroke-width="1.5"/>
     <rect x="228" y="164" width="52" height="18" rx="2" fill="#9ca3af" stroke="#4b5563" stroke-width="1.5"/>
-    <text x="240" y="230" font-family="Arial,sans-serif" font-size="13" fill="#6b7280" text-anchor="middle" letter-spacing="0.5">Styrenhet</text>
   </svg>`,
 };
 
@@ -598,7 +569,6 @@ export const FALLBACK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 
   <rect x="88" y="134" width="54" height="24" rx="2" fill="#d1d5db" stroke="#6b7280" stroke-width="1.5"/>
   <rect x="338" y="134" width="54" height="24" rx="2" fill="#d1d5db" stroke="#6b7280" stroke-width="1.5"/>
   <line x1="80" y1="146" x2="400" y2="146" stroke="#9ca3af" stroke-width="1" stroke-dasharray="6 3"/>
-  <text x="240" y="238" font-family="Arial,sans-serif" font-size="13" fill="#6b7280" text-anchor="middle" letter-spacing="0.5">Industrikomponent</text>
 </svg>`;
 
 /**

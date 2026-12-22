@@ -231,21 +231,21 @@ function LocaleLayout() {
           </Link>
 
           {/* Desktop nav */}
-          <nav aria-label={t("nav.menu")} className="hidden xl:flex items-center gap-0.5 text-sm text-primary-foreground/75 ml-2">
+          <nav aria-label={t("nav.menu")} className="hidden xl:flex items-center text-[13px] text-primary-foreground/75 ml-1">
             {navLinks.map((l) => (
               <Link
                 key={l.to}
                 to={l.to as never}
                 params={{ locale } as never}
                 activeProps={{ className: "bg-primary-foreground/15 text-primary-foreground" }}
-                className="whitespace-nowrap px-2.5 py-1.5 rounded-md hover:bg-primary-foreground/10 hover:text-primary-foreground transition"
+                className="whitespace-nowrap px-2 py-1.5 rounded-md hover:bg-primary-foreground/10 hover:text-primary-foreground transition"
               >
                 {l.label}
               </Link>
             ))}
           </nav>
 
-          <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+          <div className="ml-auto flex items-center gap-1.5">
             {/* Sökförslag medan man skriver, från varje sida (snabbsok.ts) */}
             <Snabbsok locale={locale} />
 
@@ -534,11 +534,13 @@ function LocaleLayout() {
             <div className="font-medium text-foreground mb-2">{t("footer.tools")}</div>
             <ul className="space-y-1">
               <li><Link to="/$locale/products" params={{ locale }} className="hover:text-info">{t("nav.products")}</Link></li>
+              <li><Link to="/$locale/configure" params={{ locale }} className="hover:text-info">{t("nav.configurator")}</Link></li>
               <li><Link to="/$locale/chat" params={{ locale }} search={{} as never} className="hover:text-info">{t("nav.chat")}</Link></li>
               <li><Link to="/$locale/compare" params={{ locale }} className="hover:text-info">{t("nav.compare")}</Link></li>
-              <li><Link to="/$locale/advisor" params={{ locale }} search={{ q: undefined }} className="hover:text-info">{t("nav.advisor")}</Link></li>
+              <li><Link to="/$locale/replace" params={{ locale }} className="hover:text-info">{t("nav.replace")}</Link></li>
               <li><Link to="/$locale/machine-builder" params={{ locale }} className="hover:text-info">{t("nav.machineBuilder")}</Link></li>
               <li><Link to="/$locale/plc" params={{ locale }} className="hover:text-info">{t("nav.plc")}</Link></li>
+              <li><Link to="/$locale/guider" params={{ locale }} className="hover:text-info">{t("nav.guides")}</Link></li>
               {isAdmin && <li><Link to="/$locale/admin/import" params={{ locale }} className="hover:text-info">{t("footer.importAdmin")}</Link></li>}
             </ul>
           </div>
@@ -562,7 +564,7 @@ function LocaleLayout() {
             >
               {t("cookies.manage")}
             </button>
-            <a href="mailto:info@maskinval.se" className="hover:text-info transition">{t("footer.contact")}</a>
+            <Link to="/$locale/advisor" params={{ locale }} search={{ q: undefined }} className="hover:text-info transition">{t("footer.contact")}</Link>
           </div>
         </div>
       </footer>
