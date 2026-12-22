@@ -12,6 +12,7 @@ import { SITE, hreflangLinks } from "@/lib/site";
 import { fetchCompanySettings, type CompanySettings } from "@/lib/company-settings";
 import { analyzeDocument, type ComponentIdentification } from "@/lib/document-ai";
 import { categoryName } from "@/lib/categories";
+import { produktnamn } from "@/lib/produktnamn";
 import { Camera, Mail } from "lucide-react";
 
 /**
@@ -262,8 +263,8 @@ function AdvisorPage() {
       {/* Header — compact */}
       <div className="flex items-center justify-between mb-4">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">{t("advisorPage2.title")}</h1>
-          <p className="text-xs text-muted-foreground mt-0.5 max-w-xl">{t("advisorPage2.subtitle")}</p>
+          <h1 className="text-2xl md:text-3xl font-semibold tracking-tight text-primary">{t("advisorPage2.title")}</h1>
+          <p className="mt-1.5 max-w-xl text-sm text-muted-foreground leading-relaxed">{t("advisorPage2.subtitle")}</p>
         </div>
       </div>
 
@@ -277,7 +278,7 @@ function AdvisorPage() {
           <Mail className="size-4" aria-hidden />{co?.email || "info@maskinval.se"}
         </a>
         {/* Telefon och adress står på kontaktsidan (noindex, ägaren 2026-12-22). */}
-        <Link to="/$locale/kontakt" params={{ locale }} className="font-medium hover:underline">
+        <Link to="/$locale/kontakt" params={{ locale }} className="text-info font-medium hover:underline">
           {oversatt(locale, "Telefon och adress", "Phone and address")}
         </Link>
         <span className="text-muted-foreground">{KONTAKT[locale as keyof typeof KONTAKT] ?? KONTAKT.en}</span>
@@ -354,7 +355,7 @@ function AdvisorPage() {
                         params={{ locale, sku: p.sku }}
                         className="block rounded-lg border border-border bg-card p-3 hover:border-info transition text-sm"
                       >
-                        <div className="font-medium text-foreground">{p.name}</div>
+                        <div className="font-medium text-foreground">{produktnamn(p, locale)}</div>
                         <div className="text-xs text-muted-foreground mt-0.5">
                           {p.brand.name} · <span className="tabular">{p.sku}</span>
                         </div>
@@ -380,7 +381,7 @@ function AdvisorPage() {
               <div className="text-3xl">✓</div>
               <div className="font-semibold text-foreground">{t("advisorPage2.sent")}</div>
               <p className="text-sm text-muted-foreground">
-                {oversatt(locale, "En av våra ingenjörer återkommer till dig personligen inom 1–2 arbetsdagar.", "One of our engineers will get back to you personally within 1–2 business days.")}
+                {oversatt(locale, "Vi återkommer till dig personligen inom 1–2 arbetsdagar.", "We will get back to you personally within 1–2 business days.")}
               </p>
               {sentRfqRef && (
                 <p className="text-xs text-muted-foreground font-mono mt-1">

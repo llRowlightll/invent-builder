@@ -3,7 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { hamtaPublikaPriser } from "@/lib/priser-hamta";
 import { produktfilXml, type FilRad } from "@/lib/produktfil";
 import { tolkaFrakt } from "@/lib/korgpris";
-import { produktnamn } from "@/lib/spec-format";
+import { produktnamn } from "@/lib/produktnamn";
 
 /**
  * Produktfilen till Google Merchant Center: https://maskinval.se/google-produkter.xml

@@ -18,5 +18,4 @@
     <circle cx="240" cy="130" r="18" fill="none" stroke="#6b7280" stroke-width="1.5"/>
     <line x1="227" y1="117" x2="253" y2="143" stroke="#6b7280" stroke-width="1.5"/>
     <line x1="253" y1="117" x2="227" y2="143" stroke="#6b7280" stroke-width="1.5"/>
-    <text x="240" y="234" font-family="Arial,sans-serif" font-size="13" fill="#6b7280" text-anchor="middle" letter-spacing="0.5">Vakuumsystem</text>
   </svg>

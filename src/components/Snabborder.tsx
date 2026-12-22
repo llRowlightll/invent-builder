@@ -4,7 +4,7 @@ import type { CartItem } from "@/lib/cart";
 import { hamtaFamiljer } from "@/lib/familjer";
 import { makeT, type Locale } from "@/lib/i18n";
 import { lasLista, tillKorgrad, tolkaKod, type ListRad, type Tolkning } from "@/lib/snabborder";
-import { produktnamn } from "@/lib/spec-format";
+import { produktnamn } from "@/lib/produktnamn";
 import type { ProductRow } from "@/lib/types";
 import type { FamilyBrief } from "../../supabase/functions/groq-advisor/order-code.ts";
 

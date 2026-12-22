@@ -12,7 +12,9 @@ import { addToShoppingList } from "@/lib/cart";
 import { arEnskiltVarde, arFamiljepost, SERIE_TEXT, uppTill } from "@/lib/serie";
 import { SITE, hreflangLinks } from "@/lib/site";
 import { categoryName } from "@/lib/categories";
-import { beskrivning, kallor, produktnamn, specEtikett, specVarde, synligaSpecar } from "@/lib/spec-format";
+import { beskrivning } from "@/lib/beskrivning";
+import { produktnamn } from "@/lib/produktnamn";
+import { kallor, specEtikett, specVarde, synligaSpecar } from "@/lib/spec-format";
 import { ExternalLink, FileText, Settings } from "lucide-react";
 import { tillverkarlank } from "@/lib/tillverkarlank";
 import { borrEtikett, borrningar, cylinderstandard, likvardigaCylindrar } from "@/lib/likvardiga";
@@ -280,6 +282,9 @@ function ProductDetail() {
   const serieText = SERIE_TEXT[locale] ?? SERIE_TEXT.en;
   const visaSpec = (k: string, v: { value: string; unit: string | null }) =>
     familj && k === "stroke_mm" && arEnskiltVarde(v.value) ? `${uppTill(locale)} ${specVarde(k, v, locale)}` : specVarde(k, v, locale);
+  // Skyddsklass, fältbuss och spänning ligger i egna kolumner på produkten.
+  const kolumnrader = ([["ip_rating", product.ip_rating], ["fieldbus", product.fieldbus], ["voltage", product.voltage]] as const)
+    .filter((r): r is typeof r & [string, string] => !!r[1] && !product.specs[r[0]]);
   const canonicalUrl = `${SITE}/${locale}/product/${encodeURIComponent(sku)}`;
 
   const breadcrumbSchema = {
@@ -337,7 +342,7 @@ function ProductDetail() {
         )}
       </nav>
 
-      <div className="mt-4 grid md:grid-cols-[1fr_260px] gap-4 md:gap-6">
+      <div className="mt-4 grid md:grid-cols-[1fr_300px] gap-4 md:gap-6">
         <div>
           <div className="kort overflow-hidden mb-5 aspect-[16/7] bg-[#f8f9fb] flex items-center justify-center px-6">
             <img
@@ -354,10 +359,45 @@ function ProductDetail() {
           {beskrivning(product, locale) && <p className="mt-4 text-sm text-foreground/80 leading-relaxed">{beskrivning(product, locale)}</p>}
         </div>
         <aside className="kort p-4 space-y-3 text-sm md:sticky md:top-20 md:self-start">
-          <Row k={t("productPage.category")} v={categoryName(product.category.slug, locale, product.category.name)} />
-          {product.ip_rating && <Row k="IP" v={product.ip_rating} />}
-          {product.fieldbus && <Row k={t("productPage.fieldbus")} v={product.fieldbus} />}
-          {product.voltage && <Row k={t("productPage.voltage")} v={product.voltage} />}
+          {/* Köprutan (granskning 2026-12-22): priset låg i en egen ruta under
+              produktbilden, skild från "Lägg i korg". Nu står pris, leverans
+              och frakt där beslutet tas. Priset inklusive moms störst -- Google
+              kräver det för Sverige, och det är samma belopp som i produktfilen
+              -- och exkl. moms under. Ett dagspris (kontrollerat inom 72 h) är
+              priset kunden betalar; ett äldre är indikativt (villkoren avsnitt 3). */}
+          <h2 className="sr-only">{t("productPage.priceSection")}</h2>
+          {pris ? (
+            <div>
+              <p className="text-2xl font-semibold tracking-tight text-foreground">
+                {t(pris.fran ? "productPage.priceFromIncVat" : "productPage.priceIncVat").replace("{p}", formatBelopp(inklMoms(pris.pris), locale as Locale))}
+              </p>
+              <p className="text-sm text-muted-foreground">
+                {t(pris.fran ? "productPage.priceFromExVat" : "productPage.priceExVat").replace("{p}", formatBelopp(pris.pris, locale as Locale))}
+              </p>
+              {pris.forpackning > 1 && (
+                <p className="mt-2 rounded-md bg-surface-alt px-3 py-2 text-xs text-foreground">
+                  {(FORPACKNING_TEXT[locale] ?? FORPACKNING_TEXT.en)
+                    .replaceAll("{n}", String(pris.forpackning))
+                    .replace("{s}", styckpris(pris, locale as Locale))}
+                </p>
+              )}
+              <p className="mt-2 text-xs text-muted-foreground leading-relaxed">
+                {pris.dagspris && !pris.fran && pris.kontrollerad
+                  ? t("productPage.priceDaily").replace("{d}", pris.kontrollerad)
+                  : pris.prisdatum
+                    ? t(pris.fran ? "productPage.priceFromIndicative" : "productPage.priceIndicative").replace("{d}", pris.prisdatum)
+                    : t("productPage.priceIndicativeNoDate")}
+              </p>
+            </div>
+          ) : (
+            <Rad k={t("productPage.priceRow")} v={t("productPage.priceOnQuote")} />
+          )}
+          <Rad
+            k={t("productPage.estimatedDelivery")}
+            v={product.lead_time_days != null
+              ? t("productPage.leadEstConfirm").replace("{d}", String(product.lead_time_days))
+              : t("productPage.contactForDelivery")}
+          />
           {familj && <p className="text-xs text-foreground/80 leading-relaxed">{serieText.rad}</p>}
           <button
             type="button"
@@ -407,12 +447,6 @@ function ProductDetail() {
           })()}
 
           <div className="border-t border-border pt-3 mt-1 space-y-2">
-            {/* Availability */}
-            <div className="flex items-center gap-2 text-xs">
-              <span className="size-2 rounded-full bg-info shrink-0" />
-              <span className="text-foreground font-medium">{t("productPage.orderAvailable")}</span>
-            </div>
-
             {/* RFQ — add to list and go straight to shopping list */}
             <button
               type="button"
@@ -434,79 +468,35 @@ function ProductDetail() {
               <span>{t("productPage.askAi")}</span>
             </Link>
           </div>
+          {/* Frakt och betalning: samma som villkoren avsnitt 3 och 6. Frakten är
+              standardfrakten per order (ägaren 2026-12-22). */}
+          <div className="border-t border-border pt-3 space-y-3">
+            <Rad
+              k={t("productPage.freightRow")}
+              v={frakt
+                ? t("productPage.freightPerOrder")
+                    .replace("{p}", formatBelopp(frakt, locale as Locale))
+                    .replace("{q}", formatBelopp(inklMoms(frakt), locale as Locale))
+                : t("productPage.freightValue")}
+            />
+            <Rad k={t("productPage.paymentRow")} v={t("productPage.paymentValue")} />
+          </div>
         </aside>
       </div>
 
-      <section className="mt-6 kort p-4 sm:p-5 space-y-2 text-sm">
-        <h2 className="text-sm font-semibold text-foreground mb-3">{t("productPage.priceSection")}</h2>
-        {/* Visade "Kontakta oss" även när en uppskattning fanns. Nu visas
-            uppskattningen där den finns, märkt som en sådan -- 40 % av
-            katalogen delar samma 21 dagar, så siffran är inte bekräftad. */}
-        {/* Utan publikt pris (ingen prislista, eller "Visa priser" av) säger
-            raden att priset lämnas i offerten (2026-11-11). Med pris: priset
-            inklusive moms störst -- Google kräver det för Sverige, och det är
-            samma belopp som i produktfilen -- och exkl. moms under, för
-            företagskunden. Ett dagspris (kontrollerat inom 72 h) är priset
-            kunden betalar; ett äldre är indikativt (villkoren avsnitt 3). */}
-        {pris ? (
-          <>
-          <div className="flex justify-between gap-3">
-            <span className="text-muted-foreground">{t("productPage.priceRow")}</span>
-            <span className="text-right">
-              <span className="block text-base font-semibold text-foreground">
-                {t(pris.fran ? "productPage.priceFromIncVat" : "productPage.priceIncVat").replace("{p}", formatBelopp(inklMoms(pris.pris), locale as Locale))}
-              </span>
-              <span className="block text-xs text-muted-foreground">
-                {t(pris.fran ? "productPage.priceFromExVat" : "productPage.priceExVat").replace("{p}", formatBelopp(pris.pris, locale as Locale))}
-              </span>
-            </span>
-          </div>
-          {pris.forpackning > 1 && (
-            <p className="rounded-md bg-surface-alt px-3 py-2 text-xs text-foreground">
-              {(FORPACKNING_TEXT[locale] ?? FORPACKNING_TEXT.en)
-                .replaceAll("{n}", String(pris.forpackning))
-                .replace("{s}", styckpris(pris, locale as Locale))}
-            </p>
-          )}
-          </>
-        ) : (
-          <Row k={t("productPage.priceRow")} v={t("productPage.priceOnQuote")} />
-        )}
-        {pris && (
-          <p className={pris.dagspris && !pris.fran ? "text-xs text-foreground" : "text-xs text-muted-foreground"}>
-            {pris.dagspris && !pris.fran && pris.kontrollerad
-              ? t("productPage.priceDaily").replace("{d}", pris.kontrollerad)
-              : pris.prisdatum
-                ? t(pris.fran ? "productPage.priceFromIndicative" : "productPage.priceIndicative").replace("{d}", pris.prisdatum)
-                : t("productPage.priceIndicativeNoDate")}
-          </p>
-        )}
-        <Row
-          k={t("productPage.estimatedDelivery")}
-          v={product.lead_time_days != null
-            ? t("productPage.leadEstConfirm").replace("{d}", String(product.lead_time_days))
-            : t("productPage.contactForDelivery")}
-        />
-        {/* Frakt och betalning (ägaren 2026-11-16): samma som villkoren avsnitt 3 och 6.
-            Frakten är standardfrakten per order (ägaren 2026-12-22). */}
-        <Row
-          k={t("productPage.freightRow")}
-          v={frakt
-            ? t("productPage.freightPerOrder")
-                .replace("{p}", formatBelopp(frakt, locale as Locale))
-                .replace("{q}", formatBelopp(inklMoms(frakt), locale as Locale))
-            : t("productPage.freightValue")}
-        />
-        <Row k={t("productPage.paymentRow")} v={t("productPage.paymentValue")} />
-      </section>
-
-      {Object.keys(product.specs).length > 0 && (
+      {(Object.keys(product.specs).length > 0 || kolumnrader.length > 0) && (
         <section className="mt-10">
           <h2 className="text-sm font-semibold uppercase tracking-[0.18em] text-muted-foreground">
             {t("productPage.specification")}
           </h2>
           <table className="mt-3 w-full text-sm border border-border rounded-md overflow-hidden">
             <tbody>
+              {kolumnrader.map(([k, v]) => (
+                <tr key={k} className="border-b border-border last:border-0 odd:bg-surface-alt/50">
+                  <td className="p-3 text-muted-foreground w-1/2">{specEtikett(k, locale)}</td>
+                  <td className="p-3 font-medium">{v}</td>
+                </tr>
+              ))}
               {synligaSpecar(product.specs).map(([k, v]) => (
                 <tr key={k} className="border-b border-border last:border-0 odd:bg-surface-alt/50">
                   <td className="p-3 text-muted-foreground w-1/2">{specEtikett(k, locale)}</td>
@@ -517,8 +507,8 @@ function ProductDetail() {
           </table>
           {/* Källan för ett värde är ingen egenskap -- den hör hemma som not. */}
           {kallor(product.specs, locale).map((kl) => (
-            <p key={kl.egenskap} className="mt-2 text-xs text-muted-foreground">
-              {oversatt(locale, "Källa", "Source")}, {kl.egenskap.toLowerCase()}: {kl.text.replace(/\s*(?:Kunskapsbasen|Knowledge base)\s+\d{4}-\d{2}-\d{2}\.?\s*$/i, "")}
+            <p key={kl.text} className="mt-2 text-xs text-muted-foreground">
+              {oversatt(locale, "Källa", "Source")}: {kl.text} ({kl.egenskaper.map((e) => (locale === "de" ? e : e.charAt(0).toLowerCase() + e.slice(1))).join(", ")})
             </p>
           ))}
           <HittaLiknande product={product} locale={locale as Locale} />
@@ -604,11 +594,12 @@ function ProductDetail() {
   );
 }
 
-function Row({ k, v }: { k: string; v: string }) {
+/** Etikett över värde: rutan är smal och värdena är meningar. */
+function Rad({ k, v }: { k: string; v: string }) {
   return (
-    <div className="flex justify-between gap-3">
-      <span className="text-muted-foreground">{k}</span>
-      <span className="font-medium text-right">{v}</span>
+    <div>
+      <p className="text-xs text-muted-foreground">{k}</p>
+      <p className="text-sm text-foreground">{v}</p>
     </div>
   );
 }

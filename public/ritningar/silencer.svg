@@ -20,5 +20,4 @@
     <path d="M 340 128 q 16 -6 30 -2" fill="none" stroke="#d1d5db" stroke-width="2"/>
     <path d="M 340 142 q 20 0 36 0" fill="none" stroke="#d1d5db" stroke-width="2"/>
     <path d="M 340 156 q 16 6 30 2" fill="none" stroke="#d1d5db" stroke-width="2"/>
-    <text x="240" y="218" font-family="Arial,sans-serif" font-size="13" fill="#6b7280" text-anchor="middle" letter-spacing="0.5">Ljuddämpare</text>
   </svg>

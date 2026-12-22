@@ -5,7 +5,7 @@ import { makeT, type Locale } from "@/lib/i18n";
 import { loadCatalog, loadPriser } from "@/lib/catalog";
 import { sorteraKatalog } from "@/lib/katalogfil";
 import { noteraDatafel } from "@/lib/datafel";
-import { kategoriRubrik, kategoriText } from "@/lib/kategoritexter";
+import { fabrikatI, kategoriRubrik, kategoriText } from "@/lib/kategoritexter";
 import { Prisrad } from "@/components/Prisrad";
 import type { PubliktPris } from "@/lib/priser";
 import { aiSearchProducts, type AiSearchResult } from "@/lib/ai.functions";
@@ -14,7 +14,9 @@ import { getProductImage } from "@/lib/product-images";
 import { addToShoppingList } from "@/lib/cart";
 import { SITE, hreflangLinks } from "@/lib/site";
 import { categoryName } from "@/lib/categories";
-import { beskrivning, kallor, produktnamn, specEtikett, specVarde, synligaSpecar } from "@/lib/spec-format";
+import { beskrivning } from "@/lib/beskrivning";
+import { produktnamn } from "@/lib/produktnamn";
+import { specEtikett, specVarde, synligaSpecar } from "@/lib/spec-format";
 import { arEnskiltVarde, arFamiljepost, SERIE_TEXT, uppTill } from "@/lib/serie";
 import { matcharFraga } from "@/lib/sokord";
 import { cylinderstandard, harBorrning } from "@/lib/likvardiga";
@@ -94,7 +96,7 @@ export const Route = createFileRoute("/$locale/products")({
         loadCatalog(), loadPriser(), deps.category ? import("@/lib/kategoritexter") : null,
       ]);
       const kategori = deps.category && texter
-        ? { rubrik: texter.kategoriRubrik(deps.category, params.locale), text: texter.kategoriText(deps.category, params.locale) }
+        ? { rubrik: texter.kategoriRubrik(deps.category, params.locale), text: texter.kategoriText(deps.category, params.locale, texter.fabrikatI(katalog, deps.category)) }
         : null;
       // Det som går att köpa nu först (sorteraKatalog).
       const alla = sorteraKatalog(katalog, allaPriser);
@@ -457,7 +459,10 @@ function ProductsPage() {
     setter(n);
   }
   const activeCatSlug = cats.size === 1 ? [...cats][0] : search.category ?? null;
-  const catSeoText = activeCatSlug ? kategoriText(activeCatSlug, locale) : null;
+  // Servern har räknat fabrikaten på hela katalogen; listan här kan vara de första artiklarna.
+  const catSeoText = !activeCatSlug ? null
+    : ld.category === activeCatSlug && ld.kategori?.text ? ld.kategori.text
+    : kategoriText(activeCatSlug, locale, fabrikatI(items ?? [], activeCatSlug));
   const rubrik = activeCatSlug ? kategoriRubrik(activeCatSlug, locale) ?? categoryName(activeCatSlug, locale) : t("nav.products");
 
   // While the catalog loads client-side, still SSR the category heading + intro so
@@ -507,7 +512,7 @@ function ProductsPage() {
           ⟷ {t("nav.compare")}
         </Link>
         {/* Kategorins text: synlig på sidan och beskrivning i sökresultat. */}
-        {catSeoText && <p className="basis-full text-sm text-muted-foreground leading-relaxed max-w-3xl">{catSeoText}</p>}
+        {catSeoText && <div className="basis-full"><p className="text-sm text-muted-foreground leading-relaxed max-w-3xl">{catSeoText}</p></div>}
       </div>
 
       {/* AI search bar */}

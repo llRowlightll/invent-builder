@@ -13,6 +13,7 @@ import { variantOf } from "@/lib/catalog/dsbc";
 import { paramLabel, valueLabel } from "@/lib/catalog/labels-sv";
 import { addToShoppingList } from "@/lib/cart";
 import { valjSerieprodukt } from "@/lib/catalog/series-product";
+import { familjetitel } from "@/lib/familjenamn";
 import { SITE, hreflangLinks } from "@/lib/site";
 import { FileText } from "lucide-react";
 
@@ -179,6 +180,7 @@ const UI: Record<string, Record<"sv" | "en" | "de" | "es", string>> = {
   tillbaka: { sv: "Tillbaka till alla produkter", en: "Back to all products", de: "Zurück zu allen Produkten", es: "Volver a todos los productos" },
   taBort: { sv: " — klicka igen för att ta bort valet", en: " — click again to remove", de: " — erneut klicken zum Entfernen", es: " — haga clic de nuevo para quitar" },
   blockerad: { sv: "Kombinationen går inte att beställa", en: "This combination cannot be ordered", de: "Diese Kombination ist nicht bestellbar", es: "Esta combinación no se puede pedir" },
+  orderkod: { sv: "Orderkod", en: "Order code", de: "Bestellcode", es: "Código de pedido" },
   klar: { sv: "Klar att beställa", en: "Ready to order", de: "Bestellbereit", es: "Lista para pedir" },
   fyllI: { sv: "Fyll i alla obligatoriska val", en: "Complete all required options", de: "Alle Pflichtoptionen ausfüllen", es: "Complete todas las opciones obligatorias" },
   antal: { sv: "Antal", en: "Quantity", de: "Menge", es: "Cantidad" },
@@ -420,7 +422,7 @@ function ConfiguratorPage() {
             <p className="text-sm text-muted-foreground mt-3 leading-relaxed max-w-2xl">{configuratorIntro(seo, locale)}</p>
             <div className="flex items-center gap-3 mt-3">
               {seo.standard && (
-                <span className="inline-block px-2 py-1 text-xs bg-blue-50 text-blue-700 rounded font-medium">{seo.standard}</span>
+                <span className="inline-block px-2 py-1 text-xs bg-info/10 text-info rounded font-medium">{seo.standard}</span>
               )}
               {seo.stroke_min_mm != null && seo.stroke_max_mm != null && seo.stroke_max_mm > 0 && (
                 <span className="inline-block px-2 py-1 text-xs bg-muted text-muted-foreground rounded">
@@ -431,7 +433,7 @@ function ConfiguratorPage() {
           </header>
         )}
         <div className="flex items-center justify-center h-40">
-          <div className="animate-spin h-8 w-8 border-4 border-blue-500 border-t-transparent rounded-full" />
+          <div className="animate-spin h-8 w-8 border-4 border-info border-t-transparent rounded-full" />
         </div>
       </div>
     );
@@ -443,7 +445,7 @@ function ConfiguratorPage() {
         <Link
           to={"/$locale/configure" as never}
           params={{ locale } as never}
-          className="text-blue-600 hover:underline text-sm"
+          className="text-info hover:underline text-sm"
         >
           {ui("tillbaka", locale)}
         </Link>
@@ -472,7 +474,7 @@ function ConfiguratorPage() {
     <div className="max-w-5xl mx-auto px-4 py-8">
       {/* Breadcrumb */}
       <div className="flex items-center gap-2 text-sm text-muted-foreground mb-6">
-        <Link to={"/$locale/configure" as never} params={{ locale } as never} className="hover:text-blue-600">
+        <Link to={"/$locale/configure" as never} params={{ locale } as never} className="hover:text-info">
           {ui("konfigurator", locale)}
         </Link>
         <span>›</span>
@@ -488,7 +490,7 @@ function ConfiguratorPage() {
         {/* Rubriken säger vad sidan gör, inte bara seriens kod (SEO-granskningen
             2026-11-17: rubriken var "ADN"). */}
         <h1 className="text-3xl font-bold text-foreground">{locale === "de" ? `${family.name} konfigurieren` : `${KONFIGURERA[locale] ?? KONFIGURERA.en} ${family.name}`}<span className="font-normal text-muted-foreground"> – {catNoun(family.category_slug, locale)}</span></h1>
-        <p className="text-muted-foreground mt-1 text-lg">{family.title}</p>
+        <p className="text-muted-foreground mt-1 text-lg">{familjetitel(family, locale)}</p>
         <p className="text-sm text-muted-foreground mt-3 leading-relaxed max-w-2xl">
           {configuratorIntro(
             {
@@ -503,7 +505,7 @@ function ConfiguratorPage() {
         </p>
         <div className="flex items-center gap-3 mt-3">
           {family.standard && (
-            <span className="inline-block px-2 py-1 text-xs bg-blue-50 text-blue-700 rounded font-medium">
+            <span className="inline-block px-2 py-1 text-xs bg-info/10 text-info rounded font-medium">
               {family.standard}
             </span>
           )}
@@ -524,7 +526,7 @@ function ConfiguratorPage() {
               className="bg-white border border-border rounded-xl p-5 shadow-sm"
             >
               <div className="flex items-center gap-3 mb-4">
-                <span className="w-7 h-7 flex items-center justify-center rounded-full bg-blue-600 text-white text-sm font-bold flex-shrink-0">
+                <span className="w-7 h-7 flex items-center justify-center rounded-full bg-primary text-primary-foreground text-sm font-bold flex-shrink-0">
                   {idx + 1}
                 </span>
                 <h3 className="font-semibold text-foreground">{paramLabel(param.label, locale)}</h3>
@@ -565,6 +567,7 @@ function ConfiguratorPage() {
                 <div className="flex items-center gap-3">
                   <input
                     type="number"
+                    aria-label={paramLabel(param.label, locale)}
                     min={lo}
                     max={hi}
                     placeholder={`${lo}–${hi}`}
@@ -575,7 +578,7 @@ function ConfiguratorPage() {
                         [param.param_key]: e.target.value,
                       }))
                     }
-                    className="w-36 border border-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-36 border border-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-cta/40 focus:border-transparent"
                   />
                   <span className="text-sm text-muted-foreground">{enhetFor(param.param_key)}</span>
                   <span className="text-xs text-muted-foreground">
@@ -603,8 +606,8 @@ function ConfiguratorPage() {
                         }
                         className={`px-3 py-2 rounded-lg border text-sm font-medium transition-all text-left ${
                           selected
-                            ? "bg-blue-600 text-white border-blue-600 shadow-sm"
-                            : "bg-white text-foreground border-border hover:border-blue-400 hover:bg-blue-50"
+                            ? "bg-primary text-primary-foreground border-primary shadow-sm"
+                            : "bg-white text-foreground border-border hover:border-cta/40 hover:bg-cta/5"
                         }`}
                       >
                         {/* Bortvalet har ingen kod att visa -- "none" är en
@@ -613,7 +616,7 @@ function ConfiguratorPage() {
                           <span className="block font-semibold">{val.code}</span>
                         )}
                         <span
-                          className={`block text-xs mt-0.5 ${selected ? "text-blue-100" : "text-muted-foreground"}`}
+                          className={`block text-xs mt-0.5 ${selected ? "text-primary-foreground/80" : "text-muted-foreground"}`}
                         >
                           {stripLeadingCode(valueLabel(val.label, locale), val.code)}
                         </span>
@@ -629,9 +632,9 @@ function ConfiguratorPage() {
         {/* Right: sticky order code panel */}
         <div className="space-y-4">
           {/* Live order code */}
-          <div className="bg-foreground/85 text-white rounded-xl p-5 sticky top-4">
-            <p className="text-xs text-muted-foreground uppercase tracking-wider mb-2">
-              Orderkod
+          <div className="bg-primary text-primary-foreground rounded-xl p-5 sticky top-20">
+            <p className="text-xs text-primary-foreground/75 uppercase tracking-wider mb-2">
+              {ui("orderkod", locale)}
             </p>
             <p className="font-mono text-base font-bold break-all leading-tight min-h-[2.5rem]">
               {orderCode || family.name + "-..."}
@@ -656,7 +659,7 @@ function ConfiguratorPage() {
               </ul>
             )}
 
-            <div className="mt-4 pt-4 border-t border-foreground/30">
+            <div className="mt-4 pt-4 border-t border-primary-foreground/20">
               <div className="flex items-center gap-2 mb-3">
                 <div
                   className={`w-2 h-2 rounded-full ${
@@ -667,7 +670,7 @@ function ConfiguratorPage() {
                         : "bg-yellow-400"
                   }`}
                 />
-                <span className="text-xs text-muted-foreground">
+                <span className="text-xs text-primary-foreground/85">
                   {blocking.length > 0
                     ? ui("blockerad", locale)
                     : isComplete
@@ -686,7 +689,7 @@ function ConfiguratorPage() {
                     setQty(Math.max(1, Math.floor(Number(e.target.value) || 1)));
                     setTillagdILista(false);
                   }}
-                  className="w-16 py-2.5 rounded-lg bg-foreground/85 border border-foreground/30 text-center text-sm text-white"
+                  className="w-16 py-2.5 rounded-lg bg-primary-foreground/10 border border-primary-foreground/30 text-center text-sm text-primary-foreground"
                 />
                 <button
                   disabled={!isComplete}
@@ -700,7 +703,7 @@ function ConfiguratorPage() {
                         // Familjens eget namn, ALDRIG en katalogvariants:
                         // "Festo DSNU-40 Round Cylinder" på en rad vars kod
                         // säger 32 är värre än inget namn alls.
-                        name: family.title ? `${family.name} — ${family.title}` : family.name,
+                        name: family.title ? `${family.name} — ${familjetitel(family, locale)}` : family.name,
                         order_code: orderCode,
                       },
                       qty,
@@ -710,9 +713,9 @@ function ConfiguratorPage() {
                   className={`flex-1 py-2.5 rounded-lg text-sm font-semibold transition-all ${
                     isComplete
                       ? tillagdILista
-                        ? "bg-green-500 text-white"
-                        : "bg-blue-500 hover:bg-blue-400 text-white"
-                      : "bg-foreground/85 text-muted-foreground cursor-not-allowed"
+                        ? "bg-success-deep text-white"
+                        : "bg-cta text-cta-foreground hover:bg-cta-hover"
+                      : "bg-primary-foreground/10 text-primary-foreground/70 cursor-not-allowed"
                   }`}
                 >
                   {tillagdILista ? ui("tillagd", locale) : ui("laggTill", locale)}
@@ -722,7 +725,7 @@ function ConfiguratorPage() {
                 <Link
                   to="/$locale/shopping-list"
                   params={{ locale }}
-                  className="block text-center text-xs text-blue-300 hover:text-blue-200 underline"
+                  className="mt-3 block text-center text-xs text-primary-foreground/85 hover:text-primary-foreground underline"
                 >
                   {ui("tillListan", locale)}
                 </Link>

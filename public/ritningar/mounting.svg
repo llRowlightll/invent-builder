@@ -15,5 +15,4 @@
     <!-- skruv -->
     <rect x="240" y="120" width="12" height="46" fill="#9ca3af" stroke="#6b7280" stroke-width="1.5"/>
     <rect x="232" y="110" width="28" height="12" rx="2" fill="#6b7280" stroke="#4b5563" stroke-width="1.5"/>
-    <text x="240" y="230" font-family="Arial,sans-serif" font-size="13" fill="#6b7280" text-anchor="middle" letter-spacing="0.5">Fäste</text>
   </svg>

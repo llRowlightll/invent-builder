@@ -16,5 +16,4 @@
     <line x1="240" y1="86" x2="240" y2="98" stroke="#6b7280" stroke-width="2"/>
     <!-- flow arrow -->
     <path d="M90 140 L120 140 M112 133 L122 140 L112 147" fill="none" stroke="#6b7280" stroke-width="2"/>
-    <text x="240" y="224" font-family="Arial,sans-serif" font-size="13" fill="#6b7280" text-anchor="middle" letter-spacing="0.5">Hastighetsbegränsare</text>
   </svg>

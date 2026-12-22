@@ -18,5 +18,4 @@
     <path d="M136 138 L128 154 L137 154 L133 170 L148 150 L137 150 L143 138Z" fill="#f59e0b"/>
     <!-- cable entry -->
     <rect x="60" y="148" width="12" height="20" rx="2" fill="#9ca3af" stroke="#6b7280" stroke-width="1.5"/>
-    <text x="240" y="226" font-family="Arial,sans-serif" font-size="13" fill="#6b7280" text-anchor="middle" letter-spacing="0.5">Elektrisk aktuator</text>
   </svg>

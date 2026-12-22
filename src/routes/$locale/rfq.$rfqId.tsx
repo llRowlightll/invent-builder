@@ -5,7 +5,7 @@ import { makeT, type Locale } from "@/lib/i18n";
 import { useAuth, useIsAdmin } from "@/lib/auth-context";
 import { supabase } from "@/integrations/supabase/client";
 import { loadCatalog } from "@/lib/catalog";
-import { produktnamn } from "@/lib/spec-format";
+import { produktnamn } from "@/lib/produktnamn";
 import type { ProductRow } from "@/lib/types";
 import { CheckCircle2, Factory, MessageSquare, XCircle } from "lucide-react";
 import { OFFERT_GILTIG_DAGAR, offertGiltigTill } from "@/lib/villkor";
