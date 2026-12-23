@@ -41,8 +41,35 @@ Deno.test("en källanteckning är ingen egenskap, och kunden ser bara dokumentet
   };
   assertEquals(synligaSpecar(specs).map(([k]) => k), ["bore_mm", "temp_range"]);
   assertEquals(kallor(specs, "sv"), [
-    { text: "SMC ISO Cylinder CP96 Series (ISO 15552), SMC CP96 catalogue (catalogue pages 126–160)", egenskaper: ["Borrning"] },
+    { text: "SMC ISO Cylinder CP96 Series (ISO 15552), SMC CP96-katalog (katalogsidor 126–160)", egenskaper: ["Borrning"] },
     { text: "Festo artikel 186101 och 190646", egenskaper: ["Temperaturområde", "Max tryck"] },
   ]);
   assertEquals(kallor(specs, "de")[1].text, "Festo Artikel 186101 und 190646");
+});
+
+// Svepet 2026-12-23: våra egna noter stod i fältet "Katalog" på alla språk.
+Deno.test("katalogfältet visar dokumentet och första sidan, inte våra noter", () => {
+  const v = (value: string, l: string) => specVarde("catalogue", { value, unit: null }, l);
+  const rq = "SMC RQ, How to Order sida 1039, data sida 1040, långslagstyp sida 1053-2";
+  assertEquals(["sv", "en", "de", "es"].map((l) => v(rq, l)), ["SMC RQ, sida 1039", "SMC RQ, p. 1039", "SMC RQ, S. 1039", "SMC RQ, pág. 1039"]);
+  assertEquals(v("SMC MHZ2, How to Order sida 496–498, data och kroppsalternativ sida 499", "sv"), "SMC MHZ2, sida 496–498");
+  assertEquals(v("P-A4P017GB, OSP-E..BHD beställnyckel sida 25", "de"), "P-A4P017GB, S. 25");
+});
+
+Deno.test("hela meningar i ett specvärde står på besökarens språk", () => {
+  const v = (value: string, l: string) => specVarde("note", { value, unit: null }, l);
+  assertEquals(["sv", "en", "de", "es"].map((l) => v("integrated solenoid valve", l)), ["inbyggd magnetventil", "integrated solenoid valve", "integriertes Magnetventil", "electroválvula integrada"]);
+  assertEquals(v("RQ (RDQB: med magnet, genomgående hål)", "de"), "RQ (RDQB: mit Magnet, Durchgangsbohrung)");
+  assertEquals(v("RQ (RDQB: med magnet, genomgående hål)", "sv"), "RQ (RDQB: med magnet, genomgående hål)");
+});
+
+Deno.test("källradens egenskap heter Kraft, inte force", () => {
+  const specs = { force_kalla: { value: "Parker katalog PA4P024GB, HMR linjäraxlar", unit: null } };
+  assertEquals(kallor(specs, "sv")[0].egenskaper, ["Kraft"]);
+  assertEquals(kallor(specs, "es")[0].egenskaper, ["Fuerza"]);
+});
+
+Deno.test("en lista med storlekar har mellanslag, så den inte läses som decimaltal", () => {
+  assertEquals(specVarde("bore_mm", { value: "16,25,40", unit: "mm" }, "sv"), "16, 25, 40 mm");
+  assertEquals(specVarde("thread", { value: "M10 x 1,0", unit: null }, "sv"), "M10 x 1,0");
 });

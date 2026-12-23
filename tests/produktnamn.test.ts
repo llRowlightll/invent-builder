@@ -35,3 +35,9 @@ Deno.test("produktens namn i motorns texter byts mot besökarens språk", () => 
   assertEquals(medVisatNamn(text, p, "sv"), text);
   assertEquals(medVisatNamn("Utan namn", null, "de"), "Utan namn");
 });
+
+Deno.test("DSBF-C heter inte halvt på engelska på tyska och spanska", () => {
+  const p = { name: "DSBF-C – ISO 15552 Cylinder, Clean Design", name_en: null };
+  assertEquals(produktnamn(p, "de"), "DSBF-C – Zylinder ISO 15552, reinigungsfreundlich");
+  assertEquals(produktnamn(p, "es"), "DSBF-C – cilindro ISO 15552, diseño higiénico");
+});

@@ -45,6 +45,7 @@ export const ETIKETT: Record<string, readonly [sv: string, en: string, de: strin
   piston_force_6_3bar_N: ["Kolvkraft vid 6,3 bar", "Piston force at 6.3 bar", "Kolbenkraft bei 6,3 bar", "Fuerza del émbolo a 6,3 bar"],
   force_out_n_05mpa: ["Kraft ut vid 0,5 MPa", "Force out at 0.5 MPa", "Kraft ausfahrend bei 0,5 MPa", "Fuerza de avance a 0,5 MPa"],
   force_n: ["Kraft", "Force", "Kraft", "Fuerza"],
+  force: ["Kraft", "Force", "Kraft", "Fuerza"],
   thrust_force: ["Tryckkraft", "Thrust force", "Vorschubkraft", "Fuerza de empuje"],
   clamping_force: ["Klämkraft", "Clamping force", "Klemmkraft", "Fuerza de sujeción"],
   torque: ["Vridmoment", "Torque", "Drehmoment", "Par"],

@@ -1,4 +1,3 @@
-import { oversatt } from "@/lib/oversatt";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { ArrowLeftRight } from "lucide-react";
 import { loadCatalog } from "@/lib/catalog";
@@ -66,7 +65,7 @@ const TEXT: Record<string, {
   },
   es: {
     titel: (n) => `Equivalente a ${n}`,
-    ingress: (n, typ, borr) => `${n} ${n === 1 ? "cilindro" : "cilindros"} de otras marcas del mismo tipo (${typ})${borr ? ` disponibles en ${borr}` : ""}. La selección se basa en el tipo de cilindro y el diámetro en los datos de catálogo de los fabricantes.`,
+    ingress: (n, typ, borr) => `${n} ${n === 1 ? "cilindro" : "cilindros"} de otras marcas del mismo tipo (${typ})${borr ? ` ${n === 1 ? "disponible" : "disponibles"} en ${borr}` : ""}. La selección se basa en el tipo de cilindro y el diámetro en los datos de catálogo de los fabricantes.`,
     ingen: "Aún no tenemos un equivalente del mismo tipo y tamaño en el catálogo. Pruebe la herramienta Sustituir un componente o pregúntenos.",
     fabrikat: "Marca", artikel: "Artículo", varfor: "Por qué equivale", borrning: "Diámetro", slag: "Carrera",
     tryck: "Presión máx.", temp: "Temperatura", dampning: "Amortiguación", magnet: "Pistón magnético", original: "Su artículo",
@@ -108,7 +107,7 @@ export const Route = createFileRoute("/$locale/motsvarighet/$sku")({
     const g = cylindergrupp(produkt);
     return {
       produkt,
-      rader: lika.map((x) => ({ p: x.p, etikett: oversatt(params.locale, x.etikett.sv, x.etikett.en) })),
+      rader: lika.map((x) => ({ p: x.p, etikett: x.etikett[params.locale as keyof typeof x.etikett] ?? x.etikett.en })),
       grupp: g ? gruppnamn(g.grupp, params.locale) : null,
       representant: motsvarighetsrepresentant(produkt, katalog).sku,
     };
@@ -171,7 +170,12 @@ function Motsvarighet() {
   const b = borrningar(produkt.specs?.bore_mm?.value);
   const borr = b.enstaka.length === 1 && b.intervall.length === 0 ? `Ø${b.enstaka[0]}` : "";
   const namn = visningsnamn(produkt, locale);
-  const v = (p: ProductRow, k: string) => (p.specs?.[k]?.value ? specVarde(k, p.specs[k], locale) : "—");
+  const v = (p: ProductRow, k: string) => (p.specs?.[k]?.value ? specVarde(k, p.specs[k], locale).replace(/(\d) (mm|bar|°C)/g, "$1\u00a0$2") : "—");
+  // En kolumn där ingen av artiklarna har något värde säger inget: den ritas inte.
+  const kolumner = ([
+    ["bore_mm", x.borrning], ["stroke_mm", x.slag], ["max_pressure", x.tryck], ["temp_range", x.temp],
+    ["cushioning", x.dampning], ["magnetic_piston", x.magnet],
+  ] as const).filter(([k]) => [produkt, ...rader.map((r) => r.p)].some((p) => p.specs?.[k]?.value));
 
   return (
     <div className="container-page py-10 max-w-6xl">
@@ -185,37 +189,30 @@ function Motsvarighet() {
         <>
           <p className="mt-4 max-w-2xl text-sm text-muted-foreground leading-relaxed">{x.ingress(rader.length, grupp ?? "", borr)}</p>
           <div className="mt-6 overflow-x-auto rounded-lg border border-border">
-            <table className="w-full min-w-[56rem] text-sm">
-              <thead className="bg-surface-alt text-left text-xs text-muted-foreground">
-                <tr>
-                  <th scope="col" className="px-3 py-2 font-medium">{x.fabrikat}</th>
-                  <th scope="col" className="px-3 py-2 font-medium">{x.artikel}</th>
-                  <th scope="col" className="px-3 py-2 font-medium">{x.varfor}</th>
-                  <th scope="col" className="px-3 py-2 font-medium">{x.borrning}</th>
-                  <th scope="col" className="px-3 py-2 font-medium">{x.slag}</th>
-                  <th scope="col" className="px-3 py-2 font-medium">{x.tryck}</th>
-                  <th scope="col" className="px-3 py-2 font-medium">{x.temp}</th>
-                  <th scope="col" className="px-3 py-2 font-medium">{x.dampning}</th>
-                  <th scope="col" className="px-3 py-2 font-medium">{x.magnet}</th>
+            {/* Nio kolumner ryms inte under 1024 px: där blir varje artikel ett
+                kort med värdena namngivna. Rollerna står utskrivna, för en rad
+                med display: grid tappar sin tabellroll. */}
+            <table role="table" className="w-full lg:min-w-[56rem] text-sm max-lg:block">
+              <thead role="rowgroup" className="bg-surface-alt text-left text-xs text-muted-foreground max-lg:sr-only">
+                <tr role="row">
+                  <th role="columnheader" scope="col" className="px-3 py-2 font-medium">{x.fabrikat}</th>
+                  <th role="columnheader" scope="col" className="px-3 py-2 font-medium">{x.artikel}</th>
+                  <th role="columnheader" scope="col" className="px-3 py-2 font-medium">{x.varfor}</th>
+                  {kolumner.map(([k, namn]) => <th key={k} role="columnheader" scope="col" className="px-3 py-2 font-medium">{namn}</th>)}
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup" className="max-lg:block">
                 {[{ p: produkt, etikett: x.original }, ...rader].map((r, i) => (
-                  <tr key={r.p.sku} className={`border-t border-border align-top ${i === 0 ? "bg-info-surface/40" : ""}`}>
-                    <td className="px-3 py-2 font-medium whitespace-nowrap">{r.p.brand.name}</td>
-                    <td className="px-3 py-2">
+                  <tr key={r.p.sku} role="row" className={`border-t border-border align-top max-lg:grid max-lg:grid-cols-2 max-lg:gap-y-1 max-lg:py-3 max-lg:first:border-t-0 sm:max-lg:grid-cols-3 ${i === 0 ? "bg-info-surface/40" : ""}`}>
+                    <td role="cell" className="px-3 py-2 font-medium whitespace-nowrap max-lg:col-span-full max-lg:py-0">{r.p.brand.name}</td>
+                    <td role="cell" className="px-3 py-2 max-lg:col-span-full max-lg:py-0">
                       <Link to="/$locale/product/$sku" params={{ locale, sku: r.p.sku }} className="text-info hover:underline">
                         {produktnamn(r.p, locale)}
                       </Link>
                       <div className="font-mono text-xs text-muted-foreground">{r.p.sku}</div>
                     </td>
-                    <td className="px-3 py-2 text-xs">{r.etikett}</td>
-                    <td className="px-3 py-2 whitespace-nowrap">{v(r.p, "bore_mm")}</td>
-                    <td className="px-3 py-2">{v(r.p, "stroke_mm")}</td>
-                    <td className="px-3 py-2 whitespace-nowrap">{v(r.p, "max_pressure")}</td>
-                    <td className="px-3 py-2 whitespace-nowrap">{v(r.p, "temp_range")}</td>
-                    <td className="px-3 py-2 text-xs">{v(r.p, "cushioning")}</td>
-                    <td className="px-3 py-2 text-xs">{v(r.p, "magnetic_piston")}</td>
+                    <td role="cell" className="px-3 py-2 text-xs lg:min-w-40 max-lg:col-span-full max-lg:pt-0 max-lg:text-muted-foreground">{r.etikett}</td>
+                    {kolumner.map(([k, namn]) => <Varde key={k} etikett={namn} varde={v(r.p, k)} />)}
                   </tr>
                 ))}
               </tbody>
@@ -243,3 +240,15 @@ function Motsvarighet() {
   );
 }
 
+/**
+ * Ett värde i tabellen. I kortet (under 1024 px) står kolumnens namn ovanför,
+ * och ett värde som saknas visas inte alls. Skärmläsaren har tabellhuvudet.
+ */
+function Varde({ etikett, varde }: { etikett: string; varde: string }) {
+  return (
+    <td role="cell" className={`px-3 py-2 max-lg:py-0.5${varde === "—" ? " max-lg:hidden" : ""}`}>
+      <span className="block text-xs text-muted-foreground lg:hidden" aria-hidden>{etikett}</span>
+      {varde}
+    </td>
+  );
+}

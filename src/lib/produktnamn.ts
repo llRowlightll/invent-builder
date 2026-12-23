@@ -57,7 +57,7 @@ const RADER: readonly Fras[] = [
   ["standards-based cylinders", "standardcylindrar", "Normzylinder", "cilindros normalizados"],
   ["standard cylinder", "standardcylinder", "Normzylinder", "cilindro normalizado"],
   ["profile cylinder", "profilcylinder", "Profilzylinder", "cilindro perfilado"],
-  ["clean design", "rengöringsvänlig", "Clean Design", "diseño higiénico"],
+  ["clean design", "rengöringsvänlig", "reinigungsfreundlich", "diseño higiénico"],
   ["high force electro thrust cylinder", "elcylinder med hög kraft", "Hochkraft-Elektrozylinder", "cilindro eléctrico de alta fuerza"],
   ["electric cylinder unit", "elcylinderenhet", "Elektrozylindereinheit", "unidad de cilindro eléctrico"],
   ["electric cylinder", "elcylinder", "Elektrozylinder", "cilindro eléctrico"],

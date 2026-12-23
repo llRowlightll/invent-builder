@@ -3,7 +3,7 @@ import { oversatt, talsprak } from "@/lib/oversatt";
 import { sidMeta } from "@/lib/sidmeta";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { aiVarning } from "@/lib/ai-varning";
-import { lazy, Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, lazy, Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import type { Machine3DSceneProps } from "@/components/Machine3DScene";
 const Machine3DScene = lazy(() =>
   import("@/components/Machine3DScene").then(m => ({ default: m.Machine3DScene }))
@@ -2232,28 +2232,32 @@ function ResultStep({ t, locale, title, explanation, resultat, selected, require
           </div>
         )}
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-line bg-surface-alt/60">
-                <th className="w-12 px-2 py-2.5" aria-label={oversatt(locale, "Bild", "Image")} />
-                <th className="text-left px-4 py-2.5 text-xs font-medium text-muted-foreground">SKU</th>
-                <th className="text-left px-4 py-2.5 text-xs font-medium text-muted-foreground">{t("machineBuilder.nameCol")}</th>
-                <th className="text-center px-4 py-2.5 text-xs font-medium text-muted-foreground">{t("machineBuilder.qtyCol")}</th>
-                <th className="text-left px-4 py-2.5 text-xs font-medium text-muted-foreground">{t("machineBuilder.roleCol")}</th>
-                <th className="text-left px-4 py-2.5 text-xs font-medium text-muted-foreground hidden xl:table-cell">{t("machineBuilder.reasonCol")}</th>
+          {/* Under 640 px ligger varje rad som ett kort: bild, artikelnummer och
+              antal överst, sedan namn och roll. Som tabell syntes varken roll,
+              kontroll eller motivering utan att dra i sidled. Rollerna står
+              utskrivna: en rad med display: grid tappar sin tabellroll. */}
+          <table role="table" className="w-full text-sm max-sm:block">
+            <thead role="rowgroup" className="max-sm:sr-only">
+              <tr role="row" className="border-b border-line bg-surface-alt/60">
+                <th role="columnheader" className="w-12 px-2 py-2.5" aria-label={oversatt(locale, "Bild", "Image")} />
+                <th role="columnheader" className="text-left px-4 py-2.5 text-xs font-medium text-muted-foreground">SKU</th>
+                <th role="columnheader" className="text-left px-4 py-2.5 text-xs font-medium text-muted-foreground">{t("machineBuilder.nameCol")}</th>
+                <th role="columnheader" className="text-center px-4 py-2.5 text-xs font-medium text-muted-foreground">{t("machineBuilder.qtyCol")}</th>
+                <th role="columnheader" className="text-left px-4 py-2.5 text-xs font-medium text-muted-foreground">{t("machineBuilder.roleCol")}</th>
+                <th role="columnheader" className="text-left px-4 py-2.5 text-xs font-medium text-muted-foreground hidden xl:table-cell">{t("machineBuilder.reasonCol")}</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup" className="max-sm:block">
               {activeBom.map((line, i) => {
                 const originalLine = bom[i];
                 const isSwapped = !!chosenAlt[i];
 
                 return (
-                  <>
-                    <tr key={i} className={`border-b border-line last:border-0 align-top transition-colors ${
+                  <Fragment key={i}>
+                    <tr role="row" className={`border-b border-line last:border-0 align-top transition-colors max-sm:grid max-sm:grid-cols-[3.5rem_minmax(0,1fr)_auto] max-sm:px-2 max-sm:py-3 ${
                       isSwapped ? "bg-success-surface/30" : ""
                     }`}>
-                      <td className="px-2 py-2 w-12">
+                      <td role="cell" className="px-2 py-2 w-12 max-sm:row-span-3 max-sm:py-0">
                         {/* Samma ritning som katalogen visar för produkten. Förut fick
                             stycklistan AI-bilder eller en 📦, medan katalogen
                             visade ritningar -- två bilder av samma artikel. */}
@@ -2270,7 +2274,7 @@ function ResultStep({ t, locale, title, explanation, resultat, selected, require
                           </div>
                         )}
                       </td>
-                      <td className="px-4 py-3">
+                      <td role="cell" className="px-4 py-3 max-sm:px-2 max-sm:py-0">
                         {line.product ? (
                           <Link
                             to="/$locale/product/$sku"
@@ -2281,7 +2285,7 @@ function ResultStep({ t, locale, title, explanation, resultat, selected, require
                           <span className="font-mono text-xs text-muted-foreground">{line.sku === "SPECIFY" ? "—" : line.sku}</span>
                         )}
                       </td>
-                      <td className="px-4 py-3 text-sm text-foreground">
+                      <td role="cell" className="px-4 py-3 text-sm text-foreground max-sm:col-span-2 max-sm:col-start-2 max-sm:row-start-2 max-sm:px-2 max-sm:py-1">
                         <div className="flex items-center gap-2 flex-wrap">
                           {visatNamn(line.product, locale) ?? <span className="text-muted-foreground italic">{line.sku === "SPECIFY" ? t("machineBuilder.specifyVariant") : t("machineBuilder.notInCatalog")}</span>}
                           {(() => {
@@ -2301,8 +2305,8 @@ function ResultStep({ t, locale, title, explanation, resultat, selected, require
                           )}
                         </div>
                       </td>
-                      <td className="px-4 py-3 text-center">
-                        <span className="inline-flex items-center justify-center size-6 rounded bg-muted text-xs font-semibold">{line.quantity}</span>
+                      <td role="cell" className="px-4 py-3 text-center max-sm:col-start-3 max-sm:row-start-1 max-sm:px-2 max-sm:py-0">
+                        <span className="inline-flex items-center justify-center h-6 min-w-6 px-1 rounded bg-muted text-xs font-semibold"><span className="sm:hidden" aria-hidden>×</span>{line.quantity}</span>
                       </td>
                       {/* Statusen sitter i rollcellen och inte i en egen kolumn: tabellen
                           har redan sex kolumner och döljer motiveringen på mobil, och
@@ -2312,7 +2316,7 @@ function ResultStep({ t, locale, title, explanation, resultat, selected, require
                           Fram till 2026-10-02 visades statusen inte alls. Servern räknade
                           ut den per rad, och kunden såg bara de BLOCKERANDE raderna i en
                           banner ovanför -- ordet "verifierad" nådde aldrig skärmen. */}
-                      <td className="px-4 py-3 text-sm text-muted-foreground">
+                      <td role="cell" className="px-4 py-3 text-sm text-muted-foreground max-sm:col-span-2 max-sm:col-start-2 max-sm:row-start-3 max-sm:px-2 max-sm:py-0">
                         <div>{line.role}</div>
                         {line.reason && (
                           <details className="mt-1 text-xs xl:hidden">
@@ -2346,7 +2350,7 @@ function ResultStep({ t, locale, title, explanation, resultat, selected, require
                           </div>
                         )}
                       </td>
-                      <td className="px-4 py-3 text-xs text-muted-foreground hidden xl:table-cell">{line.reason}</td>
+                      <td role="cell" className="px-4 py-3 text-xs text-muted-foreground hidden xl:table-cell">{line.reason}</td>
                     </tr>
 
                     {/* Tiered alternatives row */}
@@ -2384,8 +2388,8 @@ function ResultStep({ t, locale, title, explanation, resultat, selected, require
                       ];
 
                       return (
-                        <tr key={`eco-${i}`} className="border-b border-border/60 bg-surface-alt/50">
-                          <td colSpan={5} className="px-4 py-2.5">
+                        <tr role="row" className="border-b border-border/60 bg-surface-alt/50 max-sm:block">
+                          <td role="cell" colSpan={6} className="px-4 py-2.5 max-sm:block">
                             <div className="space-y-1.5">
                               <p className="text-xs text-muted-foreground mb-1">{t("machineBuilder.altProductsHint")}</p>
                               {TIERS.map(({ key, icon, label, hint }) => {
@@ -2415,7 +2419,7 @@ function ResultStep({ t, locale, title, explanation, resultat, selected, require
                         </tr>
                       );
                     })()}
-                  </>
+                  </Fragment>
                 );
               })}
             </tbody>

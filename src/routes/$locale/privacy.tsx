@@ -459,19 +459,25 @@ function PrivacyPage() {
   );
 }
 
+/** Under 640 px blir varje rad ett kort med kolumnens namn vid värdet, så att inget kräver sidledes rullning. */
 function Tabell({ huvud, rader, mono }: { huvud: string[]; rader: string[][]; mono?: boolean }) {
   return (
     <div className="mt-2 overflow-x-auto">
-      <table className="w-full text-xs border border-border rounded-md overflow-hidden">
-        <thead>
-          <tr className="bg-surface-alt border-b border-border">
-            {huvud.map((h) => <th key={h} className="p-2 text-left text-muted-foreground font-medium">{h}</th>)}
+      <table role="table" className="w-full text-xs border border-border rounded-md overflow-hidden max-sm:block">
+        <thead role="rowgroup" className="max-sm:sr-only">
+          <tr role="row" className="bg-surface-alt border-b border-border">
+            {huvud.map((h) => <th key={h} role="columnheader" scope="col" className="p-2 text-left text-muted-foreground font-medium">{h}</th>)}
           </tr>
         </thead>
-        <tbody className="divide-y divide-border">
+        <tbody role="rowgroup" className="divide-y divide-border max-sm:block">
           {rader.map((r) => (
-            <tr key={r[0]} className="odd:bg-surface-alt/30">
-              {r.map((c, i) => <td key={i} className={`p-2 ${i === 0 ? (mono ? "font-mono text-foreground/70" : "text-foreground/80") : "text-muted-foreground"}`}>{c}</td>)}
+            <tr key={r[0]} role="row" className="odd:bg-surface-alt/30 max-sm:block max-sm:py-1">
+              {r.map((c, i) => (
+                <td key={i} role="cell" className={`p-2 max-sm:block max-sm:py-1 max-sm:break-words ${i === 0 ? (mono ? "font-mono text-foreground/70" : "text-foreground/80 max-sm:font-medium") : "text-muted-foreground"}`}>
+                  {i > 0 && <span className="text-foreground/80 sm:hidden" aria-hidden>{huvud[i]}: </span>}
+                  {c}
+                </td>
+              ))}
             </tr>
           ))}
         </tbody>

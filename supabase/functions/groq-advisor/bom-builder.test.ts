@@ -1383,3 +1383,18 @@ Deno.test("stycklistans kontroller står på besökarens språk", () => {
     }
   }
 });
+
+// 2026-12-23: kunden läste "Givaren är festo, cylindern aventics". Fabrikatet
+// ligger som slug i katalogen och ska skrivas som tillverkaren skriver det.
+Deno.test("fabrikat skrivs med sitt riktiga namn, inte som slug", () => {
+  for (const locale of ["sv", "en", "de", "es"]) {
+    const rader = buildMandatoryBomRows(bomCtx({
+      locale, primarySku: "P", primaryBrand: "bosch-rexroth", isEndPosDetect: true,
+      products: [prod("FE-SME-8M", "sensor", "festo"), prod("P", "cylinder", "bosch-rexroth", { stroke_mm: "100 mm" })],
+    }));
+    const skal = rader.find((r) => r.kind === "sensor")?.verifieringsskal ?? "";
+    assert(skal.includes("Festo") && skal.includes("Bosch Rexroth"), `${locale}: ${skal}`);
+    const el = buildMandatoryBomRows(bomCtx({ locale, primarySku: "E", primaryBrand: "bosch-rexroth", isElectric: true, products: [] }));
+    assertEquals(el.map((r) => r.reason).join(" ").match(/BOSCH-REXROTH|bosch-rexroth/), null, locale);
+  }
+});

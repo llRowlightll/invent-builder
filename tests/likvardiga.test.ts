@@ -1,7 +1,7 @@
 /// <reference lib="deno.ns" />
 // Körs med: deno test tests/likvardiga.test.ts
 import { assertEquals } from "jsr:@std/assert@^1";
-import { borrEtikett, borrningar, cylindergrupp, likvardigaCylindrar, motsvarighetsrepresentant } from "../src/lib/likvardiga.ts";
+import { borrEtikett, borrningar, borrText, cylindergrupp, likvardigaCylindrar, motsvarighetsrepresentant } from "../src/lib/likvardiga.ts";
 import type { ProductRow } from "../src/lib/types.ts";
 
 function p(sku: string, brand: string, name: string, specs: Record<string, string>, extra: Partial<ProductRow> = {}): ProductRow {
@@ -110,4 +110,22 @@ Deno.test("motsvarighetssidan: syskon i samma familj och storlek pekar på en ra
   assertEquals(motsvarighetsrepresentant(modul, [modul, storlek]).sku, "FESTO-193986");
   // Utan familj står raden för sig själv.
   assertEquals(motsvarighetsrepresentant(DSNU8, [DSNU8, MW8]).sku, "FESTO-193986");
+});
+
+// Sidorna /de och /es visade "Same standard (ISO 15552), same bore Ø32".
+Deno.test("varför cylindern motsvarar står på besökarens språk", () => {
+  const ut = likvardigaCylindrar(DSNU8, [DSNU8, MW8, C85])!;
+  assertEquals(ut[0].etikett.de, "Gleiche Norm (ISO 6432), gleicher Kolbendurchmesser Ø8");
+  assertEquals(ut[0].etikett.es, "Misma norma (ISO 6432), mismo diámetro Ø8");
+  assertEquals(ut.find((x) => x.p.sku === "SMC-C85")!.etikett.de, "Gleiche Norm (ISO 6432), erhältlich in Ø8");
+});
+
+// /de/motsvarighet/FESTO-DSBF skrev "Größen Ø32–320, 32–125, 160, 3": siffrorna i parentesen är serier och rörtyper.
+Deno.test("siffror inom parentes är inga borrningar", () => {
+  assertEquals(borrningar("32–320 (STD, round barrel from 160); 32–125 (Type A, Series 3, MCR, HCR)"), { enstaka: [], intervall: [[32, 320], [32, 125]] });
+});
+
+Deno.test("ett intervall som ryms i ett annat skrivs inte ut", () => {
+  assertEquals(borrText(borrningar("8–25 (STD); 16–25 (TP twin-rod)")), "Ø8–25");
+  assertEquals(borrText(borrningar("8,10,12")), "Ø8, 10, 12");
 });

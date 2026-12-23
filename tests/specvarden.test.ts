@@ -38,3 +38,7 @@ Deno.test("svenska värden blir engelska, tyska och spanska (var svenska på de 
   assertEquals(oversattVarde("Slang på andra sidan", "en"), "Tube on the other side");
   assertEquals(oversattVarde("Double-acting", "de"), "Doppeltwirkend");
 });
+
+Deno.test("T-spår i ett värde översätts från svenska", () => {
+  assertEquals(["en", "de", "es"].map((l) => oversattVarde("T-spår 8mm", l)), ["T-slot 8mm", "T-Nut 8mm", "Ranura en T 8mm"]);
+});
