@@ -2087,6 +2087,8 @@ function ResultStep({ t, locale, title, explanation, resultat, selected, require
         // läggs från inköpslistan. Avsikten anges uttryckligen sedan
         // offert och order skildes åt.
         p_intent: "quote",
+        // Kundens språk: kvittot och offerten mejlas på det.
+        p_checkout: { locale },
       });
 
       if (rfqErr || !newRfqId) throw rfqErr ?? new Error("No id returned");

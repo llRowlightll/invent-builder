@@ -35,7 +35,7 @@ const HEAD = {
 };
 
 // Datum när texten senast ändrades i sak (de/es är översättningar av 13 november).
-const UPPDATERAD = { sv: "13 november 2026", en: "13 November 2026", de: "13. November 2026", es: "13 de noviembre de 2026" };
+const UPPDATERAD = { sv: "23 december 2026", en: "23 December 2026", de: "23. Dezember 2026", es: "23 de diciembre de 2026" };
 
 type Rad = [string, string];
 type Mottagare = [namn: string, roll: string, land: string, grund: string];
@@ -50,7 +50,7 @@ const TEXT = {
     vadTitel: "2. Vilka uppgifter vi behandlar",
     vad: [
       ["Konto", "e-postadress och namn om du anger det."],
-      ["Offertförfrågan och order", "företag, organisations- och momsnummer, kontaktperson, e-post, telefon, leverans- och fakturaadress, produkter och ditt inköpsordernummer."],
+      ["Offertförfrågan och order", "företag, organisations- och momsnummer, kontaktperson, e-post, telefon, leverans- och fakturaadress, produkter, ditt inköpsordernummer och det språk du använde på sajten."],
       ["Inköpsorder du bifogar", "filen sparas tillsammans med ordern."],
       ["Maskinbyggaren", "det du skriver och dina svar. Är du inloggad sparas beskrivning, svar och stycklista som ett projekt i ditt konto."],
       ["Bilder och dokument för tolkning", "skickas till AI-tjänsten för tolkning och sparas inte hos oss."],
@@ -134,7 +134,7 @@ const TEXT = {
     vadTitel: "2. What data we process",
     vad: [
       ["Account", "email address and name if you provide it."],
-      ["Quote request and order", "company, company registration and VAT number, contact person, email, phone, delivery and invoice address, products and your purchase order number."],
+      ["Quote request and order", "company, company registration and VAT number, contact person, email, phone, delivery and invoice address, products, your purchase order number and the language you used on the site."],
       ["Purchase order you attach", "the file is stored with the order."],
       ["Machine builder", "what you write and your answers. If you are signed in, the description, answers and bill of materials are saved as a project in your account."],
       ["Images and documents for interpretation", "sent to the AI service for interpretation and not stored by us."],
@@ -218,7 +218,7 @@ const TEXT = {
     vadTitel: "2. Welche Daten wir verarbeiten",
     vad: [
       ["Konto", "E-Mail-Adresse und Name, sofern Sie ihn angeben."],
-      ["Angebotsanfrage und Bestellung", "Unternehmen, Handelsregister- und USt-IdNr., Ansprechpartner, E-Mail, Telefon, Liefer- und Rechnungsadresse, Produkte und Ihre Bestellnummer."],
+      ["Angebotsanfrage und Bestellung", "Unternehmen, Handelsregister- und USt-IdNr., Ansprechpartner, E-Mail, Telefon, Liefer- und Rechnungsadresse, Produkte, Ihre Bestellnummer und die auf der Website verwendete Sprache."],
       ["Bestellung, die Sie anhängen", "die Datei wird mit dem Auftrag gespeichert."],
       ["Maschinen-Assistent", "was Sie schreiben, und Ihre Antworten. Wenn Sie angemeldet sind, werden Beschreibung, Antworten und Stückliste als Projekt in Ihrem Konto gespeichert."],
       ["Bilder und Dokumente zur Auswertung", "werden zur Auswertung an den KI-Dienst gesendet und von uns nicht gespeichert."],
@@ -302,7 +302,7 @@ const TEXT = {
     vadTitel: "2. Qué datos tratamos",
     vad: [
       ["Cuenta", "dirección de correo electrónico y nombre, si lo indica."],
-      ["Solicitud de presupuesto y pedido", "empresa, número de registro mercantil y NIF-IVA, persona de contacto, correo electrónico, teléfono, direcciones de entrega y de facturación, productos y su número de pedido."],
+      ["Solicitud de presupuesto y pedido", "empresa, número de registro mercantil y NIF-IVA, persona de contacto, correo electrónico, teléfono, direcciones de entrega y de facturación, productos, su número de pedido y el idioma que utilizó en el sitio."],
       ["Orden de compra que adjunte", "el archivo se guarda con el pedido."],
       ["Constructor de máquinas", "lo que escribe y sus respuestas. Si ha iniciado sesión, la descripción, las respuestas y la lista de materiales se guardan como proyecto en su cuenta."],
       ["Imágenes y documentos para interpretar", "se envían al servicio de IA para su interpretación y no los guardamos."],

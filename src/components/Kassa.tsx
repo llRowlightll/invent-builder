@@ -151,7 +151,9 @@ export function Kassa({ avsikt, items, summa, frakt, indikativa, locale, onStang
           item_name: rad.order_code ? rad.name : null,
         })),
         p_intent: avsikt,
+        // Språket följer med: mejlen skickas på det långt efter att sidan stängts.
         p_checkout: order ? {
+          locale,
           delivery_name: levNamn, delivery_street: levGata,
           delivery_postal: levPost, delivery_city: levOrt, delivery_country: "SE",
           invoice_street: fakturaSamma ? levGata : fakGata,
@@ -163,7 +165,7 @@ export function Kassa({ avsikt, items, summa, frakt, indikativa, locale, onStang
           delivery_instructions: levInstruktion,
           delivery_mode: levSatt,
           customer_reference: kundRef,
-        } : {},
+        } : { locale },
         p_hp: hp,
       });
       if (error || !id) throw error ?? new Error("inget id");

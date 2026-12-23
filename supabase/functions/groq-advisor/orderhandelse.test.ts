@@ -68,3 +68,35 @@ Deno.test("avbruten order mejlas inte; nycklarna är per händelse och per förs
   assertEquals(idempotensnyckel(ORDER, "mottagen", null), `resa:${ORDER}:mottagen`);
   assertEquals(idempotensnyckel(ORDER, "skickad", SHIP), `resa:${ORDER}:skickad:${SHIP}`);
 });
+
+// ── Fyra språk (2026-12-23) ──────────────────────────────────────────────────
+
+const HANDELSER = ["mottagen", "bekraftad", "skickad", "levererad"] as const;
+const FORSANDELSE = { id: SHIP, nr: 1, fraktbolag: "dhl", sparningsnummer: "AB1", url: "https://dhl.com/AB1",
+  skickad: null, beraknad: "2026-11-17", levererad: null, status: "in_transit", rader: [{ sku: "DSBC-50-400", name: "Cylinder", qty: 1 }] };
+
+Deno.test("orderns mejl följer kundens språk: ämne, länkar, datum och sidans lang", () => {
+  const vantat = {
+    sv: ["Vi har tagit emot din beställning", "fredag"], en: ["We have received your order", "Friday"],
+    de: ["Wir haben Ihre Bestellung erhalten", "Freitag"], es: ["Hemos recibido su pedido", "viernes"],
+  } as const;
+  for (const s of ["sv", "en", "de", "es"] as const) {
+    const m = byggMejl(resa(), "mottagen", ORDER, null, s);
+    assert(m.amne.startsWith(vantat[s][0]), m.amne);
+    assert(m.html.includes(vantat[s][1]), `${s}: veckodagen saknas`);
+    assert(m.html.includes(`/${s}/order/${ORDER}`) && m.html.includes(`/${s}/oc/${ORDER}`));
+    assert(m.html.includes(`<html lang="${s}"`));
+  }
+});
+
+Deno.test("inget svenskt ord blir kvar i orderns mejl på andra språk", () => {
+  const svenska = /\b(din|ditt|är|och|för|vi|på väg|hej|spåra|följ|beräknad|leverans|försändelse|paketet|bekräftad|mottagen|beställd|levererad|svara|frågor)\b/i;
+  for (const s of ["en", "de", "es"] as const) {
+    for (const h of HANDELSER) {
+      const m = byggMejl(resa({ forsandelser: [FORSANDELSE] }), h, ORDER, SHIP, s);
+      const text = `${m.amne} ${m.html.replace(/<style[\s\S]*?<\/style>|<[^>]+>/g, " ")}`;
+      const rest = text.match(svenska);
+      assertEquals(rest?.[0], undefined, `${s}/${h}: ${rest?.[0]}`);
+    }
+  }
+});

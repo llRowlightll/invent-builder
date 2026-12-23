@@ -172,6 +172,7 @@ function ClaimsPage() {
       description: fDescription,
       urgency:     fUrgency,
       contact_email: fContact || user.email || null,
+      locale,
     }).select("id").single();
 
     setSubmitting(false);
