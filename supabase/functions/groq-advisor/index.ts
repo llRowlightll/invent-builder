@@ -1685,7 +1685,7 @@ async function handleOptions(
     requiredForceN > 0 ? `Erforderlig kraft: ${requiredForceN} N (${hazards.kraftkrav?.forklaring || "last x 9,81 x säkerhetsfaktor 2"} — använd DENNA siffra, räkna inte om den)` : "",
     precisionMm > 0 ? `Precision: ±${precisionMm} mm` : "",
     isVerticalLoad ? pick(locale, { sv: "Vertikal last", en: "Vertical load", de: "Vertikale Last", es: "Carga vertical" }) : "",
-    tvattkravForPrompt(isWashdown, hazards.isSpolmiljo, ipAngiven),
+    tvattkravForPrompt(isWashdown, hazards.isSpolmiljo === true, ipAngiven),
     isAtex ? "ATEX Zone 1/2" : "",
     isAtexDust ? "ATEX Zone 20/21/22 (damm)" : "",
     isHighSpeed ? `Hög hastighet ${(speedMs*1000).toFixed(0)} mm/s` : "",
