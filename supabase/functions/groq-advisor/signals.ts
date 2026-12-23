@@ -892,7 +892,7 @@ export function needsWashdown(text: string): boolean {
  * stycklisteraden "KRAV IP69K".
  */
 export function needsSpolmiljo(text: string): boolean {
-  return /washdown|wash[-\s]?down|högtryck\w*|spola[rs]?\b|spolning|spolas|tvätta[rs]?\b|tvättas|\btvätt(en|ning)?\b|rengörs|skumtvätt|\bcip\b|\bsip\b|ip\s?69|slakteri|mejeri|dairy|chark/i.test(text);
+  return /washdown|wash[-\s]?down|högtryck\w*|spola[rs]?\b|spolning|spolas|tvätta[rs]?\b|tvättas|\btvätt(en|ning)?\b|rengörs|skumtvätt|\bcip\b|\bsip\b|ip\s?69|slakteri|mejeri|dairy|chark|hochdruckreinig|nassreinig|schaumreinig|abgewaschen|abwaschen|abgespritzt|abspritzen|schlachth[oö]f|molkerei|limpieza\s?(?:a|con)\s?alta\s?presión|\bse lavan?\b|\blavado (?:a|con|diario)\b|matadero|lácte\w*|lecher[ií]a/i.test(text);
 }
 
 /**

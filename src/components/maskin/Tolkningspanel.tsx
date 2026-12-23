@@ -1,7 +1,7 @@
 import { oversatt } from "@/lib/oversatt";
 import {
   delaSvar, EGENSKAPSNAMN, kravetsVarde, OBJEKTNAMN, TOLKNINGSPREFIX, tolkaKravbild,
-  type Krav, type ObjektTyp,
+  type Krav, type ObjektTyp, type OsakerTolkning,
 } from "../../../supabase/functions/groq-advisor/kravbild.ts";
 import { Statusmarke } from "@/components/design/Statusmarke";
 
@@ -20,6 +20,8 @@ export function Tolkningspanel({ locale, description, answers, setAnswers }: {
 }) {
   const tx = (s: string, e: string, varden?: readonly unknown[]) => oversatt(locale, s, e, varden);
   const par = (p?: readonly [string, string]) => (p ? tx(p[0], p[1]) : undefined);
+  // Frågan har kundens tal i sig, så den finns färdig på varje språk.
+  const fraga = (o: OsakerTolkning) => o.fraga[locale as keyof OsakerTolkning["fraga"]] ?? o.fraga.en;
   const { svar, tolkning } = delaSvar(answers);
   const kb = tolkaKravbild(description, svar, tolkning);
   const franBeskrivningen = kb.krav.filter((k) => k.kalla.typ !== "svar");
@@ -125,8 +127,8 @@ export function Tolkningspanel({ locale, description, answers, setAnswers }: {
           <h4 className="text-xs font-semibold text-muted-foreground">{tx("Osäkra tolkningar: ditt besked behövs", "Uncertain readings: your call is needed")}</h4>
           {kb.osakra.map((o) => (
             <fieldset key={o.id} className="rounded-lg border border-warning-deep/20 bg-warning-surface px-4 py-3">
-              <legend className="sr-only">{oversatt(locale, o.fraga.sv, o.fraga.en)}</legend>
-              <p className="text-sm text-foreground">{oversatt(locale, o.fraga.sv, o.fraga.en)}</p>
+              <legend className="sr-only">{fraga(o)}</legend>
+              <p className="text-sm text-foreground">{fraga(o)}</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 {o.alternativ.map((a) => {
                   const vald = tolkning[o.id] === a.id;

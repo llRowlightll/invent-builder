@@ -58,6 +58,9 @@ export interface OversiktIndata {
   blockerande?: Array<{ role: string; verifiering: string; skal: string }>;
 }
 
+/** Gemen begynnelsebokstav mitt i en mening. Tyska substantiv behåller sin versal. */
+const gemen = (s: string, locale: string) => (locale === "de" ? s : s.charAt(0).toLowerCase() + s.slice(1));
+
 const namn = (k: Krav, locale: string) => {
   const par = (p?: readonly [string, string]) => (p ? oversatt(locale, p[0], p[1]) : undefined);
   const egenskap = par(EGENSKAPSNAMN[k.egenskap]) ?? k.egenskap;
@@ -110,8 +113,8 @@ export function byggProjektoversikt(o: OversiktIndata): Projektoversikt {
   const oppna: OversiktPost[] = kb.osakra.map((t) => {
     const forval = t.alternativ.find((a) => a.id === t.forval);
     return {
-      id: t.id, text: oversatt(o.locale, t.fraga.sv, t.fraga.en),
-      detalj: forval ? (oversatt(o.locale, "Gäller tills vidare: {0}", "Applies for now: {1}", [forval.sv.toLowerCase(), forval.en.toLowerCase()])) : undefined,
+      id: t.id, text: t.fraga[o.locale as keyof typeof t.fraga] ?? t.fraga.en,
+      detalj: forval ? (oversatt(o.locale, "Gäller tills vidare: {0}", "Applies for now: {0}", [gemen(oversatt(o.locale, forval.sv, forval.en), o.locale)])) : undefined,
       tillstand: "oppen" as const,
     };
   });

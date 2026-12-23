@@ -102,3 +102,18 @@ Deno.test("oversatt: platshållarna i översättningen finns i den engelska text
     for (const t of par) for (const x of plats(t)) assertEquals(plats(en).has(x), true, `${x} i "${t}"`);
   }
 });
+
+// Tolkaren (kravbild.ts) bär sina texter som sv/en-par i datat, så testet ovan
+// ser dem inte. Tyska och spanska kunder fick engelska etiketter och frågor
+// (2026-12-23).
+Deno.test("tolkarens etiketter, frågor och luckor finns på tyska och spanska", async () => {
+  const kod = await Deno.readTextFile("supabase/functions/groq-advisor/kravbild.ts");
+  const en = new Set<string>();
+  for (const m of kod.matchAll(/\ben: "((?:[^"\\]|\\.)+)"/g)) en.add(m[1]);
+  const { EGENSKAPSNAMN, OBJEKTNAMN } = await import("../supabase/functions/groq-advisor/kravbild.ts");
+  for (const [, e] of [...Object.values(EGENSKAPSNAMN), ...Object.values(OBJEKTNAMN)]) en.add(e);
+  // "up to " och "at least " översätts i kravetsVarde.
+  const saknas = [...en].filter((t) => /[a-z]{2}/i.test(t) && !/ $/.test(t) && !(t in ORDLISTA) && !(t in ORDLISTA_PLC));
+  assertEquals(saknas, []);
+  assertEquals(en.size > 50, true);
+});
