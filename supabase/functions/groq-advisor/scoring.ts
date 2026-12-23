@@ -605,6 +605,15 @@ export function grovtOverdimensionerad(p: CatalogProduct, ctx: ScoringCtx): bool
   return krav > 0 && kraft >= 10 * krav && borr >= 40 && !isFamilyProduct(p);
 }
 
+/**
+ * En fast cylinder med mer än dubbla slaget är inget bästa val: 200 mm slag
+ * till ett behov på 80 kräver ett yttre stopp och tar onödig plats (rådgivaren
+ * i drift 2026-12-23). Den hamnar efter serierna som beställs i rätt slag.
+ */
+export function slagetLangtOver(p: CatalogProduct, requiredStroke: number): boolean {
+  return requiredStroke > 0 && !isFamilyProduct(p) && parseStrokeFromSpecs(p.key_specs ?? {}) > 2 * requiredStroke;
+}
+
 export function rankActuators(candidates: CatalogProduct[], ctx: ScoringCtx): CatalogProduct[] {
   const req = ctx.requiredStroke;
   // Begärd standard först: en ISO 15552-cylinder med slaget valt vid
@@ -619,7 +628,7 @@ export function rankActuators(candidates: CatalogProduct[], ctx: ScoringCtx): Ca
     .filter((p) => parseStrokeFromSpecs(p.key_specs ?? {}) > 0 || req === 0)
     .map((p) => {
       const t = actuatorTier(p, req);
-      return { p, st: std(p), tier: t === 0 && grovtOverdimensionerad(p, ctx) ? 1.5 : t, s: scoreProduct(p, ctx) };
+      return { p, st: std(p), tier: t === 0 && (grovtOverdimensionerad(p, ctx) || slagetLangtOver(p, req)) ? 1.5 : t, s: scoreProduct(p, ctx) };
     })
     .sort((a, b) => (a.st - b.st) || (a.tier - b.tier) || (b.s - a.s))
     .map((x) => x.p);

@@ -52,6 +52,9 @@ export interface ImporteradLucka {
   id: string;
   sv: string;
   en: string;
+  /** Frågor med tal i sig kommer färdiga; fasta texter står i ordlistan. */
+  de?: string;
+  es?: string;
 }
 
 export interface ImporteradKomponent {

@@ -60,10 +60,10 @@ export function buildCustomSolutionOption(
     }));
   } else if (isWashdown && isFoodGrade) {
     whyLines.push(pick(locale, {
-      sv: `Livsmedel + spolning: rostfria cylindrar med livsmedelsgodkänt fett, t.ex. Parker P1S (rostfri ISO-rundcylinder, yttre tätningar i fluorgummi, H1-fett; IP-klassen kontrolleras med Parker), eller som el-alternativ SMC HF2A-LEY (IP69K-kapsling, rostfritt 304, 5–40 °C; inte för direkt livsmedelskontakt). Kontrollera IP69K för vald variant och begär EHEDG-intyg om hygienisk konstruktion krävs.`,
-      en: `Food + washdown: stainless cylinders with food-grade grease, e.g. Parker P1S (stainless ISO round cylinder, fluororubber outer seals, H1 grease; check the IP rating with Parker), or as an electric alternative SMC HF2A-LEY (IP69K enclosure, stainless 304, 5–40 °C; not for direct food contact). Check IP69K for the chosen variant and ask for EHEDG certification if hygienic design is required.`,
-      de: `Lebensmittel + Nassreinigung: Edelstahlzylinder mit lebensmitteltauglichem Fett, z. B. Parker P1S (Edelstahl-Rundzylinder nach ISO, äußere Dichtungen aus Fluorkautschuk, H1-Fett; IP-Schutzart mit Parker klären), oder als elektrische Alternative SMC HF2A-LEY (Schutzart IP69K, Edelstahl 304, 5–40 °C; nicht für direkten Lebensmittelkontakt). IP69K für die gewählte Variante prüfen und eine EHEDG-Zertifizierung anfordern, wenn hygienisches Design gefordert ist.`,
-      es: `Alimentos + lavado: cilindros de acero inoxidable con grasa alimentaria, p. ej. Parker P1S (cilindro redondo ISO de acero inoxidable, juntas exteriores de caucho fluorado, grasa H1; confirme el grado IP con Parker), o como alternativa eléctrica SMC HF2A-LEY (envolvente IP69K, inoxidable 304, 5–40 °C; no apto para contacto directo con alimentos). Compruebe IP69K para la variante elegida y solicite certificación EHEDG si se exige diseño higiénico.`,
+      sv: `Livsmedel${ctx.isSpolmiljo ? " + spolning" : ""}: rostfria cylindrar med livsmedelsgodkänt fett, t.ex. Parker P1S (rostfri ISO-rundcylinder, yttre tätningar i fluorgummi, H1-fett; IP-klassen kontrolleras med Parker), eller som el-alternativ SMC HF2A-LEY (IP69K-kapsling, rostfritt 304, 5–40 °C; inte för direkt livsmedelskontakt). Kontrollera IP69K för vald variant och begär EHEDG-intyg om hygienisk konstruktion krävs.`,
+      en: `Food${ctx.isSpolmiljo ? " + washdown" : ""}: stainless cylinders with food-grade grease, e.g. Parker P1S (stainless ISO round cylinder, fluororubber outer seals, H1 grease; check the IP rating with Parker), or as an electric alternative SMC HF2A-LEY (IP69K enclosure, stainless 304, 5–40 °C; not for direct food contact). Check IP69K for the chosen variant and ask for EHEDG certification if hygienic design is required.`,
+      de: `Lebensmittel${ctx.isSpolmiljo ? " + Nassreinigung" : ""}: Edelstahlzylinder mit lebensmitteltauglichem Fett, z. B. Parker P1S (Edelstahl-Rundzylinder nach ISO, äußere Dichtungen aus Fluorkautschuk, H1-Fett; IP-Schutzart mit Parker klären), oder als elektrische Alternative SMC HF2A-LEY (Schutzart IP69K, Edelstahl 304, 5–40 °C; nicht für direkten Lebensmittelkontakt). IP69K für die gewählte Variante prüfen und eine EHEDG-Zertifizierung anfordern, wenn hygienisches Design gefordert ist.`,
+      es: `Alimentos${ctx.isSpolmiljo ? " + lavado" : ""}: cilindros de acero inoxidable con grasa alimentaria, p. ej. Parker P1S (cilindro redondo ISO de acero inoxidable, juntas exteriores de caucho fluorado, grasa H1; confirme el grado IP con Parker), o como alternativa eléctrica SMC HF2A-LEY (envolvente IP69K, inoxidable 304, 5–40 °C; no apto para contacto directo con alimentos). Compruebe IP69K para la variante elegida y solicite certificación EHEDG si se exige diseño higiénico.`,
     }));
   } else if (isWashdown && ctx.isSpolmiljo) {
     // Förut stod IP67-produkter under rubriken "IP69K-krav". Katalogens rostfria
@@ -1492,7 +1492,7 @@ export function buildMandatoryBomRows(ctx: BomCtx): BomRow[] {
         en: "MANDATORY — 2 magnetic sensors (one per end position) required for PLC feedback. Select a sensor matching the cylinder's sensor groove (T-slot or C-slot, depending on brand) and control voltage (24 V DC NPN/PNP).",
         de: "ZWINGEND ERFORDERLICH — 2 Magnetsensoren (einer je Endlage) für die SPS-Rückmeldung erforderlich. Sensor passend zur Sensornut des Zylinders (T-Nut oder C-Nut, je nach Hersteller) und zur Steuerspannung wählen (24 V DC NPN/PNP).",
         es: "OBLIGATORIO — se requieren 2 sensores magnéticos (uno por posición final) para la retroalimentación al PLC. Seleccione un sensor compatible con la ranura del cilindro (ranura en T o en C, según el fabricante) y la tensión de control (24 V CC NPN/PNP).",
-      }) + (isWashdown && (isSpolmiljo || isFoodGrade)
+      }) + (isWashdown && isSpolmiljo
         // Found 2026-08-21: the catalog does not currently stock an IP69K-rated
         // cylinder position sensor at all (checked every "sensor" row's
         // ip_rating - none reach it), so a washdown/food-grade job always gets
@@ -1825,7 +1825,7 @@ export function buildMandatoryBomRows(ctx: BomCtx): BomRow[] {
   }
 
   // ── 9. Washdown / food-grade IP69K warning ───────────────────────
-  // IP69K bara vid spolning eller livsmedel; korrosiv miljö får en egen rad.
+  // IP69K bara vid spolning; korrosiv miljö och livsmedel får egna rader.
   if (isWashdown && !(isSpolmiljo || isFoodGrade)) {
     rows.push({
       sku: "SPECIFY", quantity: 1,
@@ -1839,7 +1839,22 @@ export function buildMandatoryBomRows(ctx: BomCtx): BomRow[] {
       }),
     });
   }
-  if (isWashdown && (isSpolmiljo || isFoodGrade)) {
+  // Livsmedel utan spolning: hygien och fett är kraven. Kapslingsklassen beror
+  // på rengöringen, som kunden inte beskrivit (2026-12-23).
+  if (isWashdown && isFoodGrade && !isSpolmiljo) {
+    rows.push({
+      sku: "SPECIFY", quantity: 1,
+      kind: "warning",
+      role: pick(locale, { sv: "⚠️ Livsmedelsmiljö — hygienisk utformning", en: "⚠️ Food environment — hygienic design", de: "⚠️ Lebensmittelumgebung — hygienische Ausführung", es: "⚠️ Entorno alimentario — diseño higiénico" }),
+      reason: pick(locale, {
+        sv: "Cylinder, ventil och givare i korrosionsbeständigt utförande med livsmedelsgodkänt fett (NSF H1) där de sitter i eller nära livsmedelszonen. Kapslingsklassen beror på rengöringen: högtrycksspolas maskinen behövs IP69K. Bestäm rengöringssättet före beställning.",
+        en: "Cylinder, valve and sensor in corrosion-resistant versions with food-grade grease (NSF H1) where they sit in or near the food zone. The IP rating depends on the cleaning: if the machine is hosed down at high pressure, IP69K is needed. Settle the cleaning method before ordering.",
+        de: "Zylinder, Ventil und Sensor in korrosionsbeständiger Ausführung mit lebensmitteltauglichem Fett (NSF H1), wenn sie in oder nahe der Lebensmittelzone sitzen. Die Schutzart hängt von der Reinigung ab: Bei Hochdruckreinigung ist IP69K nötig. Reinigungsverfahren vor der Bestellung festlegen.",
+        es: "Cilindro, válvula y sensor en versión resistente a la corrosión con grasa alimentaria (NSF H1) si están en la zona de alimentos o cerca de ella. El grado IP depende de la limpieza: si la máquina se limpia a alta presión, se necesita IP69K. Defina el método de limpieza antes de hacer el pedido.",
+      }),
+    });
+  }
+  if (isWashdown && isSpolmiljo) {
     rows.push({
       sku: "SPECIFY", quantity: 1,
       kind: "warning",

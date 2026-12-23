@@ -73,7 +73,7 @@ export interface OsakerTolkning {
   id: string;
   /** Kravet tolkningen gäller. */
   kravId: string;
-  fraga: { sv: string; en: string };
+  fraga: { sv: string; en: string; de: string; es: string };
   alternativ: Array<{ id: string; sv: string; en: string }>;
   /** Alternativet som gäller tills användaren valt. */
   forval: string;
@@ -146,6 +146,15 @@ function tal(s: string): number {
 function formatTal(n: number): string {
   return String(Math.round(n * 1000) / 1000).replace(".", ",");
 }
+
+// Takt på alla fyra språken. Enheter (mm/min, l/min, U/min) är farter, flöden
+// och varvtal, aldrig en takt.
+const TAKT_RE = /(\d+(?:[.,]\d+)?)\s*(?!(?:mm|cm|dm|m|km|nl|l|cl|dl|ml|kg|g|bar|n|nm|kw|w|v|u|rpm|varv|meter|metros?|millimeter|lit(?:er|re|ros?|ers|res)|umdrehungen|revoluciones|grad(?:er|os)?)(?![a-zåäöüßáéíóúñ]))([a-zåäöüßáéíóúñ]+\.?)?(?:\s*\/\s*|\s+(?:per|i|a|an|each|every|pro|je|in der|por|al|a la|cada)\s+)(minut(?:en|e|o)?|min|timm(?:en|e|a|an)|tim|hours?|hora|stunde|std|h|sekund(?:en|e)?|second|segundo|sek|seg|s)\b/gi;
+const PER_DAG = String.raw`(?:\s*\/\s*|\s+(?:per|om|a|pro|am|al|por)\s+)(?:dygnet|dygn|dagen|dag|day|tag|d[ií]a)\b`;
+const DRIFT_RE = new RegExp(String.raw`(\d+(?:[.,]\d+)?)\s*(?:timmar|tim|hours?|stunden|std\.?|horas?|h)${PER_DAG}`, "i");
+const DYGNET_RUNT_RE = /\b24\s*\/\s*7\b|dygnet runt|(?:a)?round the clock|rund um die uhr|las 24 horas|día y noche/i;
+// Orden som står, på kundens språk. "alimentación" är spänningsmatning, inte mat.
+const MILJO_RE = /(?<![a-zåäöüßáéíóúñ])(torr\w*|fukt\w*|våt\w*|(?:lätt|mycket|mkt)\s+damm\w*|\w*damm(?!fri|sug)\w*|smuts\w*|utomhus|tvätt\w*|spol\w*|livsmedel\w*|kyl\w*|frys\w*|explosi\w*|atex|dust(?!-?free)\w*|dirty|wet|moist\w*|humid\w*|outdoors?|wash-?\s?down|food|staub(?!frei|saug)\w*|schmutz\w*|feucht\w*|nass\w*|trocken(?:e[nrs]?)?|im freien|außenbereich|lebensmittel\w*|polvo\w*|suci[oa]s?|suciedad|h[uú]med[a-z]*|al aire libre|exterior(?:es)?|aliment(?:os?|ari[oa]s?))(?![a-zåäöüßáéíóúñ])/gi;
 
 interface Mening { text: string; start: number }
 
@@ -516,6 +525,8 @@ export function tolkaKravbild(beskrivning: string, svarIn: Record<string, string
           fraga: {
             sv: `Vilken del avser ${formatTal(varde)} m/s?`,
             en: `Which part does ${String(varde)} m/s refer to?`,
+            de: `Auf welches Teil beziehen sich ${formatTal(varde)} m/s?`,
+            es: `¿A qué parte se refieren los ${formatTal(varde)} m/s?`,
           },
           alternativ: [
             { id: "aktuator", sv: "Aktuatorns rörelse", en: "The actuator's motion" },
@@ -559,7 +570,7 @@ export function tolkaKravbild(beskrivning: string, svarIn: Record<string, string
     // Mått: "300 × 200 × 150 mm".
     for (const m of s.matchAll(/(\d+(?:[.,]\d+)?)\s*[×xX*]\s*(\d+(?:[.,]\d+)?)(?:\s*[×xX*]\s*(\d+(?:[.,]\d+)?))?\s*mm\b/g)) {
       const delar = [m[1], m[2], m[3]].filter(Boolean).map((d) => formatTal(tal(d!)));
-      const max = /\b(?:max|högst|upp till|up to)\b/i.test(s.slice(Math.max(0, (m.index ?? 0) - 14), m.index ?? 0));
+      const max = /(?:max|högst|upp till|up to|bis zu|höchstens|hasta|máx)/i.test(s.slice(Math.max(0, (m.index ?? 0) - 14), m.index ?? 0));
       lagg({ objektId: "produkt", egenskap: "matt", text: delar.join(" × "), enhet: "mm", grans: max ? "max" : undefined, ursprung: "anvandare", kalla: { typ: "beskrivning", utdrag } });
     }
 
@@ -567,13 +578,15 @@ export function tolkaKravbild(beskrivning: string, svarIn: Record<string, string
     // Kundgranskningen 2026-11-13: "30 flaskor/min", "30 st i minuten" och
     // "30 bottles per minute" lästes inte -- bara en kort lista ord fick stå
     // före "/min". Nu vilket ord som helst utom en enhet (mm/min är en fart).
-    for (const m of s.matchAll(/(\d+(?:[.,]\d+)?)\s*(?!(?:mm|cm|m|km|nl|l|kg|g|bar|n|nm|kw|w|v|rpm|varv)(?![a-zåäö]))([a-zåäö]+\.?)?\s*(?:per|\/|i|a|an|each)\s*(minut(?:en)?|minute|min|timme[n]?|tim|hour|h|sekund(?:en)?|second|s)\b/gi)) {
-      const per = /^(?:minut|minuten|minute|min)$/i.test(m[3]) ? "/min" : /^(?:timme|timmen|tim|hour|h)$/i.test(m[3]) ? "/h" : "/s";
+    // Bindeordet måste stå för sig: "24 horas" lästes som "24 hor a s", alltså
+    // 24 stycken per sekund (2026-12-23).
+    for (const m of s.matchAll(TAKT_RE)) {
+      const per = /^min/i.test(m[3]) ? "/min" : /^(?:tim|h|stunde|std)/i.test(m[3]) ? "/h" : "/s";
       const vad = (m[2] ?? "").toLowerCase();
-      const arCykler = /^(?:cykler|cykel|slag|cycles?|strokes?|gånger|times)$/.test(vad);
+      const arCykler = /^(?:cykler|cykel|slag|cycles?|strokes?|gånger|times|mal|hübe?|takte?|zyklen|zyklus|veces|ciclos?|carreras?|emboladas?)$/.test(vad);
       // Passerande produkter räknas i styck, en aktuators takt i cykler.
       const enhet = (arCykler ? "cykler" : "st") + per;
-      const uppTill = /\b(?:upp till|max|högst|up to)\s*$/i.test(s.slice(0, m.index ?? 0).slice(-12));
+      const uppTill = /(?:upp till|max(?:imal)?|högst|up to|bis zu|höchstens|hasta|máx(?:imo)?)\.?\s*$/i.test(s.slice(0, m.index ?? 0).slice(-12));
       lagg({
         objektId: arCykler ? "aktuator" : "produkt", egenskap: arCykler ? "takt" : "flode",
         varde: tal(m[1]), enhet, grans: uppTill ? "max" : undefined,
@@ -632,6 +645,8 @@ export function tolkaKravbild(beskrivning: string, svarIn: Record<string, string
           fraga: {
             sv: `Är ${formatTal(v)} mm aktuatorns slaglängd?`,
             en: `Is ${String(v)} mm the actuator's stroke?`,
+            de: `Sind ${formatTal(v)} mm der Hub des Aktuators?`,
+            es: `¿Son ${formatTal(v)} mm la carrera del actuador?`,
           },
           alternativ: [
             { id: "slaglangd", sv: "Ja, rörelsens längd", en: "Yes, the length of the movement" },
@@ -650,6 +665,8 @@ export function tolkaKravbild(beskrivning: string, svarIn: Record<string, string
             fraga: {
               sv: `Är ${formatTal(v)} mm produktens önskade sidoförflyttning eller aktuatorns slaglängd?`,
               en: `Is ${String(v)} mm the product's required sideways travel or the actuator's stroke?`,
+              de: `Sind ${formatTal(v)} mm der gewünschte seitliche Weg des Produkts oder der Hub des Aktuators?`,
+              es: `¿Son ${formatTal(v)} mm el desplazamiento lateral deseado del producto o la carrera del actuador?`,
             },
             alternativ: [
               { id: "sidoforflyttning", sv: "Produktens förflyttning (aktuatorns slag kan avvika)", en: "The product's travel (the stroke may differ)" },
@@ -718,18 +735,20 @@ export function tolkaKravbild(beskrivning: string, svarIn: Record<string, string
     if (modell) lagg({ objektId: "styrsystem", egenskap: "modell", text: modell[1], ursprung: "anvandare", kalla: { typ: "beskrivning", utdrag } });
 
     // Drifttid.
-    const drift = s.match(/(\d+(?:[.,]\d+)?)\s*(?:timmar|tim|h)\s*(?:per|\/|om|a)\s*(?:dag|dygn|day)\b/i);
-    if (drift) lagg({ objektId: "maskin", egenskap: "drifttid", varde: tal(drift[1]), enhet: "h/dag", ursprung: "anvandare", kalla: { typ: "beskrivning", utdrag } });
-    if (/\b24\s*\/\s*7\b|dygnet runt|around the clock/i.test(s)) {
+    const drift = DRIFT_RE.exec(s);
+    if (DYGNET_RUNT_RE.test(s) || (drift && tal(drift[1]) === 24)) {
       lagg({ objektId: "maskin", egenskap: "drifttid", text: "Dygnet runt (24/7)", ursprung: "anvandare", kalla: { typ: "beskrivning", utdrag } });
+    } else if (drift) {
+      lagg({ objektId: "maskin", egenskap: "drifttid", varde: tal(drift[1]), enhet: "h/dag", ursprung: "anvandare", kalla: { typ: "beskrivning", utdrag } });
     }
-    const skift = s.match(/(\d)\s*-?\s*skift/i);
+    const skift = s.match(/(\d)\s*-?\s*(?:skift|schicht|turnos?\b|shifts?\b)/i);
     if (skift) lagg({ objektId: "maskin", egenskap: "drifttid", text: `${skift[1]}-skift`, ursprung: "anvandare", kalla: { typ: "beskrivning", utdrag } });
 
     // Miljö: orden som står, inte en klassning.
     // "aluminiumdamm" ska med (ordgränsen ligger mitt i ordet), "dammfri" inte.
-    const miljo = [...s.matchAll(/\b(torr\w*|fukt\w*|våt\w*|(?:lätt|mycket|mkt)\s+damm\w*|\w*damm(?!fri|sug)\w*|smuts\w*|utomhus|tvätt\w*|spol\w*|livsmedel\w*|kyl\w*|frys\w*|explosi\w*|atex)\b/gi)].map((x) => x[1].toLowerCase());
-    if (miljo.length && /miljö|environment|damm|torr|fukt|utomhus|tvätt|spol|livsmedel|kyl|frys|atex/i.test(s)) {
+    // Versalen står kvar inne i meningen: tyska substantiv ska ha den.
+    const miljo = [...s.matchAll(MILJO_RE)].map((x) => (/^\s*$/.test(s.slice(0, x.index)) ? x[1].toLowerCase() : x[1]));
+    if (miljo.length) {
       const unika = [...new Set(miljo)];
       lagg({ objektId: "maskin", egenskap: "miljo", text: unika.join(", "), ursprung: "anvandare", kalla: { typ: "beskrivning", utdrag } });
     }
@@ -754,7 +773,7 @@ export function tolkaKravbild(beskrivning: string, svarIn: Record<string, string
     const kat = /\bkategori\s?([1-4B])\b/i.exec(s);
     const sak = pl ? `PL ${(pl[1] ?? pl[2]).toLowerCase()}` : sil ? `SIL ${sil[1]}` : kat ? `Kategori ${kat[1].toUpperCase()}` : null;
     if (sak) lagg({ objektId: "maskin", egenskap: "sakerhet", text: sak, ursprung: "anvandare", kalla: { typ: "beskrivning", utdrag } });
-    else if (/\b(?:nödstopp\w*|säkerhetsfunktion\w*|skyddsgrind\w*|ljusridå\w*|emergency stop|safety function\w*)\b/i.test(s)) {
+    else if (/\b(?:nödstopp\w*|säkerhetsfunktion\w*|skyddsgrind\w*|ljusridå\w*|emergency stop|safety function\w*|light curtain|not-?halt|not-?aus|schutztür\w*|lichtvorhang|lichtgitter|sicherheitsfunktion\w*|parada de emergencia|función de seguridad|cortina de luz)(?![a-zåäö])/i.test(s)) {
       lagg({ objektId: "maskin", egenskap: "sakerhet", text: "Säkerhetsfunktion nämnd", ursprung: "anvandare", kalla: { typ: "beskrivning", utdrag } });
     }
     // Den största risken i ett lyft ska stå där ingenjören kontrollerar
@@ -772,7 +791,7 @@ export function tolkaKravbild(beskrivning: string, svarIn: Record<string, string
     }
 
     // Cykeltid i texten.
-    const cykel = s.match(/\b(?:cykeltid|takttid|cycle time)\D{0,12}(\d+(?:[.,]\d+)?)\s*(?:s|sek\w*|sec\w*)\b/i);
+    const cykel = s.match(/\b(?:cykeltid|takttid|cycle time|zykluszeit|taktzeit|tiempo de ciclo)\D{0,12}(\d+(?:[.,]\d+)?)\s*(?:s|sek\w*|sec\w*)\b/i);
     if (cykel) lagg({ objektId: "aktuator", egenskap: "cykeltid", varde: tal(cykel[1]), enhet: "s", ursprung: "anvandare", kalla: { typ: "beskrivning", utdrag } });
 
     // Hantering av produkten.
@@ -780,7 +799,7 @@ export function tolkaKravbild(beskrivning: string, svarIn: Record<string, string
     if (hantering) lagg({ objektId: "produkt", egenskap: "hantering", text: `Utan att ${hantering[1].trim()}`, ursprung: "anvandare", kalla: { typ: "beskrivning", utdrag } });
 
     // Produktavstånd.
-    if (/\bvarierande\s+(?:avstånd|mellanrum|lucka|luckor)|\bvarying\s+(?:gaps?|spacing|distance)/i.test(s)) {
+    if (/\bvarierande\s+(?:avstånd|mellanrum|lucka|luckor)|\bvarying\s+(?:gaps?|spacing|distance)|(?:wechselnde|unterschiedliche|variable)[nr]?\s+abst[aä]nd|(?:distancia|separación)\s+variable/i.test(s)) {
       lagg({ objektId: "produkt", egenskap: "avstand", text: "Varierande", ursprung: "anvandare", kalla: { typ: "beskrivning", utdrag } });
     }
 
@@ -957,14 +976,55 @@ export const OBJEKTNAMN: Record<ObjektTyp, [string, string]> = {
 
 /** Värdet som det ska läsas, med enhet, gräns och intervall bevarade. */
 export function kravetsVarde(k: Krav, locale = "sv"): string {
-  const sv = locale === "sv";
-  const n = (x: number) => (sv ? formatTal(x) : String(Math.round(x * 1000) / 1000));
+  const l = locale === "en" || locale === "de" || locale === "es" ? locale : "sv";
+  // Decimalkomma på svenska, tyska och spanska; punkt på engelska.
+  const n = (x: number) => (l === "en" ? String(Math.round(x * 1000) / 1000) : formatTal(x));
   const grans = k.egenskap === "noggrannhet" ? "±"
-    : k.grans === "max" ? (sv ? "upp till " : "up to ") : k.grans === "minst" ? (sv ? "minst " : "at least ") : "";
-  const enhet = k.enhet ? ` ${k.enhet}` : "";
+    : k.grans === "max" ? { sv: "upp till ", en: "up to ", de: "bis zu ", es: "hasta " }[l]
+    : k.grans === "minst" ? { sv: "minst ", en: "at least ", de: "mindestens ", es: "mínimo " }[l] : "";
+  const enhet = k.enhet ? ` ${enhetensNamn(k.enhet, l)}` : "";
   if (k.intervall) return `${n(k.intervall.min)}–${n(k.intervall.max)}${enhet}`;
   if (k.varde != null) return `${grans}${n(k.varde)}${enhet}`;
-  return `${grans}${k.text ?? ""}${k.text && k.enhet && !k.text.endsWith(k.enhet) ? enhet : ""}`.trim();
+  const text = textvarde(k, l);
+  return `${grans}${text}${text && k.enhet && !text.endsWith(k.enhet) ? enhet : ""}`.trim();
+}
+
+type Malsprak = "sv" | "en" | "de" | "es";
+
+/** Egna ord i enheterna. SI-enheter är lika på alla språk. */
+const ENHETSORD: Record<string, [en: string, de: string, es: string]> = {
+  st: ["pcs", "Stk.", "uds."],
+  cykler: ["cycles", "Zyklen", "ciclos"],
+  dag: ["day", "Tag", "día"],
+};
+function enhetensNamn(enhet: string, l: Malsprak): string {
+  if (l === "sv") return enhet;
+  const i = { en: 0, de: 1, es: 2 }[l];
+  return enhet.split("/").map((d) => ENHETSORD[d]?.[i] ?? d).join("/");
+}
+
+/** Texterna tolkaKravbild själv skriver. Kundens egna ord står kvar som de är. */
+const TEXTVARDEN: Record<string, [en: string, de: string, es: string]> = {
+  "Befintligt styrsystem": ["Existing control system", "Vorhandene Steuerung", "Sistema de control existente"],
+  "Digitala I/O": ["Digital I/O", "Digitale E/A", "E/S digitales"],
+  "Dygnet runt (24/7)": ["Around the clock (24/7)", "Rund um die Uhr (24/7)", "Las 24 horas (24/7)"],
+  "Lodrät (lyft)": ["Vertical (lift)", "Senkrecht (Heben)", "Vertical (elevación)"],
+  "Vågrät": ["Horizontal", "Waagerecht", "Horizontal"],
+  "Säkerhetsfunktion nämnd": ["Safety function mentioned", "Sicherheitsfunktion erwähnt", "Función de seguridad mencionada"],
+  "Personal under lasten: lasten får inte falla": ["People under the load: the load must not fall", "Personen unter der Last: Die Last darf nicht herabfallen", "Personas bajo la carga: la carga no debe caer"],
+  "Varierande": ["Varying", "Wechselnd", "Variable"],
+  "Signal för utsortering": ["Reject signal", "Signal zum Ausschleusen", "Señal de rechazo"],
+};
+function textvarde(k: Krav, l: Malsprak): string {
+  const text = k.text ?? "";
+  if (l === "sv") return text;
+  const i = { en: 0, de: 1, es: 2 }[l];
+  if (TEXTVARDEN[text]) return TEXTVARDEN[text][i];
+  const skift = /^(\d)-skift$/.exec(text);
+  if (skift) return [`${skift[1]} shifts`, `${skift[1]}-Schicht-Betrieb`, `${skift[1]} turnos`][i];
+  const kategori = /^Kategori ([1-4B])$/.exec(text);
+  if (kategori) return `${["Category", "Kategorie", "Categoría"][i]} ${kategori[1]}`;
+  return l === "en" && (k.egenskap === "matt" || k.egenskap === "spanning") ? text.replace(/(\d),(\d)/g, "$1.$2") : text;
 }
 
 /** Aktuatorns hastighet enligt kravbilden, eller 0 om den inte är angiven. */

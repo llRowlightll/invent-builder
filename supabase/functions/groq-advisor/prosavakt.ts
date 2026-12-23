@@ -196,3 +196,25 @@ export function utanStandardpastaenden(text: string): string {
   // Punkt följt av mellanslag, så att "1.5 gånger" inte delas.
   return t.split(/(?<=[.!?])\s+/).filter((m) => !FEL_STANDARD.test(m)).join(" ").trim();
 }
+
+/**
+ * Raden om miljön i kravsammanfattningen till modellen. needsWashdown är brett
+ * (livsmedel, rostfritt, kemikalier), och "Washdown/IP69K" för allt detta fick
+ * modellen att skriva "die geforderte IP69K-Bewertung" till en kund som bara
+ * nämnt livsmedel (2026-12-23). IP69K hör till spolning.
+ */
+export function tvattkravForPrompt(isWashdown: boolean, isSpolmiljo: boolean, ipAngiven: boolean): string {
+  if (!isWashdown) return "";
+  if (isSpolmiljo) return "Washdown/IP69K";
+  return "Food, corrosive or hygienic environment: corrosion-resistant materials"
+    + (ipAngiven ? "" : " (the customer has NOT stated an IP rating — never write that IP69K or any other IP rating is required, requested or missing)");
+}
+
+const KRAVORD = /gefordert|erforderlich|verlangt|benötigt|anforderung|krav|kräv|begär|behövs|requir|request|needed|demand|requerid|requisit|exig|solicitad|necesari|\bnicht\b|\bkeine?\w*|fehlt|nachgewiesen|\binte\b|\bej\b|saknar|ingen|\bnot\b|\bno\b|lack|without|\bsin\b|\bnur\b|\bbara\b|\bendast\b|\bonly\b|\bsolo\b/i;
+
+/** Stryker meningar som gör IP69K till ett krav kunden aldrig ställt. */
+export function utanOstalltIpKrav(text: string): string {
+  const t = String(text ?? "");
+  if (!/IP[\s\-‑]?69/i.test(t)) return t;
+  return t.split(/(?<=[.!?])\s+/).filter((m) => !(/IP[\s\-‑]?69/i.test(m) && KRAVORD.test(m))).join(" ").trim();
+}

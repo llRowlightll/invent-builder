@@ -1182,7 +1182,7 @@ function Projektoversikt({ tx, locale, projekt, underlag, onVisaMaskinprojekt, a
         harledda={[
           ...harledda.map((h) => tx(HARLEDD_TEXT[h][0], HARLEDD_TEXT[h][1])),
           // Det maskinprojektet saknar, och tolkningar som inte avgjorts där.
-          ...(underlag.importerat.osakra ?? []).map((o) => tx(o.sv, o.en)),
+          ...(underlag.importerat.osakra ?? []).map((o) => (locale === "de" || locale === "es" ? o[locale] : undefined) ?? tx(o.sv, o.en)),
           ...(underlag.importerat.saknas ?? []).map((o) => tx(o.sv, o.en)),
         ]}
         poster={underlag.oppnaFragor}

@@ -48,7 +48,7 @@ export function importeraKrav(p: ProjektKalla, nu: Date = new Date()): Importera
     krav,
     komponenter,
     saknas: kb.saknas.map((s) => ({ id: s.id, sv: s.sv, en: s.en })),
-    osakra: kb.osakra.map((o) => ({ id: o.id, sv: o.fraga.sv, en: o.fraga.en })),
+    osakra: kb.osakra.map((o) => ({ id: o.id, ...o.fraga })),
     processbeskrivning: beskrivning,
   };
 }

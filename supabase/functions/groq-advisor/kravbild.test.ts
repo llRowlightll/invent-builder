@@ -408,3 +408,73 @@ Deno.test("slaget på spanska: carrera och recorrido", () => {
   assert(kandaVarden(es).slag, "frågan om slaglängd ska inte ställas");
   assert(langderITexten("recorrido de 150 mm").some((l) => l.typ === "slag" && l.mm === 150));
 });
+
+// Granskningen 2026-12-23: tolkningen läste bara svenska och delvis engelska,
+// och "24 horas al día" blev 24 stycken per sekund.
+const takt = (t: string) => tolkaKravbild(t).krav.filter((k) => k.egenskap === "flode" || k.egenskap === "takt").map((k) => `${k.varde} ${k.enhet}`);
+const drift = (t: string) => tolkaKravbild(t).krav.filter((k) => k.egenskap === "drifttid").map((k) => k.text ?? `${k.varde} ${k.enhet}`);
+
+Deno.test("takt läses på tyska och spanska", () => {
+  assertEquals(takt("25 mal pro Minute"), ["25 cykler/min"]);
+  assertEquals(takt("25 Hübe pro Minute"), ["25 cykler/min"]);
+  assertEquals(takt("30 Flaschen pro Minute"), ["30 st/min"]);
+  assertEquals(takt("30 Kartons/min"), ["30 st/min"]);
+  assertEquals(takt("600 Teile pro Stunde"), ["600 st/h"]);
+  assertEquals(takt("25 veces por minuto"), ["25 cykler/min"]);
+  assertEquals(takt("25 ciclos por minuto"), ["25 cykler/min"]);
+  assertEquals(takt("30 botellas por minuto"), ["30 st/min"]);
+  assertEquals(takt("600 piezas por hora"), ["600 st/h"]);
+  assertEquals(takt("25 gånger i minuten"), ["25 cykler/min"]);
+  assertEquals(takt("25 times a minute"), ["25 cykler/min"]);
+  // En fart eller ett luftflöde är ingen takt, på något språk.
+  assertEquals(takt("Förderband mit 12 m pro Minute, 200 l/min"), []);
+});
+
+Deno.test("drifttid är aldrig en takt", () => {
+  for (const t of ["24 horas al día", "las 24 horas", "rund um die Uhr", "24 Stunden am Tag", "24 timmar om dygnet", "24 hours a day", "dygnet runt", "24/7"]) {
+    assertEquals(takt(t), [], t);
+    assertEquals(drift(t), ["Dygnet runt (24/7)"], t);
+  }
+  for (const t of ["16 timmar per dag", "16 Stunden pro Tag", "16 horas al día", "16 hours a day", "16 h/dag"]) {
+    assertEquals(takt(t), [], t);
+    assertEquals(drift(t), ["16 h/dag"], t);
+  }
+  for (const t of ["2-skift", "Zweischichtbetrieb, 2 Schichten", "2 turnos", "2 shifts"]) assertEquals(drift(t), ["2-skift"], t);
+});
+
+Deno.test("miljön läses på alla fyra språken", () => {
+  const miljo = (t: string) => tolkaKravbild(t).krav.filter((k) => k.egenskap === "miljo").map((k) => k.text);
+  assertEquals(miljo("staubige Umgebung"), ["staubige"]);
+  assertEquals(miljo("ambiente polvoriento"), ["polvoriento"]);
+  assertEquals(miljo("dusty environment"), ["dusty"]);
+  assertEquals(miljo("Verpackungsmaschine für Lebensmittel"), ["Lebensmittel"]);
+  assertEquals(miljo("dammig miljö"), ["dammig"]);
+  assertEquals(miljo("staubfrei"), []);
+  assertEquals(miljo("dammfri lokal"), []);
+});
+
+Deno.test("kravets värde visas på kundens språk, aldrig på svenska", () => {
+  const visa = (t: string, l: string) => tolkaKravbild(t).krav.map((k) => kravetsVarde(k, l));
+  const de = "Kartons seitlich schieben, 25 mal pro Minute, 30 Flaschen pro Minute, rund um die Uhr, nödstopp, max 20 mm";
+  assertEquals(visa("vertical lift", "de"), ["Senkrecht (Heben)"]);
+  assertEquals(visa("vertical lift", "es"), ["Vertical (elevación)"]);
+  assertEquals(visa("vertical lift", "en"), ["Vertical (lift)"]);
+  assertEquals(visa("vertical lift", "sv"), ["Lodrät (lyft)"]);
+  assertEquals(visa("2-skift", "de"), ["2-Schicht-Betrieb"]);
+  assertEquals(visa("16 h/dag", "es"), ["16 h/día"]);
+  assertEquals(visa("40 cykler/min", "de"), ["40 Zyklen/min"]);
+  for (const l of ["en", "de", "es"]) {
+    const rad = visa(de, l).join(" | ");
+    assert(!/[åäÅÄ]g|Dygnet|Vågrät|cykler|\bst\/|upp till|nämnd|minst/.test(rad), `${l}: ${rad}`);
+  }
+  assert(visa("±0,5 mm", "de").join().includes("0,5"), "tysk decimal är komma");
+});
+
+Deno.test("öppna tolkningar ställs på alla fyra språken", () => {
+  for (const t of ["12 kg Kartons 300 mm seitlich schieben", "Zylinder, 300 mm"]) {
+    const [o] = tolkaKravbild(t).osakra;
+    assert(o, t);
+    for (const l of ["sv", "en", "de", "es"] as const) assert(o.fraga[l].includes("300 mm"), `${l}: ${t}`);
+    assert(/Hub/.test(o.fraga.de) && /carrera/.test(o.fraga.es));
+  }
+});

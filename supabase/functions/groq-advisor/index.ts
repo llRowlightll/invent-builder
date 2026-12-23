@@ -34,7 +34,7 @@ import {
   fabrikatsnamn,
   repeterbarhetMm,
 } from "./scoring.ts";
-import { LANGRE_SLAG_PRO, rensaSerieslag, rensaPositionsPros, rensaMotsagelser, produktdataText, svarForPrompt, utanSvarsId, svenskFix, utanStandardpastaenden } from "./prosavakt.ts";
+import { LANGRE_SLAG_PRO, rensaSerieslag, rensaPositionsPros, rensaMotsagelser, produktdataText, svarForPrompt, utanSvarsId, svenskFix, tvattkravForPrompt, utanOstalltIpKrav, utanStandardpastaenden } from "./prosavakt.ts";
 import { AI_PER_DYGN, AI_PER_TIMME, ANROP_PER_MINUT, provaBegaran, samtalsmeddelanden, TAK } from "./begransning.ts";
 import { bromsrad } from "./bromstillagg.ts";
 import { withinRateLimit } from "../_shared/rate-limit.ts";
@@ -1668,6 +1668,8 @@ async function handleOptions(
   // action's specialConstraints array already surfaces all of them; this
   // brings the options action's requirement summary up to the same coverage.
 
+  const ipAngiven = /\bIP[\s-]?\d{2}/i.test(combinedText);
+  const ipOstallt = !ipAngiven && !hazards.isSpolmiljo;
   const reqSummary = [
     maxRequiredStroke > 0 ? `Stroke: ${maxRequiredStroke} mm` : "",
     // Kundgranskningen 2026-11-13: modellen kallade en styrd enhet "Passar
@@ -1683,7 +1685,7 @@ async function handleOptions(
     requiredForceN > 0 ? `Erforderlig kraft: ${requiredForceN} N (${hazards.kraftkrav?.forklaring || "last x 9,81 x säkerhetsfaktor 2"} — använd DENNA siffra, räkna inte om den)` : "",
     precisionMm > 0 ? `Precision: ±${precisionMm} mm` : "",
     isVerticalLoad ? pick(locale, { sv: "Vertikal last", en: "Vertical load", de: "Vertikale Last", es: "Carga vertical" }) : "",
-    isWashdown ? "Washdown/IP69K" : "",
+    tvattkravForPrompt(isWashdown, hazards.isSpolmiljo, ipAngiven),
     isAtex ? "ATEX Zone 1/2" : "",
     isAtexDust ? "ATEX Zone 20/21/22 (damm)" : "",
     isHighSpeed ? `Hög hastighet ${(speedMs*1000).toFixed(0)} mm/s` : "",
@@ -1816,7 +1818,7 @@ JSON: { "summary": "1-2 sentences: the mechanism and how it meets the requiremen
       // Interna svarsnycklar och svenska böjningsfel rättas i all modellprosa.
       const svarsId = Object.keys(answers);
       // Måttstandarder som "bevis" för hygien eller IP-klass stryks (prosavakt.ts).
-      const putsa = (t: string) => { const u = utanStandardpastaenden(utanSvarsId(t, svarsId, locale)); return locale === "sv" ? svenskFix(u) : u; };
+      const putsa = (t: string) => { const s = utanStandardpastaenden(utanSvarsId(t, svarsId, locale)); const u = ipOstallt ? utanOstalltIpKrav(s) : s; return locale === "sv" ? svenskFix(u) : u; };
       llmSummary = typeof llm.summary === "string" ? putsa(utanSakerhetspastaenden(llm.summary)) : "";
       const llmBySkuMap = new Map<string, Record<string, unknown>>();
       for (const o of (llm.options ?? [])) if (o?.sku) llmBySkuMap.set(o.sku as string, o);

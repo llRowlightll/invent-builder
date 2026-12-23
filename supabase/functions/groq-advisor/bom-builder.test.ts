@@ -901,6 +901,18 @@ Deno.test("spolmiljö: IP69K-raden finns kvar", () => {
   assert(rows.some((r) => /Washdown IP69K/.test(r.role)));
 });
 
+// En förpackningsmaskin för livsmedel spolas inte alltid. IP69K är ett krav
+// först när den gör det (granskningen 2026-12-23).
+Deno.test("livsmedel utan spolning: hygienrad, IP69K bara som villkor", () => {
+  for (const locale of ["sv", "en", "de", "es"]) {
+    const rows = buildMandatoryBomRows(bomCtx({ primarySku: "TEST-PRIMARY", isWashdown: true, isSpolmiljo: false, isFoodGrade: true, locale }));
+    const rad = rows.find((r) => /Livsmedelsmiljö|Food environment|Lebensmittelumgebung|Entorno alimentario/.test(r.role));
+    assert(rad, `${locale}: hygienraden saknas`);
+    assert(/NSF H1/.test(rad.reason), rad.reason);
+    assert(!rows.some((r) => /Washdown IP69K|KRAV IP69K|REQUIRED IP69K|ANFORDERUNG IP69K|REQUISITO IP69K/.test(`${r.role} ${r.reason}`)), locale);
+  }
+});
+
 Deno.test("säkerhetsfunktion utan angiven nivå: ingen nivå skrivs ut", () => {
   const rows = buildMandatoryBomRows(bomCtx({ primarySku: "TEST-PRIMARY", isSilSafety: true, sakerhetsniva: null }));
   const rad = rows.find((r) => /Säkerhetsfunktion/.test(r.role))!;
