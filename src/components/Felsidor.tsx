@@ -1,6 +1,7 @@
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import type { Locale } from "@/lib/i18n";
+import { skaLaddaOm } from "@/lib/gammalflik";
 import { sidtext } from "@/lib/sidmeta";
 
 /** Språket ur adressen. Läses ur routern, så att servern och webbläsaren är överens. */
@@ -43,7 +44,18 @@ export function SidanFel({ error, reset }: { error: Error; reset: () => void }) 
   const locale = useAdressensSprak();
   const router = useRouter();
   const x = TEXT[locale];
-  useEffect(() => { console.error(error); }, [error]);
+  const [laddarOm, setLaddarOm] = useState(false);
+  useEffect(() => {
+    console.error(error);
+    // Bara att läsa sessionStorage kastar när lagringen är spärrad.
+    let lagring: Storage;
+    try { lagring = sessionStorage; } catch { return; }
+    if (skaLaddaOm(error?.message, location.pathname, lagring, Date.now())) {
+      setLaddarOm(true);
+      location.reload();
+    }
+  }, [error]);
+  if (laddarOm) return <div className="min-h-[60vh]" aria-busy="true" />;
   return (
     <div role="alert" className="container-page flex min-h-[60vh] max-w-xl flex-col justify-center py-16">
       <h1 className="text-3xl font-semibold tracking-tight text-foreground">{x.fel}</h1>
