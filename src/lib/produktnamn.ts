@@ -324,6 +324,14 @@ export function produktnamn(p: { name: string; name_en?: string | null }, locale
   return redanSvenskt ? p.name : oversattNamn(engelskt, "sv") ?? p.name;
 }
 
+/**
+ * En text från motorn med produktens katalognamn bytt mot det namn besökaren
+ * ser. Motorn känner bara katalogens namn, som ofta är svenskt.
+ */
+export function medVisatNamn(text: string, p: { name: string; name_en?: string | null } | null | undefined, locale: string): string {
+  return p?.name ? text.split(p.name).join(produktnamn(p, locale)) : text;
+}
+
 /** Engelska ord som avslöjar ett blandat namn ("Serie 63 – ISO 15552 Cylinder"). */
 function engelskaOrd(namn: string): string {
   return (namn.match(/\b(?:round|gripper|valve|fitting|unit|suction|pad|electric|slide|with|guided|rodless|stainless|steel|brass|push-in|check|flow|bore|size|short-stroke|lock|compact|proximity|modular|basic|stations|mini-cylinder|ISO \d+ cylinder|minitryckventil)\b/gi) ?? []).join(" ");

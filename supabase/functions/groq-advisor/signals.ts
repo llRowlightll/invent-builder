@@ -11,6 +11,7 @@
 
 import { hastighetensObjekt, hastighetsKravId, kraftIMassaN, massanArEnKraft, langderITexten, MASSENHET, massfaktor, personalUnderLasten, slagAvvisat, type Tolkningsbeslut } from "./kravbild.ts";
 import { type CatalogProduct, parseStrokeFromSpecs } from "./scoring.ts";
+import { medSvenskaOrd } from "./svenska-ord.ts";
 
 // Found 2026-08-19: every LLM-facing "write your answer in ${lang}" instruction
 // derived its language name from `isSv` (locale === "sv" ? "svenska" : "English"),
@@ -109,11 +110,11 @@ export function isMultiFunctionSystem(text: string): boolean {
 }
 
 export function detectCategories(text: string): string[] {
-  const t = text.toLowerCase();
+  const t = medSvenskaOrd(text).toLowerCase();
   const slugs = new Set<string>();
   if (/lyft|press|klämm|stansa|trycka|cylinder|pneumatisk|luft|piston|double.act/i.test(t))
     slugs.add("cylinder");
-  if (/elektrisk|servo|stepper|präcis|precis|positioner|linjäraxel|electric|ball.screw|kuggrem|kuggremsaxel|elaxel|eldriven|repeterbar|repeatab|noggrann|accura|mikrometer|µm|\bum\b/i.test(t)) {
+  if (/elektrisk|servo|stepper|präcis|precis|positioner|linjäraxel|electric|ball.screw|kuggrem|kuggremsaxel|elaxel|eldriven|repeterbar|repeatab|noggrann|accura|mikrometer|µm|\d\s*um\b/i.test(t)) {
     slugs.add("electric-actuator");
     slugs.add("linear-module");
     slugs.add("servo-motor");   // drivetrain: motor for the electric axis
@@ -124,7 +125,7 @@ export function detectCategories(text: string): string[] {
   if (/roter|rotat|\bvrid|sväng|rotary|svängrör|vridrör|\bNm\b/i.test(t)) slugs.add("rotary-actuator");
   if (/vakuum|sugg|sugkopp|vacuum|suction|plocka|pick.*place|pick.and.place|lyft.*upp|grepp|grip|känslig|inte.*repa|skada.*inte|kretskort|pcb|elektronik|glas|optik/i.test(t))
     slugs.add("vacuum");
-  if (/gripper|klämma|jaw|parallel.grip/i.test(t)) slugs.add("gripper");
+  if (/gripper|gripdon|gripare|klämma|jaw|parallel.grip/i.test(t)) slugs.add("gripper");
   if (/ventil(?!terminal)|valve(?!.terminal)|solenoid|v[aá]lvula(?!s?\s+terminal)/i.test(t)) slugs.add("valve");
   // "ventilö" är det svenska ordet för en ventilterminal; det saknades, så
   // "ventilö för 8 cylindrar" blev bara "valve" (2026-11-17).
@@ -311,7 +312,7 @@ export function parseProductTempMax(specs: Record<string, unknown>): number {
  * av det pneumatiska sortimentet.
  */
 const VINKELORD =
-  /vrid|rotat|roter|sväng|svang|vinkel|varv|delning|indexer|\brotate\b|\brotation\b|swivel|\bangle\b|\bturn\b|dreh|schwenk|winkel|giro|rotaci|ángulo|angulo/i;
+  /vrid|rotat|roter|sväng|svang|vinkel|varv|delning|indexer|tipp|vipp|\bluta|\bfäll|\btilt|kipp|volcar|inclin|neig|\brotate\b|\brotation\b|swivel|\bangle\b|\bturn\b|dreh|schwenk|winkel|\bgir(?:o|a|ar|an|ator)|rotaci|ángulo|angulo/i;
 
 export function extractRequiredMaxTemp(text: string, answers: Record<string, string>): number {
   const allText = utanIpProvvillkor(text + " " + Object.entries(answers).map(([k, v]) => `${k} ${v}`).join(" "));
@@ -506,7 +507,7 @@ export function extractPerAxisStrokes(answers: Record<string, string>, descripti
 export function bokstavsaxlarITexten(text: string): { axis: string; stroke: number }[] {
   const ut: { axis: string; stroke: number }[] = [];
   const sedda = new Set<string>();
-  for (const m of String(text ?? "").matchAll(/(?<!\d\s*)(?<![\wåäö-])([xyz])\s*[:=]?\s*(\d+(?:[.,]\d+)?)\s*(mm|cm|m)\b/gi)) {
+  for (const m of String(text ?? "").matchAll(/(?<!\d\s*)(?<![\wåäö-])([xyz])\s*[:=]?\s*(\d+(?:[.,]\d+)?)\s*(mm|cm|m)\b(?!\s+(?:i|in|en)\s+[xyz](?![\wåäö-]))/gi)) {
     const axel = m[1].toUpperCase();
     const n = Number(m[2].replace(",", ".")) * (m[3].toLowerCase() === "cm" ? 10 : m[3].toLowerCase() === "m" ? 1000 : 1);
     if (!sedda.has(axel) && n >= 5 && n <= 15000) { ut.push({ axis: axel, stroke: Math.round(n) }); sedda.add(axel); }
@@ -529,6 +530,8 @@ export function needsMultiAxis(text: string): boolean {
   // Lyft och sidled i samma beskrivning är två axlar (kundgranskningen
   // 2026-11-13: "lyftslag 600 mm, sidled 1200 mm" blev en enda cylinder).
   if (/(?:lyft|höjd|vertikal)\w*[^.]{0,60}\bsidled|\bsidled\w*[^.]{0,60}(?:lyft|höjd|vertikal)/i.test(text)) return true;
+  if (/\b(?:lift\w*|heb(?:en|t)|anheb\w*|elev(?:ar?|an|ación)|levant\w*)\b[^.]{0,60}\b(?:sideways|laterally|seitlich\w*|seitwärts|lateral(?:mente)?)\b|\b(?:sideways|laterally|seitlich\w*|seitwärts|lateral(?:mente)?)\b[^.]{0,60}\b(?:lift\w*|heb(?:en|t)|anheb\w*|elev(?:ar?|an|ación)|levant\w*)\b/i.test(text)) return true;
+  if (/\b[xyz][-\s]?achse\b|\beje\s?[xyz]\b|\b(?:zwei|drei|[23])[-\s]?achs\w*|\b(?:two|three|[23])[-\s]ax[ie]s\b|\b(?:dos|tres|[23])\s+ejes\b|\bgantry\b|\bpórtico\b/i.test(text)) return true;
   // "plock och placera" (utan a) och "x 300 mm, y 150 mm" (2026-11-17).
   if (/\bplock\w*\s+(?:och|&)\s+placer/i.test(text) || bokstavsaxlarITexten(text).length >= 2) return true;
   if (/\b[xyz][-_\s]?ax(el|is|e)|\bxyz\b|\b[xyz]\s*[\/-]\s*[xyz]\b|två axl|två rörel|horisontell.*vertikal|vertikal.*horisontell|pick.and.place|pick.*place|plocka.*placera|plocka.*flytta|plocka.{0,80}\b(ställ|lägg|sätt)(a|er)\b|lyfter.*flytta|flytta.*lyft|2-axl|2 axl|multi.*axl|cartesian|portalsystem|lyfter.*flyttar|lyfter.*och.*flyttar/i.test(text)) return true;
@@ -555,7 +558,7 @@ export function needsMultiAxis(text: string): boolean {
 
 export function needsVacuumGrip(text: string): boolean {
   // Engelska, tyska och spanska ord sedan nattestet 2026-11-19 ("vacuum cups" gav ingen sugkopp).
-  return /kretskort|pcb|elektronik|glas|optik|repas|inte.*repa|skada.*grepp|känslig.*yta|vacuum.grip|sugkopp|suction.cup|vacuum.?(?:cups?|pads?|grippers?|grip\w*)|suction.?pads?|saugnapf\w*|sauger\b|sauggreifer\w*|vakuumgreifer\w*|vakuumsauger\w*|\bejektor\w*|ventosas?\b|eyector\w*|agarre\s+por\s+vac[ií]o/i.test(text);
+  return /kretskort|pcb|elektronik|glas|optik|repas|inte.*repa|skada.*grepp|känslig.*yta|vacuum.grip|sugkopp|suction.cup|vacuum.?(?:cups?|pads?|grippers?|grip\w*)|suction.?pads?|vakuumgrip\w*|vakuumlyft\w*|vakuumverktyg\w*|pinzas?\s+de\s+vac[ií]o|saugn[aä]pf\w*|sauger\b|sauggreifer\w*|vakuumgreifer\w*|vakuumsauger\w*|\bejektor\w*|ventosas?\b|eyector\w*|agarre\s+por\s+vac[ií]o/i.test(text);
 }
 
 export function needsValveTerminal(text: string): boolean {
@@ -608,7 +611,7 @@ export function needsVerticalLoad(textMedOrientering: string): boolean {
   // 400 mm anheben" och personal under lasten gav ingen vertikal last -- och
   // därmed ingen säkerhetsruta, backventil eller stångbroms.
   if (personalUnderLasten(text)) return true;
-  if (/\bhubzylinder\w*|\bhubeinheit\w*|\bhubtisch\w*|\bhubwerk\w*|\blift(?:s|ed|ing)?\b|\bhoist\w*|\bvertical(?:ly)?\b|\banheb\w*|\bhochheb\w*|\bsenkrecht\w*|\blevant\w*|\belev(?:a|an|ar|ación)\b/i.test(text)) return true;
+  if (/\bhubzylinder\w*|\bhubeinheit\w*|\bhubtisch\w*|\bhubwerk\w*|\blift(?:s|ed|ing)?\b|\bhoist\w*|\bvertical(?:ly)?\b|\banheb\w*|\bhochheb\w*|\bsenkrecht\w*|\blevant\w*|\belev(?:a|an|ar|ación|ador\w*|adora\w*)\b|\bhiss\w*|aufzug/i.test(text)) return true;
   return /\blyft|\bhissa\b|\bhäng.*last\b|\blast.*häng\b|\bvertikal|\bcylinder.*vertikal\b|\bz[.-]?axel\b|\bz[.-]?axis\b|\bpress.*ner\b|\bpress.*ned\b|\bnedåt\b|\buppåt\b|\bvertical.*load\b|\bhanging.*load\b|\bsuspended.*load\b|\blifting.*cyl\b|\bcylinder.*lyft\b|\bz[.-]?achse\b|\bheben\b|\bhebt\b|\bhängende\s?last\b|\bnach\s?unten\b|\bnach\s?oben\b|\belevar\b|\blevantar\b|\bcarga\s?suspendida\b|\bcarga\s?colgante\b|\beje\s?z\b|\bhacia\s?abajo\b|\bhacia\s?arriba\b/i.test(text);
 }
 
@@ -622,9 +625,10 @@ export function harBefintligtLyft(text: string): boolean {
   // Ordet ska beskriva själva lyftet: "befintlig produktionslinje där gripdonet
   // ska lyfta" eller "lådor som redan har etiketter" är inget befintligt lyft
   // (tredje granskningen 2026-10-14).
-  const LYFT = String.raw`(?:lyft\w*|lyftanordning\w*|z[.-]?ax(?:el|eln|lar|is)\w*|hiss\w*|lift(?:er|ing)?|hoist\w*)`;
-  return new RegExp(String.raw`(?<![\wåäö])(?:befintliga?|existerande|nuvarande|existing)\s+(?:\w+\s+)?${LYFT}`, "i").test(text)
-    || new RegExp(String.raw`(?<![\wåäö])${LYFT}\s+(?:som\s+redan\s+(?:har|finns|sitter|är)|(?:that|which)\s+already)`, "i").test(text);
+  const LYFT = String.raw`(?:lyft\w*|lyftanordning\w*|z[\s.-]?ax(?:el|eln|lar|is)\w*|hiss\w*|lift(?:er|ing)?|hoist\w*|hub(?:tisch|einheit|achse|vorrichtung)\w*|z[\s.-]?achse)`;
+  return new RegExp(String.raw`(?<![\wåäö])(?:befintliga?|existerande|nuvarande|existing|vorhandene[mnrs]?|bestehende[mnrs]?)\s+(?:\w+\s+)?${LYFT}`, "i").test(text)
+    || new RegExp(String.raw`(?<![\wåäö])${LYFT}\s+(?:som\s+redan\s+(?:har|finns|sitter|är)|(?:that|which)\s+already)`, "i").test(text)
+    || /\b(?:eje\s?z|elevador|mesa\s+elevadora|dispositivo\s+de\s+elevación)\s+(?:ya\s+)?existente\b/i.test(text);
 }
 
 /**
@@ -678,7 +682,7 @@ export function needsLowTemp(text: string): boolean {
 
 /** Hydraulic application — entirely different product family (100–350 bar oil). NOT in pneumatic catalog. */
 export function isHydraulicApplication(text: string): boolean {
-  return /\bhydraulisk\b|\bhydraulic\b|\bhydraul\b|\bolje.*cylinder\b|\bcylinder.*olja\b|\bolje.*tryck\b|\bhydro.*cyl\b|\bhydro.*press\b|\bhydraulisch\w*\b|(?<![\wöäüÖÄÜß])ölzylinder(?![\wöäüÖÄÜß])|(?<![\wöäüÖÄÜß])öldruck(?![\wöäüÖÄÜß])|\bhidráulic\w*\b|\bcilindro\s?hidráulico\b|\bpresión\s?de\s?aceite\b/i.test(text);
+  return /\bhydraulisk[at]?\b|\bhydraulic\b|\bhydraul\b|\bhydraul(?:cylind|press|olj)\w*|\bolje.*cylinder\b|\bcylind\w*\s+(?:som\s+)?(?:drivs|går|matas)\s+(?:av|på|med)\s+olja\b|\bolje.*tryck\b|\bhydro.*cyl\b|\bhydro.*press\b|\bhydraulisch\w*\b|(?<![\wöäüÖÄÜß])ölzylinder(?![\wöäüÖÄÜß])|(?<![\wöäüÖÄÜß])öldruck(?![\wöäüÖÄÜß])|\bhidráulic\w*\b|\bcilindro\s?hidráulico\b|\bpresión\s?de\s?aceite\b/i.test(text);
 }
 
 /** Force requirement that likely exceeds pneumatic capability (>8 000 N at reasonable bore/pressure). */
@@ -706,7 +710,8 @@ export function needsOxygenClean(text: string): boolean {
  * washdown-IP69K gap disclaimer that already exists elsewhere.
  */
 export function needsEsdSafe(text: string): boolean {
-  return /\besd[.\s-]?säker\w*\b|\besd[.\s-]?safe\b|\bantistatisk\w*\b|\bantistatic\b|\bledande\s+material\b|\bconductive\s+material\b|\besd[.\s-]?schutz\w*\b|\bantistatisch\w*\b|\bleitfähig\w*\s+material\w*\b|\bantiestátic\w*\b|\bmaterial\s+conductor\b|\bprotección\s+esd\b/i.test(text);
+  const t = medSvenskaOrd(text);
+  return /\besd[.\s-]?(?:säker|skydd)\w*|\besd[.\s-]?safe\b|\bantistatisk\w*\b|\bantistatic\b|\bledande\s+material\b|\bconductive\s+material\b|\besd[.\s-]?schutz\w*\b|\bantistatisch\w*\b|\bleitfähig\w*\s+material\w*\b|\bantiestátic\w*\b|\bmaterial\s+conductor\b|\bprotección\s+esd\b/i.test(t);
 }
 
 /** High cycle frequency (>60 cycles/min) — thermal and lubrication issues with standard cylinders. */
@@ -729,7 +734,7 @@ export function needsHighSpeed(text: string, answers: Record<string, string>): b
     if (ms > max) max = ms;
   }
   if (max > 1) return true;
-  return /\bsnabb.*rörelse\b|\bhigh.*speed\b|\bhög.*hastighet\b|\bfast.*actuat\b|\bsnabb.*stans\b|\bschnelle\s?bewegung\b|\bhohe\s?geschwindigkeit\b|\bmovimiento\s?rápido\b|\balta\s?velocidad\b/i.test(allText);
+  return /\bsnabb.*rörelse\b|\bhigh.*speed\b|\bhög.*hastighet\b|\bfast.*actuat\b|\bfast\s+(?:motion|move\w*|stroke|travel)\b|\bsnabb.*stans\b|\bschnelle\s?bewegung\b|\bhohe\s?geschwindigkeit\b|\bmovimiento\s?rápido\b|\balta\s?velocidad\b/i.test(allText);
 }
 
 /** SIL/functional safety required — safety relay, guard interlock, emergency stop function. */
@@ -739,15 +744,17 @@ export function needsSilSafety(text: string): boolean {
 
 /** Outdoor / marine / harsh UV + weather environment. */
 export function needsOutdoor(text: string): boolean {
+  const t = medSvenskaOrd(text);
   // Saltvatten och båtar sedan nattestet 2026-11-19: "lucka på en båt,
   // saltvatten och sol" fick vanliga aluminiumcylinder.
-  if (/saltvatten|havsvatten|sjövatten|\bbåt(?:en|ar|ens)?\b|\bfartyg\w*|\bsolljus|salt\s?water|sea\s?water|\bboats?\b|salzwasser|meerwasser|\bboot(?:e|en)?\b|\bschiff\w*|agua\s+salada|agua\s+de\s+mar|\bbarcos?\b|\bbuques?\b/i.test(text)) return true;
-  return /\butomhus\b|\boutdoor\b|\bexterior.*install\b|\bsalt.*milj\b|\bmarin\b|\bmarine\b|\boffshore\b|\bsalt.*spray\b|\bsalt.*dimma\b|\bväder.*skydd\b|\buv.*exponering\b|\bregn.*milj\b|\bkorrosiv.*milj\b|\bim\s?freien\b|\baußenbereich\b|\bmaritim\w*\b|\bsalzsprühnebel\b|\bwetterfest\w*\b|\bexterior\b|\bal\s?aire\s?libre\b|\bambiente\s?marino\b|\bmarítim\w*\b|\bniebla\s?salina\b|\bintemperie\b/i.test(text);
+  if (/saltvatten|havsvatten|sjövatten|\bbåt(?:en|ar|ens)?\b|\bfartyg\w*|\bsolljus|salt\s?water|sea\s?water|\bboats?\b|salzwasser|meerwasser|\bboot(?:e|en)?\b|\bschiff\w*|agua\s+salada|agua\s+de\s+mar|\bbarcos?\b|\bbuques?\b/i.test(t)) return true;
+  return /\butomhus\b|\boutdoor\b|\bexterior.*install\b|\bsalt.*milj\b|\bmarin\b|\bmarine\b|\boffshore\b|\bsalt.*spray\b|\bsalt.*dimma\b|\bväder.*skydd\b|\buv.*exponering\b|\bregn.*milj\b|\bkorrosiv.*milj\b|\bim\s?freien\b|\baußenbereich\b|\bmaritim\w*\b|\bsalzsprühnebel\b|\bwetterfest\w*\b|\bexterior\b|\bal\s?aire\s?libre\b|\bambiente\s?marino\b|\bmarítim\w*\b|\bniebla\s?salina\b|\bintemperie\b/i.test(t);
 }
 
 /** Pharmaceutical / GMP / FDA — validated materials, no dead-spaces, 316L, PTFE. */
 export function needsPharmaGmp(text: string): boolean {
-  return /\bgmp\b|\bfda\b|\b21\s*cfr\b|\bläkemedel\b|\bpharma\b|\bpharmaceut\b|\bsterilit\b|\bsteril.*milj\b|\bvalidat\b|\biso\s*14159\b|\behedg\b|\bbioprocess\b|\bapi\b.*\bprodukt\b|\bcip\b|\bsip\b|\barzneimittel\b|\bfarmazeutisch\w*\b|\bfarmacéutic\w*\b|\bmedicamento\b|\bestéril\w*\b|\bvalidación\b/i.test(text);
+  const t = medSvenskaOrd(text);
+  return /\bgmp\b|\bfda\b|\b21\s*cfr\b|(?<![a-zåäö])läkemedel[a-zåäö]*|\bpharma\b|\bpharmaceut\b|\bsterilit\b|\bsteril.*milj\b|\bvalidat\b|\biso\s*14159\b|\behedg\b|\bbioprocess\b|\bapi\b.*\bprodukt\b|\bcip\b|\bsip\b|\barzneimittel\b|\bfarmazeutisch\w*\b|\bfarmacéutic\w*\b|\bmedicamento\b|\bestéril\w*\b|\bvalidación\b/i.test(t);
 }
 
 /** Brands the site carries, matched against a customer's explicit request
@@ -768,7 +775,7 @@ export function detectRequestedBrands(text: string): string[] {
 
 /** ATEX Dust (Zone 20/21/22) — combustible dust explosion. Different from gas zones (different group/category). */
 export function needsAtexDust(text: string): boolean {
-  return /\bzon\s*2[012]\b|\bzone\s*2[012]\b|\bdamm.*explosion\b|\bexplosivt.*damm\b|\bcombustible.*dust\b|\bbrännbart.*damm\b|\bsädes\b.*\bexplos\b|\bmjöl.*explos\b|\bträ.*damm.*explos\b|\bcoal.*dust\b|\bkol.*damm\b|\bii[i]?\s*[23][d]\b|\bdust.*atex\b|\batex.*dust\b|\bstaub.*explosion\b|\bexplosionsfähig\w*\s?staub\b|\bbrennbar\w*\s?staub\b|\bmehlstaub\b|\bholzstaub\b|\bkohlestaub\b|\bexplosión\s?de\s?polvo\b|\bpolvo\s?combustible\b|\bpolvo\s?de\s?harina\b|\bpolvo\s?de\s?madera\b|\bpolvo\s?de\s?carbón\b/i.test(text);
+  return /\bzona?\s*2[012]\b|\bzone\s*2[012]\b|\bdamm.*explosion\b|\bexplosivt.*damm\b|\bcombustible.*dust\b|\bbrännbart.*damm\b|\bsädes\b.*\bexplos\b|\bmjöl.*explos\b|\bträ.*damm.*explos\b|\bcoal.*dust\b|\bkol.*damm\b|\bii[i]?\s*[23][d]\b|\bdust.*atex\b|\batex.*dust\b|\bstaub.*explosion\b|\bexplosionsfähig\w*\s?staub\b|\bbrennbar\w*\s?staub\b|\bmehlstaub\b|\bholzstaub\b|\bkohlestaub\b|\bexplosión\s?de\s?polvo\b|\bpolvo\s?combustible\b|\bpolvo\s?explosiv\w*|\bpolvo\s?de\s?harina\b|\bpolvo\s?de\s?madera\b|\bpolvo\s?de\s?carbón\b/i.test(text);
 }
 
 /**
@@ -778,7 +785,8 @@ export function needsAtexDust(text: string): boolean {
  * Dew point typically -40 to -60 °C — particle generation is a critical risk.
  */
 export function needsBatteryDryroom(text: string): boolean {
-  return /\bdryroom\b|\bdry\s*room\b|\btorrkammare\b|\blitiumjon\b|\blithium[-\s]?ion\b|\bli[-\s]?ion\b|\bbatterifabrik\b|\bbattery\s*(?:manufactur|produc|cell|fabrik)\b|\bbatteriproduk\b|\bbattericell\b|\bkatod(?:material)?\w*\b|\banod(?:material)?\w*\b|\belektrod(?:material)?\w*\b|\belectrode\b|\bpouch\s*cell\b|\blitiumbatteri\b|\bcell\s*monter\b|\bcu\/zn\/ni\b|\bkoppar.*zink.*nickel\b|\btrockenraum\b|\blithium[-\s]?ionen\b|\bbatteriefertigung\b|\bbatterieproduktion\b|\bsala\s?seca\b|\blitio[-\s]?ion\b|\bproducción\s?de\s?baterías\b|\bcátodo\w*\b|(?<![\wáéíóúñÁÉÍÓÚÑ])ánodo\w*|\belectrodo\w*\b/i.test(text);
+  const t = medSvenskaOrd(text);
+  return /\bdryroom\b|\bdry\s*room\b|\btorrkammare\b|\btorr?\s?rum\w*|\blitiumjon\b|\blithium[-\s]?ion\b|\bli[-\s]?ion\b|\bbatterifabrik\b|\bbattery\s*(?:manufactur|produc|cell|fabrik)\b|\bbatteriproduk\b|\bbattericell\b|\bkatod(?:material)?\w*\b|\banod(?:material)?\w*\b|\belektrod(?:material)?\w*\b|\belectrode\b|\bpouch\s*cell\b|\blitiumbatteri\b|\bcell\s*monter\b|\bcu\/zn\/ni\b|\bkoppar.*zink.*nickel\b|\btrockenraum\b|\blithium[-\s]?ionen\b|\bbatteriefertigung\b|\bbatterieproduktion\b|\bsala\s?seca\b|\blitio[-\s]?ion\b|\bproducción\s?de\s?baterías\b|\bcátodo\w*\b|(?<![\wáéíóúñÁÉÍÓÚÑ])ánodo\w*|\belectrodo\w*\b/i.test(t);
 }
 
 /**
@@ -823,9 +831,10 @@ export function extractPrecisionMm(text: string, answers: Record<string, string>
   const umMatch = all.match(/(\d+(?:[.,]\d+)?)\s*(?:µm|um|mikrometer|micrometer)/i);
   if (umMatch) return parseFloat(umMatch[1].replace(",", ".")) / 1000;
   // "±0.02 mm", "0.02mm", "0,02 mm" — look for small decimal numbers near precision keywords
-  const precMatch = all.match(/(?:precision|accuracy|repeatability|noggrannhet|repeterbarhet|genomen|toleran)[^\d]{0,10}[±+\-]?\s*(\d+(?:[.,]\d+)?)\s*mm/i)
-    || all.match(/[±]\s*(\d+(?:[.,]\d+)?)\s*mm/i)
-    || all.match(/(\d+(?:[.,]\d+)?)\s*mm\s*(?:precision|accuracy|repeatability|noggrannhet|repeterbarhet)/i);
+  const precMatch = all.match(/[±]\s*(\d+(?:[.,]\d+)?)\s*mm/i)
+    // "Noggrannhet, 600 mm rörelse": skiljetecknet delar, 600 mm är sträckan.
+    || all.match(/(\d+(?:[.,]\d+)?)\s*mm\s*(?:precision|accuracy|repeatability|noggrannhet|repeterbarhet|(?:wiederhol)?genauigkeit|precisión|exactitud|repetibilidad)/i)
+    || all.match(/(?:precision|precisión|accuracy|repeatability|noggrannhet|repeterbarhet|genomen|toleran|genauigkeit|exactitud|repetibilidad)[^\d,;.]{0,12}[+\-]?\s*(\d+(?:[.,]\d+)?)\s*mm/i);
   if (precMatch) return parseFloat(precMatch[1].replace(",", "."));
   // A bare sub-0.5 mm value ("0,05 mm", "0.02mm") is virtually always a tolerance /
   // repeatability spec, never a stroke — catch it even without ± or a keyword nearby.
@@ -911,7 +920,7 @@ export function angivenSakerhetsniva(text: string): string | null {
 
 /** Returns true if the user requested end-position / stroke-end detection (sensors). */
 export function needsEndPositionDetection(text: string): boolean {
-  if (/detekt|givare|sensor|ändläge|end.pos|end.stop|stroke.end|reed|proximity|närhets|position.*detect|detect.*position|elektron.*detekt|signalera|signal.*läge|läges.*signal|kontrollera.*läge|läge.*kontroll|home.*detect|detect.*home|smcm|smc.*sensor|piston.*sens/i.test(text)) {
+  if (/detekt|givare|sensor|ändläge|end.pos|end.stop|stroke.end|reed|proximity|närhets|position.*detect|detect.*position|elektron.*detekt|signalera|signal.*läge|läges.*signal|kontrollera.*läge|läge.*kontroll|home.*detect|detect.*home|smcm|smc.*sensor|piston.*sens/i.test(medSvenskaOrd(text))) {
     return true;
   }
 
@@ -967,12 +976,12 @@ export function extractExplicitBoreMm(text: string, answers: Record<string, stri
   // Talet FÖRE ordet: "cylinder 63 mm borrning, 500 mm slag" gav Ø25–Ø50
   // (provkörning mot drift 2026-11-17). Bara cylinderord här -- "lådor med
   // 300 mm diameter" är föremålets mått, inte en borrning.
-  const fore = text.match(/(\d{2,3})\s*mm\s*(?:borrning|bore\b|kolvdiameter|cylinderdiameter)/i);
+  const fore = text.match(/(\d{2,3})\s*mm\s*(?:borrning|bore\b|kolvdiameter|cylinderdiameter|kolbendurchmesser|bohrung|de\s+diámetro\s+(?:de|del)\s+(?:émbolo|pistón))/i);
   if (fore) { const n = Number(fore[1]); if (n >= 8 && n <= 320) return n; }
   // Talet EFTER ordet, med bara kolon, likhetstecken eller ett litet ord
   // emellan. Förut fick 12 godtyckliga tecken stå där, så "80 mm kolvdiameter
   // och 100 mm slag" lästes som borrning 100.
-  const efter = text.match(/(?:diameter|borrning|bore)\s*(?:size|storlek|[:=]|på|of|von|de|ca\.?)?\s*(?:Ø|⌀)?\s*(\d{2,3})/i);
+  const efter = text.match(/(?:diameter|borrning|bore|durchmesser|diámetro(?:\s+(?:de|del)\s+(?:émbolo|pistón|cilindro))?)\s*(?:size|storlek|[:=]|på|of|von|de|ca\.?)?\s*(?:Ø|⌀)?\s*(\d{2,3})/i);
   if (efter) { const n = Number(efter[1]); if (n >= 8 && n <= 320) return n; }
   return 0;
 }
@@ -1004,7 +1013,8 @@ export function isNonArticulatingActuator(p: CatalogProduct): boolean {
  * en styrd cylinder eller en separat linjärstyrning.
  */
 export function needsGuidance(text: string): boolean {
-  return /ledning|guidning|styrning|vridskydd|anti.?rotation|rotationssäkr|får inte rotera|inte vrida sig|sidokraft|sidolast|tvärkraft|pressplatta|guided|anti.?rotat|side.?load|lateral.?load|führung|verdrehsicherung|querkraft|guiado|antigiro|carga.?lateral/i.test(text);
+  const t = medSvenskaOrd(text);
+  return /ledning|guidning|styrning|vridskydd|anti.?rotation|rotationssäkr|får inte rotera|inte\s+(?:får\s+)?rotera|inte vrida sig|(?<![\w-])styrd\w*\s+(?:cylind|enhet|slid|axel)|sidokraft|sidolast|tvärkraft|pressplatta|guided|anti.?rotat|side.?load|lateral.?load|führung|verdrehsicherung|querkraft|guiado|antigiro|carga.?lateral/i.test(t);
 }
 
 /** Returns true if user wants mounting brackets / foot mounts / flanges. */
@@ -1168,6 +1178,12 @@ export function extractStatedForceN(fritext: string, answers: Record<string, str
   // Engelska, tyska och spanska sedan nattestet 2026-11-19: "clamp a part
   // with 800 N" lästes som en vikt och dubblades till 1600 N.
   const m = text.match(/(?:\bpress\w*|\bkläm\w*|\bspänn\w*|\bstans\w*|\bnit\w*|(?<!grip|grepp|håll|hålla|vakuum|sug)kraft|\bclamp\w*|\bpunch\w*|(?<!grip |holding |gripping )\bforce\b|\bklemm\w*|\bdrück\w*|\bfuerza\b|\bapret\w*|\bsujet\w*|\bprens\w*)([^\d.]{0,40})(\d+(?:[.,]\d+)?)\s*N\b/i);
+  // "Hålla fast ett rör med 600 N" är en spännkraft, inte en vikt på 61 kg.
+  // Ett gripdon har sin egen läsning (extractGripForceN).
+  if (!m && !/gripdon|gripare|gripper|greifer|pinza|vakuum|vacuum|vac[ií]o|sugkopp|suction|sauger|ventosa/i.test(text)) {
+    const hall = text.match(/\b(?:håll|hold)\w*\b[^\d.]{0,40}\b(?:med|with)\s+(\d+(?:[.,]\d+)?)\s*N\b|\bmit\s+(\d+(?:[.,]\d+)?)\s*N\s+(?:[\wäöüß]+\s+){0,2}halt(?:en|et)\b/i);
+    if (hall) return parseFloat((hall[1] ?? hall[2]).replace(",", "."));
+  }
   if (!m || /\b(?:last\w*|vikt\w*|väg\w*|weigh\w*|load\w*|massa?|gewicht\w*|carga\w*|peso\w*)\b/i.test(m[1])) {
     // Tyskt verb sist: "Werkstück mit 600 N klemmen".
     const efter = text.match(/(\d+(?:[.,]\d+)?)\s*N\s+(?:[\wäöüß]+\s+){0,2}(?:klemm\w*|drück\w*|press\w*|spann(?:en|t)|stanz\w*)\b/i);
@@ -1301,7 +1317,7 @@ export function extractRotationDeg(text: string, answers: Record<string, string>
   const allText = text + " " + Object.entries(answers).map(([k, v]) => `${k} ${v}`).join(" ");
   // \b efter "°" kräver ett ordtecken efter gradtecknet, så "90°" sist i en
   // text lästes aldrig. Ordgränsen hör bara till orden.
-  const m = allText.match(/(\d{2,3})\s*(?:°|grad(?:er)?\b|degrees?\b)/i);
+  const m = allText.match(/(\d{2,3})[\s-]*(?:°|grad(?:ers?|os?)?\b|degrees?\b)/i);
   return m ? parseFloat(m[1]) : 0;
 }
 
@@ -1355,7 +1371,7 @@ export function extractUnitCount(text: string, answers: Record<string, string>):
   const allText = text + " " + Object.entries(answers).map(([k, v]) => `${k} ${v}`).join(" ");
   // "12 cylindrar" räknas sedan 2026-11-13 (kundgranskningen: en station med
   // 12 cylindrar och 24 givare fick en cylinder och två givare).
-  const m = allText.match(/(\d{1,3})\s*(?:st(?:ycken)?|identiska|parallella|stationer|celler|linjer|enheter|maskiner|cylindrar|cylinders|units?|identical|parallel|stations?|cells?|lines?|machines?)\b/i)
+  const m = allText.match(/(\d{1,3})\s*(?:st(?:ycken)?|identiska|parallella|stationer|celler|linjer|enheter|maskiner|cylindrar|cylinders|zylinder|cilindros|units?|identical|parallel|stations?|cells?|lines?|machines?)\b/i)
     || allText.match(/\b(?:st(?:ycken)?|identiska|antal)\s*(\d{1,3})\b/i);
   if (!m) return 1;
   const n = parseInt(m[1], 10);
@@ -1363,17 +1379,20 @@ export function extractUnitCount(text: string, answers: Record<string, string>):
 }
 
 export function needsLowCost(text: string): boolean {
-  return /\blåg\s*kostnad\b|\bbillig\w*\b|\bkostnadseffektiv\w*\b|\bbudget\w*\b|\bbegränsad\w*\s+budget|\bsnål\w*\s+budget|\blimited\s+budget|\blow[\s-]?cost\b|\bcheap\b|\bcost[\s-]?effective\b|\bminimera\s*kostnad/i.test(text);
+  const t = medSvenskaOrd(text);
+  return /\blåg\s*kostnad\b|\bbillig\w*\b|\bkostnadseffektiv\w*\b|\bbudget\w*\b|\bbegränsad\w*\s+budget|\bsnål\w*\s+budget|\blimited\s+budget|\blow[\s-]?cost\b|\bcheap\b|\bcost[\s-]?effective\b|\bminimera\s*kostnad/i.test(t);
 }
 
 export function needsContinuousDuty(text: string): boolean {
-  return /\b24\s*\/?\s*7\b|\bdygnet\s*runt\b|\bkontinuerlig\w*\s*drift\b|\bcontinuous\s*(?:duty|operation)\b|\bnon[\s-]?stop\b|\b3[\s-]?skift\b/i.test(text);
+  const t = medSvenskaOrd(text);
+  return /\b24\s*\/?\s*7\b|\bdygnet\s*runt\b|\bkontinuerlig\w*\s*drift\b|\bcontinuous\s*(?:duty|operation)\b|\bnon[\s-]?stop\b|\b3[\s-]?skift\w*|\btreskift\w*/i.test(t);
 }
 
 export function needsDirtyEnv(text: string): boolean {
+  const t = medSvenskaOrd(text);
   // "damm" även i sammansättningar ("aluminiumdamm", "slipdamm"), men inte
   // "dammfri" eller "dammsugare". Hittat 2026-10-11 (Geminis testfall).
-  return /damm(?!fri|sug)\w*|\bdust\w*\b|\bolja\b|\boil\w*\b|\bsmuts\w*\b|\bdirty\b|\bspån\b|\bchips\b|\bkylvätska\b|\bcoolant\b|\bpartik\w*\b|\bcontaminat/i.test(text);
+  return /damm(?!fri|sug)\w*|\bdust\w*\b|\bolja\b|\boil\w*\b|\bsmuts\w*\b|\bdirty\b|\bspån\b|\bchips\b|\bkylvätska\b|\bcoolant\b|\bpartik\w*\b|\bcontaminat/i.test(t);
 }
 
 /** First-order move dynamics from cycle time + stroke + mass (triangular profile). */
@@ -1398,17 +1417,21 @@ export function computeDynamics(massKg: number, strokeMm: number, cycleTimeS: nu
 // bara accelerera lasten och övervinna friktionen, ungefär 300–650 N här.
 // ─────────────────────────────────────────────────────────────────────────────
 
+/** Kunden har ingen tryckluft. Läses genom medSvenskaOrd(). */
+export const INGEN_TRYCKLUFT = /ingen\s+tryckluft|utan\s+tryckluft|saknar\s+tryckluft|inte\s+tillgång\s+till\s+tryckluft|bara\s+el\b|endast\s+el\b|no\s+compressed\s+air|without\s+compressed\s+air/i;
+
 /**
  * Kräver förfrågan en elaxel? Samma gräns som resultatsteget använder
  * (isHighPrecision, ±0,5 mm): en pneumatisk cylinder stannar bara exakt i sina
  * ändlägen. Dessutom fler än två lägen, uttryckligt el/servo och ingen tryckluft.
  */
 export function needsElectricAxis(text: string): boolean {
-  if (/elcylinder|elektrisk\w*\s+(cylinder|axel|linjär\w*|ställdon|aktuator|drivning)|eldriven|elaxel|\bservo|stegmotor|stepper|kuggrem|kulskruv|ball.?screw|linjärmodul|linear.?axis|electric\s+(actuator|cylinder|axis)/i.test(text)) return true;
+  const t = medSvenskaOrd(text);
+  if (/elcylinder|elektrisk\w*\s+(cylinder|axel|linjär\w*|ställdon|aktuator|drivning)|eldriven|elaxel|\bservo|stegmotor|stepper|kuggrem|kulskruv|ball.?screw|linjärmodul|linear.?axis|electric\s+(actuator|cylinder|axis)/i.test(t)) return true;
   const precision = extractPrecisionMm(text, {});
   if (precision > 0 && precision <= 0.5) return true;
-  if (/\b([3-9]|[1-9]\d)\s*(?:st\s+)?(?:positioner|lägen|stopplägen|positions)\b|mellanläg|flera\s+(?:lägen|positioner)|programmerbar\w*\s+(?:lägen|positioner)/i.test(text)) return true;
-  return /ingen\s+tryckluft|utan\s+tryckluft|saknar\s+tryckluft|inte\s+tillgång\s+till\s+tryckluft|bara\s+el\b|endast\s+el\b|no\s+compressed\s+air|without\s+compressed\s+air/i.test(text);
+  if (/\b([3-9]|[1-9]\d|tre|fyra|fem|sex|sju|åtta|tio)\s*(?:st\s+)?(?:positioner|lägen|stopplägen|positions)\b|mellanläg|flera\s+(?:lägen|positioner)|programmerbar\w*\s+(?:lägen|positioner)/i.test(t)) return true;
+  return INGEN_TRYCKLUFT.test(t);
 }
 
 /** Tiden en förflyttning får ta, i sekunder. 0 när den inte är angiven. */
@@ -1567,10 +1590,20 @@ export function kraftkrav(o: {
   }) }, [okandRiktning ? SAKNAS_RIKTNING : null, SAKNAS_FRIKTION, o.tMoveS > 0 ? null : SAKNAS_TID, SAKNAS_RORLIG].filter((x): x is typeof SAKNAS_TID => x !== null));
 }
 
+/**
+ * Ett stopp som ska släppa förbi lasten (pallstopp, stoppgrind): substantivet,
+ * inte verbet. Tyska "Paletten stoppen" är verbet men ser ut som svenska
+ * "stoppen", och gav en extra rad i stycklistan (2026-12-23).
+ */
+export function arStoppgrind(text: string): boolean {
+  const t = /\b(?:und|mit|von|auf|der|die|das|eine[nmrs]?)\b/i.test(text) ? text.replace(/\bstoppen\b/gi, " ") : text;
+  return /\bstopp(?:et|en|er|ar)?\b(?!\s*-\s*(?:position|läge|punkt))|\bstopper\b|pallstopp|pallet\s+stop|stop\s+gate|\bstop\s+for\b|vereinzel\w*|anschlag\w*|\btope\b/i.test(t);
+}
+
 /** Säger kunden att rörelsen är horisontell, utan att den samtidigt lyfter? */
 export function arHorisontellRorelse(text: string): boolean {
   return sagerHorisontell(text) ||
-    (/\bi\s+sidled\b|\bsidled\w*|\bvågrät\w*|skjut\w*\s+(av|ut|bort|över|in|fram|tillbaka)\b|knuff|sidobana/i.test(text) && !needsVerticalLoad(text));
+    (/\bi\s+sidled\b|\bsidled\w*|\bvågrät\w*|\bhorizontal\w*|\bhorisontell\w*|\bwaagerecht\w*|\bsideways\b|\bsidewards\b|\blateral(?:ly|mente)\b|\bseitlich\w*|\bseitwärts\b|\bpush(?:es|ing)?\b.{0,30}\boff\b|\b(?:ab|aus)schieb\w*|\bexpuls\w*|skjut\w*\s+(av|ut|bort|över|in|fram|tillbaka)\b|knuff|sidobana/i.test(text) && !needsVerticalLoad(text));
 }
 
 /** Flag conflicting / unrealistic requirement combinations — what a real engineer says. */
@@ -1621,7 +1654,7 @@ export function detectEndEffectorIntent(text: string): "gripper" | "vacuum" | nu
   const t = text.toLowerCase();
   // Engelska, tyska och spanska sedan nattestet 2026-11-19: "vacuum cups" och
   // "pinza" (gripdon) gav cylindrar i stället för griporgan.
-  const vacuumAsk = /vakuumgrepp|vakuumgripare|sugkopp|sugkoppar|suction.?cup|\bsugg\b|ejektor|vakuum.{0,12}(plock|grepp|lyft|hanter)|vacuum.?(?:cups?|pads?|grippers?|grip\w*)|suction.?pads?|saugnapf\w*|sauger\b|sauggreifer\w*|vakuumgreifer\w*|vakuumsauger\w*|\bejektor\w*|ventosas?\b|eyector\w*|agarre\s+por\s+vac[ií]o/i.test(t);
+  const vacuumAsk = /vakuumgrepp|vakuumgripare|sugkopp|sugkoppar|suction.?cup|\bsugg\b|ejektor|vakuum.{0,12}(plock|grepp|lyft|hanter)|vacuum.?(?:cups?|pads?|grippers?|grip\w*)|suction.?pads?|saugn[aä]pf\w*|sauger\b|sauggreifer\w*|vakuumgreifer\w*|vakuumsauger\w*|\bejektor\w*|ventosas?\b|eyector\w*|agarre\s+por\s+vac[ií]o|pinzas?\s+(?:de|por)\s+vac[ií]o/i.test(t);
   // "parallellgrepp" och "vinkelgrepp" saknades till 2026-10-02: bara
   // -gripare-formerna fanns, trots att -grepp är minst lika vanligt på
   // svenska. "Vi ska gripa en detalj med ett parallellgrepp" gav null.
@@ -1654,7 +1687,7 @@ export function detectEndEffectorIntent(text: string): "gripper" | "vacuum" | nu
  */
 export function endEffectorExplicitlyAsked(text: string): boolean {
   const t = text.toLowerCase();
-  return /vakuumgrepp|vakuumgripare|sugkopp|sugkoppar|suction.?cup|ejektor|vakuum.{0,12}(plock|grepp|lyft|hanter)|vacuum.?(?:cups?|pads?|grippers?|grip\w*)|suction.?pads?|saugnapf\w*|sauger\b|sauggreifer\w*|vakuumgreifer\w*|vakuumsauger\w*|\bejektor\w*|ventosas?\b|eyector\w*|agarre\s+por\s+vac[ií]o/i.test(t)
+  return /vakuumgrepp|vakuumgripare|sugkopp|sugkoppar|suction.?cup|ejektor|vakuum.{0,12}(plock|grepp|lyft|hanter)|vacuum.?(?:cups?|pads?|grippers?|grip\w*)|suction.?pads?|saugn[aä]pf\w*|sauger\b|sauggreifer\w*|vakuumgreifer\w*|vakuumsauger\w*|\bejektor\w*|ventosas?\b|eyector\w*|agarre\s+por\s+vac[ií]o|pinzas?\s+(?:de|por)\s+vac[ií]o/i.test(t)
     || /gripdon|parallellgrip(are|grepp)?|parallellgrepp|vinkelgrip(are|grepp)?|vinkelgrepp|radialgrip(are|grepp)?|radialgrepp|griparback|\bgripper\b|\bgripare\b|klämback|\bgrippers\b|greifer\b|parallelgreifer\w*|winkelgreifer\w*|\bpinzas?\b/i.test(t);
 }
 
@@ -1755,11 +1788,12 @@ export function griporgansKrav(
  * the superset: it additionally matched nsf/h1).
  */
 export function needsFoodGrade(text: string): boolean {
+  const t = medSvenskaOrd(text);
   // Produkterna räknas, inte bara branschen. Hittat 2026-10-11: "Doseringsmaskin
   // för sylt … daglig tvätt" fick varken livsmedels- eller tvättfrågor, och
   // modellens egna frågor om dem rensades bort som irrelevanta.
-  return /livsmedel|food|slakteri|chark|mejeri|kött|meat|poultry|fjäderfä|dairy|fisk|fish|bageri|brewery|nsf|h1\b/i.test(text) ||
-    /\b(sylt|marmelad|juice|saft|läsk|dryck(er)?|bryggeri|choklad|godis|konfektyr|ost(ar)?|bröd|bakverk|frukt|grönsak(er)?|potatis|kaffe|sås|ketchup|majonnäs|dressing|mjölk|yoghurt|smör|ägg|kyckling|korv|barnmat|beverage|bakery|confectionery|chocolate|cheese|candy)\b/i.test(text);
+  return /livsmedel|food|slakteri|chark|mejeri|kött|meat|poultry|fjäderfä|dairy|fisk|fish|bageri|brewery|nsf|h1\b/i.test(t) ||
+    /\b(sylt|marmelad|juice|saft|läsk|dryck(er)?|bryggeri|choklad|godis|konfektyr|ost(ar)?|bröd|bakverk|frukt|grönsak(er)?|potatis|kaffe|sås|ketchup|majonnäs|dressing|mjölk|yoghurt|smör|ägg|kyckling|korv|barnmat|beverage|bakery|confectionery|chocolate|cheese|candy)\b/i.test(t);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

@@ -1,7 +1,7 @@
 /// <reference lib="deno.ns" />
 // Körs med: deno test tests/produktnamn.test.ts
 import { assertEquals } from "jsr:@std/assert@^1";
-import { produktnamn } from "../src/lib/produktnamn.ts";
+import { produktnamn, medVisatNamn } from "../src/lib/produktnamn.ts";
 
 const namn = (name: string, locale: string, name_en?: string) => produktnamn({ name, name_en }, locale);
 
@@ -25,4 +25,13 @@ Deno.test("ett svenskt namn står kvar, ett blandat rättas", () => {
 Deno.test("ett okänt ord: hela originalet visas, aldrig ett halvt översatt namn", () => {
   assertEquals(namn("Festo Quantum Round Cylinder", "sv"), "Festo Quantum Round Cylinder");
   assertEquals(namn("Bosch Rexroth IndraDrive Cs (HCS01)", "de"), "Bosch Rexroth IndraDrive Cs (HCS01)");
+});
+
+Deno.test("produktens namn i motorns texter byts mot besökarens språk", () => {
+  const p = { name: "AVENTICS RTC-HD Ø16 kolvstångslös cylinder, 500 mm slag", name_en: "AVENTICS RTC-HD Ø16 rodless cylinder, 500 mm stroke" };
+  const text = `Hauptkomponente: R480148820 (${p.name}).`;
+  assertEquals(medVisatNamn(text, p, "de"), `Hauptkomponente: R480148820 (${produktnamn(p, "de")}).`);
+  assertEquals(medVisatNamn(text, p, "de").includes("kolvstångslös"), false);
+  assertEquals(medVisatNamn(text, p, "sv"), text);
+  assertEquals(medVisatNamn("Utan namn", null, "de"), "Utan namn");
 });

@@ -13,8 +13,9 @@
 import { passandeGivare, valjAndlagesgivare } from "./givare.ts";
 import { basta, gangaAv, gangstorlek, normGanga, slangOdAv, stammer } from "./porter.ts";
 import { provaGripkraft, provaSpanning, provaTryck, SPANNINGSSATTA, TRYCKSATTA, type Kontroll, type Spanning, provaIp } from "./kontroller.ts";
+import { kravtextPaSprak } from "./kravstatus-sprak.ts";
 import { type CatalogProduct, arBorrningsspann, borrningstal, familjeborrning, isAtexCapableProduct, isBeltDrivenProduct, isElectricActuator, isFamilyProduct, isPneumaticActuatorProduct, parseStrokeFromSpecs } from "./scoring.ts";
-import { type HazardFlags, SEAL_EFFICIENCY, requiredForceN, griporgansKrav, onskadGripdonstyp, pick, isPneumaticByDrive, isNonArticulatingActuator, tolkaTempSpann } from "./signals.ts";
+import { arStoppgrind, type HazardFlags, SEAL_EFFICIENCY, requiredForceN, griporgansKrav, onskadGripdonstyp, pick, isPneumaticByDrive, isNonArticulatingActuator, tolkaTempSpann } from "./signals.ts";
 
 export function buildCustomSolutionOption(
   minStroke: number, locale: string, maxCatalogStroke: number, catalogCanHandle: boolean,
@@ -804,7 +805,7 @@ export function buildMandatoryBomRows(ctx: BomCtx): BomRow[] {
   // Nattestet 2026-11-19: pallstoppet fick stötdämparen, magnetventil, givare
   // och luftberedning -- men ingen cylinder som fäller stoppet. Raden är en
   // lucka (SPECIFY): stoppcylindern väljs efter massan och sidokraften.
-  const stoppIText = /\bstopp(?:et|en|er|ar)?\b(?!\s*-\s*(?:position|läge|punkt))|\bstopper\b|pallstopp|pallet\s+stop|stop\s+gate|vereinzel\w*|anschlag\w*|\btope\b/i.test(ctx.griporganText ?? "");
+  const stoppIText = arStoppgrind(ctx.griporganText ?? "");
   if (ctx.primaryCategory === "shock-absorber" && stoppIText) {
     rows.push({
       sku: "SPECIFY", quantity: uc,
@@ -1537,7 +1538,7 @@ export function buildMandatoryBomRows(ctx: BomCtx): BomRow[] {
             sv: `${ventilsidan} st i ventilöns arbetsportar (A och B per ventilplats)`,
             en: `${ventilsidan} in the valve terminal's working ports (A and B per valve position)`,
             de: `${ventilsidan} in den Arbeitsanschlüssen der Ventilinsel (A und B je Ventilplatz)`,
-            es: `${ventilsidan} en los puertos de trabajo de la isla de válvulas (A y B por posición)`,
+            es: `${ventilsidan} en los puertos de trabajo de la terminal de válvulas (A y B por posición)`,
           })
         : pick(locale, {
             sv: `${ventilsidan} st i ventilens portar (P, A och B)`,
@@ -2281,15 +2282,21 @@ function satteVerifiering(rows: BomRow[], ctx: BomCtx): void {
     const primarGriporgan = !!r.griporgan || (r.sku === primarySku && (ctx.primaryCategory === "gripper" || ctx.primaryCategory === "vacuum"));
     const serie = primarGriporgan && griptyp === "gripper" && arGripdonsserie(specar ?? {});
     const gripKrav = griporgansKrav("gripper", ctx);
+    // Kontrollerna skriver svenska eller engelska; på de och es översätts de
+    // här, så att raden, skälet och sammanfattningen säger samma sak.
+    const paSidansSprak = (k: Kontroll): Kontroll => ({ ...k, krav: kravtextPaSprak(k.krav, locale), text: kravtextPaSprak(k.text, locale) });
     const gripKontroll = primarGriporgan && griptyp === "gripper"
-      ? provaGripkraft(gripKrav, serie ? gripperForceMaxN(specar ?? {}) : gripperForceN(specar ?? {}), sv, serie)
+      ? paSidansSprak(provaGripkraft(gripKrav, serie ? gripperForceMaxN(specar ?? {}) : gripperForceN(specar ?? {}), sv, serie))
       : undefined;
     if (gripKontroll?.utfall === "ej_uppfyllt") {
       r.kontroller = [gripKontroll];
       r.verifiering = "ej_uppfyllt";
-      r.verifieringsskal = sv
-        ? `Kravet ${gripKontroll.krav} uppfylls inte: ${gripKontroll.text}. Artikeln måste bytas före beställning.`
-        : `The requirement ${gripKontroll.krav} is not met: ${gripKontroll.text}. The item must be replaced before ordering.`;
+      r.verifieringsskal = pick(locale, {
+        sv: `Kravet ${gripKontroll.krav} uppfylls inte: ${gripKontroll.text}. Artikeln måste bytas före beställning.`,
+        en: `The requirement ${gripKontroll.krav} is not met: ${gripKontroll.text}. The item must be replaced before ordering.`,
+        de: `Die Anforderung ${gripKontroll.krav} ist nicht erfüllt: ${gripKontroll.text}. Der Artikel muss vor der Bestellung ersetzt werden.`,
+        es: `El requisito ${gripKontroll.krav} no se cumple: ${gripKontroll.text}. El artículo debe cambiarse antes de pedir.`,
+      });
       continue;
     }
     // ATEX: ett griporgan väljs inte ur en ATEX-filtrerad lista, som en
@@ -2298,7 +2305,7 @@ function satteVerifiering(rows: BomRow[], ctx: BomCtx): void {
     if (primarGriporgan && (ctx.isAtex || ctx.isAtexDust) &&
         !isAtexCapableProduct({ sku: r.sku, name: (r.griporgan ? undefined : ctx.primaryName) ?? products.find(p => p.sku === r.sku)?.name ?? "", category: griptyp ?? "", brand: "", key_specs: specar ?? {} })) {
       r.kontroller = [
-        { krav: "ATEX", utfall: "underlag_saknas", text: sv ? "katalogen anger ingen ATEX-märkning för artikeln" : "the catalogue gives no ATEX marking for the item" },
+        { krav: "ATEX", utfall: "underlag_saknas", text: pick(locale, { sv: "katalogen anger ingen ATEX-märkning för artikeln", en: "the catalogue gives no ATEX marking for the item", de: "der Katalog nennt keine ATEX-Kennzeichnung für den Artikel", es: "el catálogo no indica marcado ATEX para el artículo" }) },
         ...(gripKontroll ? [gripKontroll] : []),
       ];
       r.verifiering = "kraver_verifiering";
@@ -2411,13 +2418,17 @@ function satteVerifiering(rows: BomRow[], ctx: BomCtx): void {
         text: sv ? "ingen automatisk kontroll av kapslingsklass mot miljön" : "no automatic check of enclosure rating against the environment",
       });
     }
+    kontroller.splice(0, kontroller.length, ...kontroller.map(paSidansSprak));
     if (kontroller.length) r.kontroller = kontroller;
     const underkand = kontroller.find(k => k.utfall === "ej_uppfyllt");
     if (underkand) {
       r.verifiering = "ej_uppfyllt";
-      r.verifieringsskal = sv
-        ? `Kravet ${underkand.krav} uppfylls inte: ${underkand.text}. Artikeln måste bytas före beställning.`
-        : `The requirement ${underkand.krav} is not met: ${underkand.text}. The item must be replaced before ordering.`;
+      r.verifieringsskal = pick(locale, {
+        sv: `Kravet ${underkand.krav} uppfylls inte: ${underkand.text}. Artikeln måste bytas före beställning.`,
+        en: `The requirement ${underkand.krav} is not met: ${underkand.text}. The item must be replaced before ordering.`,
+        de: `Die Anforderung ${underkand.krav} ist nicht erfüllt: ${underkand.text}. Der Artikel muss vor der Bestellung ersetzt werden.`,
+        es: `El requisito ${underkand.krav} no se cumple: ${underkand.text}. El artículo debe cambiarse antes de pedir.`,
+      });
       continue;
     }
     for (const k of kontroller) if (k.utfall === "uppfyllt") provat.push(`${k.krav} (${k.text})`);
@@ -2429,19 +2440,24 @@ function satteVerifiering(rows: BomRow[], ctx: BomCtx): void {
     // ett gripdon med okänd gripkraft grönt på trycket (granskningen).
     if (gripKontroll?.utfall === "underlag_saknas") {
       r.verifiering = "kraver_verifiering";
-      r.verifieringsskal = (sv
-        ? `Gripkraften kan inte prövas: ${gripKontroll.text}. Gripdonet väljs efter gripkraften; kontrollera mot databladet före beställning.`
-        : `The grip force cannot be checked: ${gripKontroll.text}. The gripper is chosen by grip force; check the datasheet before ordering.`)
-        + (provat.length ? (sv ? ` Kontrollerat: ${provat.join("; ")}.` : ` Checked: ${provat.join("; ")}.`) : "");
+      r.verifieringsskal = pick(locale, {
+        sv: `Gripkraften kan inte prövas: ${gripKontroll.text}. Gripdonet väljs efter gripkraften; kontrollera mot databladet före beställning.`,
+        en: `The grip force cannot be checked: ${gripKontroll.text}. The gripper is chosen by grip force; check the datasheet before ordering.`,
+        de: `Die Greifkraft kann nicht geprüft werden: ${gripKontroll.text}. Der Greifer wird nach der Greifkraft gewählt; vor der Bestellung im Datenblatt prüfen.`,
+        es: `No se puede comprobar la fuerza de agarre: ${gripKontroll.text}. La pinza se elige por la fuerza de agarre; compruébela en la hoja de datos antes de pedir.`,
+      }) + (provat.length ? ` ${pick(locale, { sv: "Kontrollerat", en: "Checked", de: "Geprüft", es: "Comprobado" })}: ${provat.join("; ")}.` : "");
       continue;
     }
 
     // En serie gripdon räcker i sin största storlek: storleken väljs vid order.
     if (serie && gripKontroll?.utfall === "uppfyllt") {
       r.verifiering = "kraver_konfiguration";
-      r.verifieringsskal = sv
-        ? `Raden avser en serie med flera storlekar, inte en enskild artikel; ${gripKontroll.text}. Välj den storlek som ger minst ${gripKrav.n} N och ange komplett typkod före order.`
-        : `This row refers to a series with several sizes, not a single item; ${gripKontroll.text}. Choose the size that gives at least ${gripKrav.n} N and specify the complete type code before ordering.`;
+      r.verifieringsskal = pick(locale, {
+        sv: `Raden avser en serie med flera storlekar, inte en enskild artikel; ${gripKontroll.text}. Välj den storlek som ger minst ${gripKrav.n} N och ange komplett typkod före order.`,
+        en: `This row refers to a series with several sizes, not a single item; ${gripKontroll.text}. Choose the size that gives at least ${gripKrav.n} N and specify the complete type code before ordering.`,
+        de: `Diese Zeile bezieht sich auf eine Serie mit mehreren Größen, nicht auf einen Einzelartikel; ${gripKontroll.text}. Wählen Sie die Größe, die mindestens ${gripKrav.n} N liefert, und geben Sie vor der Bestellung den vollständigen Typencode an.`,
+        es: `Esta línea corresponde a una serie con varios tamaños, no a un artículo concreto; ${gripKontroll.text}. Elija el tamaño que dé al menos ${gripKrav.n} N e indique el código de tipo completo antes de pedir.`,
+      });
       continue;
     }
 
@@ -2542,8 +2558,8 @@ function satteVerifiering(rows: BomRow[], ctx: BomCtx): void {
     // stället för att låta tystnad se ut som ett godkännande.
     // Det som inte kunde prövas sägs ut i samma mening som det som prövades.
     const ovrigt = [
-      utanUnderlag.length ? (sv ? `Underlag saknas för: ${utanUnderlag.join("; ")}.` : `Data missing for: ${utanUnderlag.join("; ")}.`) : "",
-      ejAutomatiskt.length ? (sv ? `Automatisk kontroll stöds inte för: ${ejAutomatiskt.join("; ")}.` : `No automatic check for: ${ejAutomatiskt.join("; ")}.`) : "",
+      utanUnderlag.length ? `${pick(locale, { sv: "Underlag saknas för", en: "Data missing for", de: "Daten fehlen für", es: "Faltan datos para" })}: ${utanUnderlag.join("; ")}.` : "",
+      ejAutomatiskt.length ? `${pick(locale, { sv: "Automatisk kontroll stöds inte för", en: "No automatic check for", de: "Automatische Prüfung nicht möglich für", es: "Sin comprobación automática para" })}: ${ejAutomatiskt.join("; ")}.` : "",
     ].filter(Boolean).join(" ");
 
     if (provat.length > 0) {
@@ -2559,13 +2575,13 @@ function satteVerifiering(rows: BomRow[], ctx: BomCtx): void {
 
     if (utanUnderlag.length > 0) {
       r.verifiering = "underlag_saknas";
-      r.verifieringsskal = ovrigt + (sv ? " Kontrollera mot databladet före beställning." : " Check the datasheet before ordering.");
+      r.verifieringsskal = ovrigt + pick(locale, { sv: " Kontrollera mot databladet före beställning.", en: " Check the datasheet before ordering.", de: " Vor der Bestellung im Datenblatt prüfen.", es: " Compruebe la hoja de datos antes de pedir." });
       continue;
     }
 
     if (ejAutomatiskt.length > 0) {
       r.verifiering = "stods_inte";
-      r.verifieringsskal = ovrigt + (sv ? " Bedöm mot databladet." : " Assess against the datasheet.");
+      r.verifieringsskal = ovrigt + pick(locale, { sv: " Bedöm mot databladet.", en: " Assess against the datasheet.", de: " Anhand des Datenblatts beurteilen.", es: " Evalúelo con la hoja de datos." });
       continue;
     }
 

@@ -1,3 +1,4 @@
+import { delaSchemat, etikettstorlek, MINSTA_BREDD, NODE_META, type NodeType, RUTA, rutplats, TILLBEHOR } from "@/lib/systemschema";
 import { oversatt, talsprak } from "@/lib/oversatt";
 import { sidMeta } from "@/lib/sidmeta";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -11,7 +12,7 @@ import { makeT, type Locale } from "@/lib/i18n";
 import { loadCatalog } from "@/lib/catalog";
 import { antalForpackningar } from "@/lib/priser";
 import { hamtaPublikaPriser } from "@/lib/priser-hamta";
-import { produktnamn } from "@/lib/produktnamn";
+import { medVisatNamn, produktnamn } from "@/lib/produktnamn";
 import { supabase } from "@/integrations/supabase/client";
 import { rensaUtkast, useUtkast } from "@/lib/utkast";
 import { useAuth } from "@/lib/auth-context";
@@ -485,7 +486,8 @@ function MachineBuilderPage() {
       window.location.href = `/${locale}/advisor?q=${encodeURIComponent(context)}`;
       return;
     }
-    setSelected(opt);
+    // Motorn känner katalogens namn; besökaren ska se det på sitt eget språk.
+    setSelected({ ...opt, name: opt.product ? produktnamn(opt.product, locale) : opt.name });
     setError("");
     setStep("bom_loading");
     try {
@@ -500,8 +502,8 @@ function MachineBuilderPage() {
         ? { bestallningsklar: data.bestallningsklar, blockerande: data.blockerande ?? [], kontrollerat: data.kontrollerat }
         : null);
       setBomTitle(data.title ?? "");
-      setBomExplanation(data.explanation ?? "");
-      setResultat(data.resultat ?? null);
+      setBomExplanation(medVisatNamn(data.explanation ?? "", opt.product, locale));
+      setResultat(data.resultat ? { ...data.resultat, text: medVisatNamn(data.resultat.text ?? "", opt.product, locale) } : null);
       setStep("result");
     } catch (e) {
       setError(t(felnyckel(e)));
@@ -2676,7 +2678,6 @@ function ResultStep({ t, locale, title, explanation, resultat, selected, require
 
 // ── BOM System View ─────────────────────────────────────────────────────────
 // Classifies a BOM line's role into a visual system node type
-type NodeType = "supply" | "frl" | "valve" | "check_valve" | "flow_control" | "actuator" | "sensor" | "fitting" | "drive" | "psu" | "cable" | "mount" | "gripper" | "vacuum" | "other";
 
 /**
  * Serverns stabila komponenttyp -> diagrammets nodtyp.
@@ -2740,24 +2741,6 @@ function classifyRole(role: string, sku: string): NodeType {
   return "other";
 }
 
-const NODE_META: Record<NodeType, { label: [sv: string, en: string]; color: string; fill: string; icon: string }> = {
-  supply:   { label: ["Lufttillförsel", "Air supply"], color: "#64748b", fill: "#f1f5f9", icon: "◎" },
-  frl:      { label: ["FRL-enhet", "Air preparation (FRL)"], color: "#0ea5e9", fill: "#e0f2fe", icon: "⧖" },
-  valve:    { label: ["Styrventil", "Directional valve"], color: "#6366f1", fill: "#eef2ff", icon: "⇌" },
-  check_valve:  { label: ["Backslagsventil", "Check valve"], color: "#b45309", fill: "#fef3c7", icon: "⊣" },
-  flow_control: { label: ["Strypbackventil", "Speed controller"], color: "#0d9488", fill: "#ccfbf1", icon: "⧗" },
-  actuator: { label: ["Aktuator", "Actuator"], color: "#0284c7", fill: "#dbeafe", icon: "⇒" },
-  sensor:   { label: ["Sensor", "Sensor"], color: "#16a34a", fill: "#dcfce7", icon: "◈" },
-  fitting:  { label: ["Anslutning/Slang", "Fitting/tubing"], color: "#94a3b8", fill: "#f8fafc", icon: "⊕" },
-  drive:    { label: ["Servostyrning", "Servo drive"], color: "#7c3aed", fill: "#f5f3ff", icon: "⟲" },
-  psu:      { label: ["Nätaggregat", "Power supply"], color: "#d97706", fill: "#fef9c3", icon: "⏚" },
-  cable:    { label: ["Kabel", "Cable"], color: "#94a3b8", fill: "#f8fafc", icon: "∿" },
-  mount:    { label: ["Fäste/Montering", "Mounting"], color: "#78716c", fill: "#fafaf9", icon: "⬡" },
-  gripper:  { label: ["Gripdon", "Gripper"], color: "#0891b2", fill: "#e0f9ff", icon: "⋔" },
-  vacuum:   { label: ["Vakuumsystem", "Vacuum system"], color: "#7e22ce", fill: "#faf5ff", icon: "○" },
-  other:    { label: ["Tillbehör", "Accessory"], color: "#94a3b8", fill: "#f8fafc", icon: "·" },
-};
-
 function BomSystemView({ bom, connections, selected, locale }: {
   bom: BomLine[]; connections: BomConnection[]; selected: ActuatorOption; locale: string;
 }) {
@@ -2804,29 +2787,7 @@ function BomSystemView({ bom, connections, selected, locale }: {
   // visade "LUFTFLÖDE → aktuator → givare", som om luften gick vidare in i
   // givaren). En givare känner av aktuatorns läge och skickar en signal till
   // styrningen; den ritas som återkoppling på en egen rad.
-  const pipelineOrder: NodeType[] = isElectric
-    ? ["psu", "drive", "actuator"]
-    : ["supply", "frl", "valve", "actuator", "gripper", "vacuum"];
-
-  // Group bom lines by node type for the diagram
-  const byType: Partial<Record<NodeType, typeof classified>> = {};
-  classified.forEach(c => {
-    if (!byType[c.nodeType]) byType[c.nodeType] = [];
-    byType[c.nodeType]!.push(c);
-  });
-
-  // Side items: fittings, cables, mounts, other
-  const sideTypes: NodeType[] = ["fitting", "cable", "mount", "other"];
-
-  const pipelineItems = pipelineOrder
-    .filter(t => byType[t]?.length)
-    .map(t => ({ type: t, lines: byType[t]! }));
-
-  const sideItems = sideTypes
-    .filter(t => byType[t]?.length)
-    .flatMap(t => byType[t]!);
-
-  const feedbackItems = byType.sensor ?? [];
+  const { flode: pipelineItems, givare: feedbackItems, tillbehor: sideItems } = delaSchemat(classified, isElectric);
 
   return (
     <div className="rounded-xl border border-border bg-card overflow-hidden">
@@ -2942,16 +2903,18 @@ function SystemDiagram({ pipelineItems, sideItems, feedbackItems, active, setAct
   setActive: (i: number | null) => void;
   isElectric: boolean;
 }) {
-  const BOX_W = 140, BOX_H = 76, GAP = 60;
-  const SIDE_W = 120, SIDE_H = 52;
+  const { w: BOX_W, h: BOX_H, mellan: GAP } = RUTA;
+  const { w: SIDE_W, h: SIDE_H } = TILLBEHOR;
   const pLen = pipelineItems.length;
-  const totalW = Math.max(600, pLen * (BOX_W + GAP) - GAP + 80);
+  const totalW = Math.max(MINSTA_BREDD, pLen * (BOX_W + GAP) - GAP + 80);
   const mainY = 80;
-  const sv = locale === "sv";
+  const RADSTEG = SIDE_H + 14;
+  const hojd = (antal: number) => (antal > 0 ? rutplats(antal - 1, totalW).rad : 0) * RADSTEG + SIDE_H;
+  const FB_H = hojd(feedbackItems.length);
   // Rader: flödet, givaråterkopplingen (egen rad), tillbehören, förklaringen.
   const feedbackRowY = mainY + BOX_H + 70;
-  const sideRowY = (feedbackItems.length > 0 ? feedbackRowY + SIDE_H + 80 : mainY + BOX_H + 80);
-  const legendY = (sideItems.length > 0 ? sideRowY + SIDE_H + 36 : feedbackItems.length > 0 ? feedbackRowY + SIDE_H + 36 : mainY + BOX_H + 50);
+  const sideRowY = (feedbackItems.length > 0 ? feedbackRowY + FB_H + 80 : mainY + BOX_H + 80);
+  const legendY = (sideItems.length > 0 ? sideRowY + hojd(sideItems.length) + 36 : feedbackItems.length > 0 ? feedbackRowY + FB_H + 36 : mainY + BOX_H + 50);
   const totalH = legendY + 24;
   const arrowColor = isElectric ? "#7c3aed" : "#0ea5e9";
   const feedbackColor = "#16a34a";
@@ -3005,13 +2968,16 @@ function SystemDiagram({ pipelineItems, sideItems, feedbackItems, active, setAct
       {pipelineItems.map((item, i) => {
         const pos = pipelinePositions[i];
         const meta = NODE_META[item.type];
-        const firstLine = item.lines[0];
-        const isActive = active === firstLine.idx;
+        // Flera artiklar i samma ruta ("+1"): varje klick visar nästa.
+        const vald = item.lines.findIndex(l => l.idx === active);
+        const firstLine = item.lines[Math.max(0, vald)];
+        const isActive = vald >= 0;
         const hasMultiple = item.lines.length > 1;
+        const etikett = oversatt(locale, ...meta.label);
 
         return (
           <g key={item.type} style={{ cursor: "pointer" }}
-            onClick={() => setActive(isActive ? null : firstLine.idx)}>
+            onClick={() => setActive(item.lines[vald + 1]?.idx ?? null)}>
             {/* Box */}
             <rect
               x={pos.x} y={pos.y} width={BOX_W} height={BOX_H} rx="8"
@@ -3032,9 +2998,9 @@ function SystemDiagram({ pipelineItems, sideItems, feedbackItems, active, setAct
               {meta.icon}
             </text>
             {/* Type label */}
-            <text x={pos.x + BOX_W / 2} y={pos.y + 34} textAnchor="middle" fontSize="10"
-              fill={isActive ? "white" : "#64748b"} fontFamily="system-ui, sans-serif" letterSpacing="0.06em">
-              {oversatt(locale, ...meta.label).toUpperCase()}
+            <text x={pos.x + 6} y={pos.y + 36} fontSize={etikettstorlek(etikett, RUTA.etikett, 10)}
+              fill={isActive ? "white" : "#64748b"} fontFamily="system-ui, sans-serif">
+              {etikett}
             </text>
             {/* Product name — truncate */}
             <foreignObject x={pos.x + 6} y={pos.y + 42} width={BOX_W - 12} height={26}>
@@ -3073,11 +3039,12 @@ function SystemDiagram({ pipelineItems, sideItems, feedbackItems, active, setAct
         return (
           <g>
             {/* Under raden: linjen från aktuatorn korsar annars rubriken. */}
-            <text x={40} y={feedbackRowY + SIDE_H + 16} fontSize="9" fill={feedbackColor} fontFamily="system-ui, sans-serif" letterSpacing="0.12em">
+            <text x={40} y={feedbackRowY + FB_H + 16} fontSize="9" fill={feedbackColor} fontFamily="system-ui, sans-serif" letterSpacing="0.12em">
               {oversatt(locale, "GIVARÅTERKOPPLING (SIGNAL TILL STYRNINGEN)", "SENSOR FEEDBACK (SIGNAL TO THE CONTROLLER)")}
             </text>
             {akt && feedbackItems.map((item, i) => {
-              const x = 40 + i * (SIDE_W + 16);
+              const { x, rad } = rutplats(i, totalW);
+              if (rad > 0) return null;
               return (
                 <line key={item.idx}
                   x1={akt.x + BOX_W / 2} y1={mainY + BOX_H + 2} x2={x + SIDE_W / 2} y2={feedbackRowY - 2}
@@ -3085,23 +3052,24 @@ function SystemDiagram({ pipelineItems, sideItems, feedbackItems, active, setAct
               );
             })}
             {feedbackItems.map((item, i) => {
-              const x = 40 + i * (SIDE_W + 16);
+              const { x, rad } = rutplats(i, totalW);
+              const y = feedbackRowY + rad * RADSTEG;
               const meta = NODE_META[item.nodeType];
               const isActive = active === item.idx;
               return (
                 <g key={`fb-${item.idx}`} style={{ cursor: "pointer" }} onClick={() => setActive(isActive ? null : item.idx)}>
-                  <rect x={x} y={feedbackRowY} width={SIDE_W} height={SIDE_H} rx="6"
+                  <rect x={x} y={y} width={SIDE_W} height={SIDE_H} rx="6"
                     fill={isActive ? meta.color : meta.fill} stroke={isActive ? meta.color : feedbackColor}
                     strokeWidth={isActive ? 2 : 1} strokeDasharray={isActive ? "0" : "3 2"} filter="url(#shadow)" />
-                  <circle cx={x + 11} cy={feedbackRowY + 11} r={9} fill={meta.color} />
-                  <text x={x + 11} y={feedbackRowY + 15} textAnchor="middle" fontSize="9" fill="white" fontWeight="700" fontFamily="system-ui, sans-serif">
+                  <circle cx={x + 11} cy={y + 11} r={9} fill={meta.color} />
+                  <text x={x + 11} y={y + 15} textAnchor="middle" fontSize="9" fill="white" fontWeight="700" fontFamily="system-ui, sans-serif">
                     {item.idx + 1}
                   </text>
-                  <text x={x + SIDE_W / 2} y={feedbackRowY + 22} textAnchor="middle" fontSize="9"
-                    fill={isActive ? "white" : "#64748b"} fontFamily="system-ui, sans-serif" letterSpacing="0.05em">
-                    {oversatt(locale, ...meta.label).toUpperCase()}
+                  <text x={x + 24} y={y + 15} fontSize={etikettstorlek(oversatt(locale, ...meta.label), TILLBEHOR.etikett, 9)}
+                    fill={isActive ? "white" : "#64748b"} fontFamily="system-ui, sans-serif">
+                    {oversatt(locale, ...meta.label)}
                   </text>
-                  <foreignObject x={x + 4} y={feedbackRowY + 28} width={SIDE_W - 8} height={20}>
+                  <foreignObject x={x + 4} y={y + 28} width={SIDE_W - 8} height={20}>
                     <div style={{ fontSize: "10px", color: isActive ? "white" : "#1e293b", fontFamily: "system-ui, sans-serif", fontWeight: 600, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>
                       {visatNamn(item.product, locale) ?? item.sku}
                     </div>
@@ -3130,29 +3098,30 @@ function SystemDiagram({ pipelineItems, sideItems, feedbackItems, active, setAct
 
       {/* Side item boxes */}
       {sideItems.map((item, i) => {
-        const x = 40 + i * (SIDE_W + 16);
+        const { x, rad } = rutplats(i, totalW);
+        const y = sideRowY + rad * RADSTEG;
         const meta = NODE_META[item.nodeType];
         const isActive = active === item.idx;
         return (
           <g key={item.idx} style={{ cursor: "pointer" }}
             onClick={() => setActive(isActive ? null : item.idx)}>
             <rect
-              x={x} y={sideRowY} width={SIDE_W} height={SIDE_H} rx="6"
+              x={x} y={y} width={SIDE_W} height={SIDE_H} rx="6"
               fill={isActive ? meta.color : meta.fill}
               stroke={isActive ? meta.color : "#e2e8f0"}
               strokeWidth={isActive ? 2 : 1}
               filter="url(#shadow)"
             />
-            <circle cx={x + 11} cy={sideRowY + 11} r={9} fill={meta.color} />
-            <text x={x + 11} y={sideRowY + 15} textAnchor="middle" fontSize="9"
+            <circle cx={x + 11} cy={y + 11} r={9} fill={meta.color} />
+            <text x={x + 11} y={y + 15} textAnchor="middle" fontSize="9"
               fill="white" fontWeight="700" fontFamily="system-ui, sans-serif">
               {item.idx + 1}
             </text>
-            <text x={x + SIDE_W / 2} y={sideRowY + 22} textAnchor="middle" fontSize="9"
-              fill={isActive ? "white" : "#64748b"} fontFamily="system-ui, sans-serif" letterSpacing="0.05em">
-              {oversatt(locale, ...meta.label).toUpperCase()}
+            <text x={x + 24} y={y + 15} fontSize={etikettstorlek(oversatt(locale, ...meta.label), TILLBEHOR.etikett, 9)}
+              fill={isActive ? "white" : "#64748b"} fontFamily="system-ui, sans-serif">
+              {oversatt(locale, ...meta.label)}
             </text>
-            <foreignObject x={x + 4} y={sideRowY + 28} width={SIDE_W - 8} height={20}>
+            <foreignObject x={x + 4} y={y + 28} width={SIDE_W - 8} height={20}>
               <div style={{
                 fontSize: "10px", color: isActive ? "white" : "#1e293b",
                 fontFamily: "system-ui, sans-serif", fontWeight: 600,

@@ -130,7 +130,7 @@ export function delaSvar(alla: Record<string, string>): { svar: Record<string, s
 // 400 mm/s står "stroke", alltså aktuatorn -- inte transportbandet, trots att
 // ordet finns i samma mening (regressionstest T1 i test-advisor.sh).
 const FORMAL: Array<{ typ: ObjektTyp; re: RegExp }> = [
-  { typ: "transportband", re: /\b(?:transportband\w*|transportör\w*|band(?:et|en|ets)?|conveyor\w*|förderband\w*|cinta\w*)\b/gi },
+  { typ: "transportband", re: /\b(?:transportband\w*|transportör\w*|band(?:et|en|ets)?|conveyor\w*|förderband\w*|rollenbahn\w*|förderer|cinta\w*|bana|banan|transportadora?s?)\b/gi },
   { typ: "mottagning", re: /\b(?:rullbord\w*|rullban\w*|mottag\w*|ränna\w*|roller\s+table\w*)\b/gi },
   { typ: "kontrollstation", re: /\b(?:kontrollstation\w*|kamera\w*|vision\w*|inspektion\w*|inspection\w*)\b/gi },
   { typ: "aktuator", re: /\b(?:utskjut\w*|cylinder\w*|aktuator\w*|actuator\w*|axel\w*|axis|slid\w*|kolv\w*|stroke\w*|slag(?:et|längd\w*|hastighet\w*)?|rörelse\w*|förflyttning\w*|skjut\w*|knuff\w*|lyft\w*|pusher\w*|gripdon\w*|griparm\w*)\b/gi },
@@ -154,7 +154,7 @@ const PER_DAG = String.raw`(?:\s*\/\s*|\s+(?:per|om|a|pro|am|al|por)\s+)(?:dygne
 const DRIFT_RE = new RegExp(String.raw`(\d+(?:[.,]\d+)?)\s*(?:timmar|tim|hours?|stunden|std\.?|horas?|h)${PER_DAG}`, "i");
 const DYGNET_RUNT_RE = /\b24\s*\/\s*7\b|dygnet runt|(?:a)?round the clock|rund um die uhr|las 24 horas|día y noche/i;
 // Orden som står, på kundens språk. "alimentación" är spänningsmatning, inte mat.
-const MILJO_RE = /(?<![a-zåäöüßáéíóúñ])(torr\w*|fukt\w*|våt\w*|(?:lätt|mycket|mkt)\s+damm\w*|\w*damm(?!fri|sug)\w*|smuts\w*|utomhus|tvätt\w*|spol\w*|livsmedel\w*|kyl\w*|frys\w*|explosi\w*|atex|dust(?!-?free)\w*|dirty|wet|moist\w*|humid\w*|outdoors?|wash-?\s?down|food|staub(?!frei|saug)\w*|schmutz\w*|feucht\w*|nass\w*|trocken(?:e[nrs]?)?|im freien|außenbereich|lebensmittel\w*|polvo\w*|suci[oa]s?|suciedad|h[uú]med[a-z]*|al aire libre|exterior(?:es)?|aliment(?:os?|ari[oa]s?))(?![a-zåäöüßáéíóúñ])/gi;
+const MILJO_RE = /(?<![a-zåäöüßáéíóúñ])(torr\w*|fukt\w*|våt\w*|(?:lätt|mycket|mkt)\s+damm\w*|\w*damm(?!fri|sug)\w*|smuts\w*|utomhus|[a-zåäö]*tvätt\w*|[a-zäöü]*reinigung|lavad[oa]s?|renrum|clean\s?rooms?|reinraum|salas? (?:limpia|blanca|seca)s?|dry\s?rooms?|trockenraum|spol\w*|livsmedel\w*|kyl\w*|frys\w*|freezers?|cold (?:room|store|storage)s?|(?:tief)?kühl(?:raum|lager|haus|ung)|congelador(?:es)?|cámaras? frigoríficas?|explosi\w*|atex|dust(?!-?free)\w*|dirty|wet|moist\w*|humid\w*|outdoors?|wash-?\s?down|food|staub(?!frei|saug)\w*|schmutz\w*|feucht\w*|nass\w*|trocken(?:e[mnrs]?)?|im freien|außenbereich|lebensmittel\w*|polvo\w*|suci[oa]s?|suciedad|h[uú]med[a-z]*|al aire libre|exterior(?:es)?|aliment(?:os?|ari[oa]s?))(?![a-zåäöüßáéíóúñ])/gi;
 
 interface Mening { text: string; start: number }
 
@@ -337,9 +337,9 @@ const LANGD_RE = /(\d+(?:[.,]\d+)?)\s*(mm|cm|meter|metre|meters|m)\b(?!\s*(?:\/|
 const FYLL = String.raw`(?:\s*(?:är|blir|på|om|av|med|of|is|by|de|von|ca\.?|cirka|ungefär|about|approx\.?|max\.?|minst|högst|upp till|up to|=|:))*\s*\W*$`;
 // "carrera"/"recorrido" (es): den spanska provkörningen 2026-11-18 fick frågan
 // om slaglängd trots "carrera 200 mm".
-const SLAG_FORE = new RegExp(String.raw`(?:slaglängd\w*|\bslag(?:et)?|\bstroke|\bhub|\bcarrera|\brecorrido|lyfthöjd\w*|lyftslag\w*|\blift height|\btravel|vandring\w*|rörelselängd\w*|\brörelse(?:n|ns)?|\bsträcka\w*)${FYLL}`, "i");
+const SLAG_FORE = new RegExp(String.raw`(?:slaglängd\w*|\bslag(?:et)?|\bstroke(?:\s+length)?|\bhub(?:länge|höhe|weg)?|\b(?:longitud\s+de\s+(?:la\s+)?)?carrera|\brecorrido|lyfthöjd\w*|lyftslag\w*|\blift height|\btravel|vandring\w*|rörelselängd\w*|\brörelse(?:n|ns)?|\bsträcka\w*)${FYLL}`, "i");
 // "250 mm Hub", "300 mm de carrera", "300 mm travel" (nattestet 2026-11-19).
-const SLAG_EFTER = /^\s*(?:slag\w*|stroke|hub\b|(?:de\s+)?carrera|(?:de\s+)?recorrido|travel)/i;
+const SLAG_EFTER = /^\s*(?:slag\w*|stroke|hub\b|(?:de\s+)?carrera|(?:de\s+)?recorrido|travel|rörelse(?![a-zåäö])|verfahrweg|weg\b)/i;
 // Ett komma eller en punkt efter talet är skiljetecken, inte decimaler:
 // "slag 200, 6 bar" lästes inte (driftprovet 2026-11-16) och gav Ø50×100
 // som "Bästa valet". Bara [.,] följt av en siffra är en decimal.
@@ -366,9 +366,9 @@ const AVSTAND_EFTER = /^\s*(?:avstånd\w*|mellanrum\w*|isär|apart\b|mellan\b)/i
 // Tyska, spanska och fler engelska ord sedan nattestet 2026-11-19: "15 kg
 // 400 mm anheben", "schiebt ... 100 mm", "levantar ... 300 mm" och
 // "positionera 5 kg 800 mm" fick frågan om slaglängd fast måttet stod där.
-const LODRAT_ORD = /(?<![\wåäö])(?:lyft\w*|höj(?!d)\w*|sänk\w*|hissa\w*|vertikal\w*|lodrät\w*|uppåt|nedåt|upp|ned|ner|z-?ax\w*|vertical\w*|lift\w*|raise\w*|lower\w*|up|down|anheb\w*|hochheb\w*|heb(?:en|t|e)|absenk\w*|senk(?:en|t)|levant\w*|elev(?:a|an|ar)|subir|bajar|descend\w*|hoist\w*)(?![\wåäö])/gi;
-const SIDLED_ORD = /(?<![\wåäö])(?:sidled\w*|sidoförflytt\w*|förflytt\w*|flytta\w*|skjut\w*|flytt\w*|framåt|bakåt|längs|sideways|sidewards|laterally|horisontell\w*|horizontal\w*|positioner\w*|position(?:s|ing)?|posicion\w*|schieb\w*|verschieb\w*|verfahr\w*|seitlich\w*|empuj\w*|desplaz\w*|push(?:es|ed|ing)?|travel\w*|mov(?:e|es|ed|ing))(?![\wåäö])/gi;
-const METERORD = /(?:slag\w*|lyfthöjd|lyft\w*|höj\w*|sänk\w*|flytt\w*|förflytt\w*|skjut\w*|rörelse\w*|vandring|travel|stroke|sträcka|sidled\w*|längs|uppåt|nedåt|upp|ned|ner|vertikal\w*|lodrät\w*)/i;
+const LODRAT_ORD = /(?<![\wåäö])(?:lyft\w*|höj(?!d)\w*|sänk\w*|hiss\w*|vertikal\w*|lodrät\w*|uppåt|nedåt|upp|ned|ner|z-?ax\w*|vertical\w*|lift\w*|raise\w*|lower\w*|up|down|anheb\w*|hochheb\w*|heb(?:en|t|e)|absenk\w*|senk(?:en|t)|levant\w*|elev(?:a|an|ar)|subir|bajar|descend\w*|hoist\w*|hub(?:tisch|zylinder|einheit|werk)\w*|[a-zäöü]*aufzug\w*|elevador\w*)(?![\wåäö])/gi;
+const SIDLED_ORD = /(?<![\wåäö])(?:sidled\w*|sidoförflytt\w*|förflytt\w*|flytta\w*|skjut\w*|flytt\w*|framåt|bakåt|längs|sideways|sidewards|lateral(?:ly|mente)?|seitwärts|beweg(?:en|t|e)|mover|mueve[ns]?|horisontell\w*|vågrät\w*|waagerecht\w*|horizontal\w*|positioner\w*|position(?:s|ing)?|posicion\w*|schieb\w*|verschieb\w*|verfahr\w*|seitlich\w*|empuj\w*|desplaz\w*|push(?:es|ed|ing)?|travel\w*|mov(?:e|es|ed|ing))(?![\wåäö])/gi;
+const METERORD = /(?:slag\w*|lyfthöjd|lyft\w*|höj\w*|sänk\w*|flytt\w*|förflytt\w*|skjut\w*|rörelse\w*|vandring|travel|stroke|sträcka|sidled\w*|längs|uppåt|nedåt|upp|ned|ner|vertikal\w*|lodrät\w*|\b(?:mov(?:e|es|ed|ing|er)|mueve[ns]?|push\w*|lift\w*|rais\w+|sideways|horizontal\w*|vertical\w*|hub|heb(?:en|t)|anheb\w*|beweg(?:en|t)|verfahr\w*|schieb\w*|verschieb\w*|seitlich|waagerecht|senkrecht|carrera|recorrido|desplaz\w*|empuj\w*|elev(?:ar?|an)|levant\w*|lateral\w*)\b)/i;
 
 /** Närmaste rörelseord i satsen: lodrätt eller i sidled. */
 function narmasteRorelse(fore: string, efter: string): "lyft" | "sidled" | null {
@@ -394,7 +394,7 @@ export function langderITexten(text: string): Langd[] {
     if (!Number.isFinite(n)) continue;
     const mm = Math.round((enhet === "mm" ? n : enhet === "cm" ? n * 10 : n * 1000) * 1000) / 1000;
     const foreHel = text.slice(Math.max(0, i - 40), i);
-    const efterHel = text.slice(i + m[0].length, i + m[0].length + 20);
+    const efterHel = text.slice(i + m[0].length, i + m[0].length + 40);
     if (/[×xX*]\s*$/.test(foreHel) || /^\s*[×xX*]\s*\d/.test(efterHel)) continue; // del av "300 × 200 mm"
     // Satsen talet står i: "lyfta 400 mm upp, sedan skjuta 300 mm i sidled".
     const fore = foreHel.split(/[,;:.](?!\d)/).pop() ?? "";
@@ -404,7 +404,7 @@ export function langderITexten(text: string): Langd[] {
     if (enhet === "m" && !METERORD.test(fore + " " + efter)) continue;
     if (BORRNING_FORE.test(fore)) continue;
     let typ: LangdTyp;
-    if (/[±]\s*$/.test(fore) || /(?:noggrannhet|repeterbarhet|tolerans|precision|accuracy)\W*$/i.test(fore)) typ = "noggrannhet";
+    if (/[±]\s*$/.test(fore) || /(?:noggrannhet|repeterbarhet|tolerans|precision|accuracy|genauigkeit|toleranz|precisión|exactitud|repetibilidad)\W*$/i.test(fore)) typ = "noggrannhet";
     else if (SLAG_FORE.test(fore) || SLAG_EFTER.test(efter)) typ = "slag";
     else if (MATT_FORE.test(fore) || MATT_EFTER.test(efter)) typ = "matt";
     else if (AVSTAND_FORE.test(fore) || AVSTAND_EFTER.test(efter)) typ = "avstand";
@@ -583,7 +583,7 @@ export function tolkaKravbild(beskrivning: string, svarIn: Record<string, string
     for (const m of s.matchAll(TAKT_RE)) {
       const per = /^min/i.test(m[3]) ? "/min" : /^(?:tim|h|stunde|std)/i.test(m[3]) ? "/h" : "/s";
       const vad = (m[2] ?? "").toLowerCase();
-      const arCykler = /^(?:cykler|cykel|slag|cycles?|strokes?|gånger|times|mal|hübe?|takte?|zyklen|zyklus|veces|ciclos?|carreras?|emboladas?)$/.test(vad);
+      const arCykler = /^(?:cykler|cykel|slag|lyft|lifts?|elevaciones|cycles?|strokes?|gånger|times|mal|hübe?|takte?|zyklen|zyklus|veces|ciclos?|carreras?|emboladas?)$/.test(vad);
       // Passerande produkter räknas i styck, en aktuators takt i cykler.
       const enhet = (arCykler ? "cykler" : "st") + per;
       const uppTill = /(?:upp till|max(?:imal)?|högst|up to|bis zu|höchstens|hasta|máx(?:imo)?)\.?\s*$/i.test(s.slice(0, m.index ?? 0).slice(-12));
@@ -686,7 +686,7 @@ export function tolkaKravbild(beskrivning: string, svarIn: Record<string, string
     }
 
     // Kraft som kunden anger.
-    for (const m of s.matchAll(/(\d+(?:[.,]\d+)?)\s*(kN|N)\b(?!\s*m)/g)) {
+    for (const m of s.matchAll(/(\d+(?:[.,]\d+)?)\s*(kN|N)\b(?!\s*m\b)/g)) {
       const n = m[2] === "kN" ? tal(m[1]) * 1000 : tal(m[1]);
       lagg({ objektId: "aktuator", egenskap: "kraft", varde: n, enhet: "N", ursprung: "anvandare", kalla: { typ: "beskrivning", utdrag } });
     }
@@ -747,7 +747,10 @@ export function tolkaKravbild(beskrivning: string, svarIn: Record<string, string
     // Miljö: orden som står, inte en klassning.
     // "aluminiumdamm" ska med (ordgränsen ligger mitt i ordet), "dammfri" inte.
     // Versalen står kvar inne i meningen: tyska substantiv ska ha den.
-    const miljo = [...s.matchAll(MILJO_RE)].map((x) => (/^\s*$/.test(s.slice(0, x.index)) ? x[1].toLowerCase() : x[1]));
+    const miljo = [...s.matchAll(MILJO_RE)]
+      .map((x) => (/^\s*$/.test(s.slice(0, x.index)) && !/^atex$/i.test(x[1]) ? x[1].toLowerCase() : x[1]))
+      // "staubige Umgebung" visas "Umgebung: staubig", inte "Umgebung: staubige".
+      .map((x) => x.replace(/^(staubig|schmutzig|feucht|nass|trocken)e[nmrs]?$/i, "$1"));
     if (miljo.length) {
       const unika = [...new Set(miljo)];
       lagg({ objektId: "maskin", egenskap: "miljo", text: unika.join(", "), ursprung: "anvandare", kalla: { typ: "beskrivning", utdrag } });
@@ -759,7 +762,7 @@ export function tolkaKravbild(beskrivning: string, svarIn: Record<string, string
     if (ip) lagg({ objektId: "maskin", egenskap: "kapslingsklass", text: `IP${ip[1].toUpperCase()}`, ursprung: "anvandare", kalla: { typ: "beskrivning", utdrag } });
 
     // Rörelseriktning: avgör broms, lasthållning och säkerhetsgranskning.
-    if (/\b(?:lodrät\w*|vertikal\w*|lyft\w*|hissa\w*|sänk\w*|upp och ned|vertical\w*|lift\w*|raise[sd]?|hoist\w*|anheb\w*|hochheb\w*|senkrecht\w*|levant\w*|elev(?:a|an|ar))\b/i.test(s)) {
+    if (/\b(?:lodrät\w*|vertikal\w*|lyft\w*|hiss\w*|sänk\w*|hub(?:tisch|zylinder|einheit|werk)\w*|\w*aufzug\w*|elevador\w*|upp och ned|vertical\w*|lift\w*|raise[sd]?|hoist\w*|heb(?:en|t)|anheb\w*|hochheb\w*|senkrecht\w*|levant\w*|elev(?:a|an|ar))\b/i.test(s)) {
       lagg({ objektId: "aktuator", egenskap: "riktning", text: "Lodrät (lyft)", ursprung: "anvandare", kalla: { typ: "beskrivning", utdrag } });
     } else if (/\b(?:horisontell\w*|vågrät\w*|i sidled|sidled\w*|horizontal\w*|sideways|waagerecht\w*|seitlich\w*|lateral\w*)\b/i.test(s)) {
       lagg({ objektId: "aktuator", egenskap: "riktning", text: "Vågrät", ursprung: "anvandare", kalla: { typ: "beskrivning", utdrag } });

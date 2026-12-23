@@ -435,7 +435,7 @@ export const ORDLISTA: Ordlista = {
   "Drag to rotate, scroll to zoom": ["Ziehen zum Drehen, scrollen zum Zoomen", "Arrastre para girar, desplace para ampliar"],
   "ACCESSORIES AND FITTINGS": ["ZUBEHÖR UND ANSCHLÜSSE", "ACCESORIOS Y CONEXIONES"],
   "Air supply": ["Druckluftversorgung", "Suministro de aire"],
-  "Air preparation (FRL)": ["Wartungseinheit (FRL)", "Unidad de tratamiento (FRL)"],
+  "Air preparation (FRL)": ["Wartungseinheit (FRL)", "Tratamiento (FRL)"],
   "Directional valve": ["Wegeventil", "Válvula distribuidora"],
   "Check valve": ["Rückschlagventil", "Válvula antirretorno"],
   "Speed controller": ["Drosselrückschlagventil", "Regulador de caudal"],

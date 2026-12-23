@@ -2,6 +2,7 @@
 // 450 texter i koden fanns bara på svenska och engelska). Testet läser källan
 // som ett syntaxträd och letar upp varje oversatt()- och tx()-anrop samt de
 // texttabeller som skickas dit.
+import { KRAVNAMN } from "../supabase/functions/groq-advisor/resultat-sprak.ts";
 import ts from "npm:typescript@5";
 import { assertEquals } from "jsr:@std/assert@1";
 import { oversatt } from "../src/lib/oversatt.ts";
@@ -116,4 +117,11 @@ Deno.test("tolkarens etiketter, frågor och luckor finns på tyska och spanska",
   const saknas = [...en].filter((t) => /[a-z]{2}/i.test(t) && !/ $/.test(t) && !(t in ORDLISTA) && !(t in ORDLISTA_PLC));
   assertEquals(saknas, []);
   assertEquals(en.size > 50, true);
+});
+
+Deno.test("motorns kravnamn på tyska och spanska är samma som panelens", () => {
+  // Motorn kan inte läsa sajtens filer, så listan finns på två ställen.
+  for (const [en, [de, es]] of Object.entries(KRAVNAMN)) {
+    assertEquals([de, es], [...(ORDLISTA[en] ?? [])], en);
+  }
 });

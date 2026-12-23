@@ -90,7 +90,7 @@ export function utanforAmnetText(locale: string): string {
   return pick(locale, {
     sv: "Det här verkar inte gälla en maskin eller en automationslösning. Maskinbyggaren väljer cylindrar, ventiler, axlar, gripdon och det som hör till. Beskriv vad som ska röra sig, hur långt och hur tungt det är, till exempel: \"Skjuta kartonger på 5 kg 300 mm åt sidan på ett transportband.\"",
     en: "This doesn't seem to be about a machine or an automation solution. The machine builder chooses cylinders, valves, axes, grippers and what goes with them. Describe what has to move, how far and how heavy it is, for example: \"Push 5 kg boxes 300 mm sideways off a conveyor.\"",
-    de: "Das scheint keine Maschine oder Automatisierungslösung zu betreffen. Der Maschinenbauer wählt Zylinder, Ventile, Achsen, Greifer und das Zubehör. Beschreiben Sie, was sich bewegen soll, wie weit und wie schwer es ist, zum Beispiel: \"Kartons mit 5 kg 300 mm seitlich vom Förderband schieben.\"",
+    de: "Das scheint keine Maschine oder Automatisierungslösung zu betreffen. Der Maschinenbaukasten wählt Zylinder, Ventile, Achsen, Greifer und das Zubehör. Beschreiben Sie, was sich bewegen soll, wie weit und wie schwer es ist, zum Beispiel: \"Kartons mit 5 kg 300 mm seitlich vom Förderband schieben.\"",
     es: "Esto no parece tratar de una máquina ni de una solución de automatización. El configurador elige cilindros, válvulas, ejes, pinzas y lo que va con ellos. Describa qué debe moverse, cuánto y cuánto pesa, por ejemplo: \"Empujar cajas de 5 kg 300 mm hacia un lado de una cinta.\"",
   });
 }
