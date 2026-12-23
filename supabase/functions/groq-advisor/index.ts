@@ -41,6 +41,7 @@ import { withinRateLimit } from "../_shared/rate-limit.ts";
 import { delaSvar, personalUnderLasten, tolkaKravbild, type Kravbild, type Tolkningsbeslut } from "./kravbild.ts";
 import { provaTemperatur, provaTryck, tolkaKravSpanning } from "./kontroller.ts";
 import { byggResultat, fallsakerhetstext, utanSakerhetspastaenden } from "./resultat.ts";
+import { medSvenskaOrd } from "./svenska-ord.ts";
 import { byggGripdonsalternativ, byggVakuumalternativ } from "./griporgan.ts";
 import {
   langName,
@@ -70,8 +71,7 @@ import {
   detectEndEffectorIntent,
   endEffectorExplicitlyAsked,
   extractRequiredMaxTemp,
-  extractRequiredMinTemp,
-} from "./signals.ts";
+  extractRequiredMinTemp, arStoppgrind } from "./signals.ts";
 import {
   arElaxel, arElektronikhantering, arKorrosiv, arSakerhetskrav, arSpolmiljo, arUtbyte,
   alternativkategorier, forfragningstyp, kandaVarden, reservsammanfattning, slutligaFragor, teknikval, type Fraga, type Kodvarden,
@@ -758,8 +758,9 @@ async function handleQuestions(description: string, locale: string): Promise<Res
   const isSpol = arSpolmiljo(description);
   const isKorrosiv = arKorrosiv(description) && !isFoodGrade && !isSpol;
   const isElektronik = arElektronikhantering(description);
-  const isGrip = /grip|greppa|plock|pick|sugkopp|vakuum|vacuum/i.test(description);
-  const isCleanroom = !isSpol && /\brenrum\b|\bcleanroom\b|\bclean\s+room\b/i.test(description);
+  const ordlistad = medSvenskaOrd(description);
+  const isGrip = /grip|greppa|plock|pick|sugkopp|vakuum|vacuum/i.test(ordlistad);
+  const isCleanroom = !isSpol && /\brenrum\b|\bcleanroom\b|\bclean\s+room\b/i.test(ordlistad);
   const hasProtocol = kanda.faltbuss;
   const redanSagt = [
     kanda.slag && "stroke/travel length", kanda.last && "weight/load", kanda.kraft && "force",
@@ -1164,7 +1165,7 @@ async function handleOptions(
       : "";
     // Ett stopp som ska släppa förbi lasten behöver också något som fäller ned
     // det; katalogen har ingen färdig stoppenhet (kontrollerat 2026-11-18).
-    const arStopp = /\bstopp(?:et|en|er|ar)?\b(?!\s*-\s*(?:position|läge|punkt))|\bstopper\b|pallstopp/i.test(description);
+    const arStopp = arStoppgrind(description);
     const ingenRacker = dampval && !dampval.nagonRacker ? pick(locale, {
       sv: ` Ingen dämpare i katalogen med känd kapacitet tar upp ≈ ${komma(energyJ.toFixed(1))} J – det kräver en större industridämpare, som ingår i kundlösningen.`,
       en: ` No absorber in the catalogue with a known capacity takes ≈ ${energyJ.toFixed(1)} J – that needs a larger industrial absorber, which is part of the custom solution.`,
@@ -2165,7 +2166,7 @@ JSON: { "summary": "1-2 sentences: the mechanism and how it meets the requiremen
     ? pick(locale, {
         sv: `Det här är ett fleraxligt system${axesNote} — det behöver en separat axel per riktning, inte en enda aktuator. Se förslagen nedan som en axel i taget och kombinera dem i maskinbyggaren, där varje rörelse dimensioneras för sig.`,
         en: `This is a multi-axis system${axesNote} — it needs a separate axis per direction, not a single actuator. Treat the suggestions below as one axis at a time and combine them in the machine builder, where each motion is sized individually.`,
-        de: `Dies ist ein Mehrachsensystem${axesNote} — es benötigt eine separate Achse pro Richtung, nicht einen einzigen Aktuator. Betrachten Sie die untenstehenden Vorschläge jeweils als eine Achse und kombinieren Sie sie im Maschinenbauer, wo jede Bewegung einzeln dimensioniert wird.`,
+        de: `Dies ist ein Mehrachsensystem${axesNote} — es benötigt eine separate Achse pro Richtung, nicht einen einzigen Aktuator. Betrachten Sie die untenstehenden Vorschläge jeweils als eine Achse und kombinieren Sie sie im Maschinenbaukasten, wo jede Bewegung einzeln dimensioniert wird.`,
         es: `Se trata de un sistema multieje${axesNote} — necesita un eje independiente por dirección, no un único actuador. Trate las sugerencias siguientes como un eje a la vez y combínelas en el constructor de máquinas, donde cada movimiento se dimensiona individualmente.`,
       })
     : boreInexact

@@ -1365,3 +1365,21 @@ Deno.test("luftberedning: filterregulator före enhet med dimsmörjare", () => {
   assertEquals(findCatalogProductByType("frl", smc)?.sku, "SMC-AW20-02G");
   assertEquals(findCatalogProductByType("frl", smc.slice(0, 1))?.sku, "SMC-AC20A-02G");
 });
+
+Deno.test("stycklistans kontroller står på besökarens språk", () => {
+  for (const [locale, ska] of [
+    ["de", ["Druck 6 bar", "Gegen angegebene Anforderungen geprüft: Druck 6 bar (der Artikel ist für 1–10 bar ausgelegt). Automatische Prüfung nicht möglich für: Umgebung (staubig)."]],
+    ["es", ["presión 6 bar", "Comprobado frente a los requisitos indicados: presión 6 bar (el artículo está especificado para 1–10 bar). Sin comprobación automática para: entorno (staubig)."]],
+  ] as const) {
+    const rows = buildMandatoryBomRows(bomCtx({
+      primarySku: "FE-CYL", primaryBrand: "festo", requiredStrokeMm: 400, locale,
+      primarySpecs: { stroke_mm: "400 mm", bore_mm: "32", operating_pressure: "1–10 bar" },
+      products: [], kravTryckBar: 6, kravSpanning: { volt: 24, typ: "DC" }, kravMiljo: "staubig",
+    }));
+    const primar = rows.find(r => r.sku === "FE-CYL")!;
+    assertEquals([primar.kontroller![0].krav, primar.verifieringsskal], [...ska]);
+    for (const r of rows) for (const k of r.kontroller ?? []) {
+      assert(!/\b(the|pressure|environment|no automatic|catalogue)\b/.test(`${k.krav} ${k.text}`), `${locale}: ${k.krav} ${k.text}`);
+    }
+  }
+});

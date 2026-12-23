@@ -47,10 +47,11 @@
 import {
   arHorisontellRorelse, bokstavsaxlarITexten, extractExplicitBoreMm, extractMinStroke, extractMoveTimeS, extractPrecisionMm, extractRotationDeg, extractSpeedMs,
   needsElectricAxis, needsEndPositionDetection, needsFoodGrade, needsMultiAxis, needsPharmaGmp,
-  needsRodLock, needsSilSafety, needsSpolmiljo, needsValveTerminal, needsVerticalLoad, slagIMeterMm,
+  needsRodLock, needsSilSafety, needsSpolmiljo, needsValveTerminal, needsVerticalLoad, slagIMeterMm, INGEN_TRYCKLUFT, pick,
 } from "./signals.ts";
 import { kraftIMassaN, langderITexten, MASSENHET, personalUnderLasten } from "./kravbild.ts";
 import { FRAGOR_DE_ES } from "./fragor-sprak.ts";
+import { medSvenskaOrd } from "./svenska-ord.ts";
 
 export type Fraga = {
   id: string;
@@ -65,8 +66,8 @@ export type Fraga = {
 
 /** Sortering eller utskjutning från ett transportband (lådsorteringstestet). */
 export function arSortering(text: string): boolean {
-  return /\bsortera\s+ut\b|\butsorter\w*|\bskjut\w*\s+av\b|\butskjut\w*|\bpush(?:er|es|ing)?\s+off\b|\breject\w*/i.test(text) &&
-    /\b(?:transportband\w*|transportör\w*|band(?:et|en)?|conveyor\w*)\b/i.test(text);
+  return /\bsortera\s+ut\b|\butsorter\w*|\bskjut\w*\s+av\b|\butskjut\w*|\bpush(?:er|es|ing)?\s+off\b|\breject\w*/i.test(medSvenskaOrd(text)) &&
+    /\b(?:transportband\w*|transportör\w*|band(?:et|en)?|conveyor\w*)\b/i.test(medSvenskaOrd(text));
 }
 
 export type Forfragan = "rorelse" | "vridning" | "luftberedning" | "ventil" | "givare" | "slang";
@@ -76,7 +77,7 @@ export type Kodvarden = { slagMm: number | null; borrningMm: number | null };
 
 // Engelska, tyska och spanska rörelseord sedan nattestet 2026-11-19, så att
 // en rörelse vinner även när ventilordet står på ett annat språk.
-const RORELSE = /\blyft|hissa|sänk[ae]|flytt|förflytt|skjut[ae]|knuff|\btrycka\b|trycker\b|press[ae]|\bpress\b|klämm|spänn[ae]|vrid[ae]|rotera|sväng[ae]|tippa|vippa|positioner|\baxel\b|axlar|elaxel|slaglängd|\bslag\b|pick|plock|placera|grip|greppa|sorter|matning|portal|släde|linjär|\bservo|stegmotor|luckan?\b|dörr|grind|\blift\w*|\bpush\w*|\bpull(?:s|ed|ing)?\b|\bclamp\w*|\bpress(?:es|ed|ing)?\b|\bmov(?:e|es|ed|ing)\b|\bstroke\b|\bgantry\b|\bslide\b|\bhoist\w*|\banheb\w*|\bheb(?:en|t|e)\b|\bhub\b|\bhubzylinder\w*|\bschieb\w*|\bverschieb\w*|\bklemm\w*|\bspann(?:en|t|zylinder)\b|\bdrück\w*|\bzieh(?:en|t)\b|\belev(?:a|an|ar|ación)\b|\blevant\w*|\bempuj\w*|\bdesplaz\w*|\bsujet\w*|\bapret\w*|\bmover\b|\bcarrera\b|\bposicion\w*|\bpuerta\b|\btür\b|\bdoor\b/i;
+const RORELSE = /\blyft|hissa|sänk[ae]|flytt|förflytt|skjut[ae]|knuff|\btrycka\b|trycker\b|(?<!com)press[ae]|\bpress\b|klämm|spänn[ae]|vrid[ae]|rotera|sväng[ae]|tippa|vippa|positioner|\baxel\b|axlar|elaxel|slaglängd|\bslag\b|pick|plock|placera|grip|greppa|sorter|matning|portal|släde|linjär|\bservo|stegmotor|luckan?\b|dörr|grind|\blift\w*|\bpush\w*|\bpull(?:s|ed|ing)?\b|\bclamp\w*|\bpress(?:es|ed|ing)?\b|\bmov(?:e|es|ed|ing)\b|\bstroke\b|\bgantry\b|\bslide\b|\bhoist\w*|\banheb\w*|\bheb(?:en|t|e)\b|\bhub\b|\bhubzylinder\w*|\bschieb\w*|\bverschieb\w*|\bklemm\w*|\bspann(?:en|t|zylinder)\b|\bdrück\w*|\bzieh(?:en|t)\b|\belev(?:a|an|ar|ación)\b|\blevant\w*|\bempuj\w*|\bdesplaz\w*|\bsujet\w*|\bapret\w*|\bmover\b|\bcarrera\b|\bposicion(?:ar|amiento|a|an)\b|\bpuerta\b|\btür\b|\bdoor\b/i;
 const LUFTBEREDNING = /luftberedning|\bfrl\b|filterregulator|filter.?regulator|tryckregulator|\bregulator|dimsmörj|smörjare|luftfilter|kondensat|avfukt|lufttork|tryckluftsfilter|mjukstart|avstängningsventil|huvudventil|tryckluftsnät/i;
 // "Terminal de válvulas con PROFINET" blev cylindrar (nattestet 2026-11-19).
 const VENTIL = /magnetventil|ventil(?!ation)|ventilterminal|ventilö|ventilblock|manifold|\b[235]\/[23]\b|\bvalves?\b|\bválvulas?\b|\bvalvulas?\b|\bsolenoid\w*/i;
@@ -89,7 +90,7 @@ const CYLINDER = /cylind|aktuator|ställdon/i;
 // "Pneumatischer Schwenkantrieb 180°" fick frågor om slag och last (nattestet 2026-11-19).
 const VRIDNING = /\bvrid(a|er|s|ning|enhet|don|bord|cylinder)?\b|\brotera\w*|\brotation\w*|\bsväng(a|er|ning|enhet|cylinder|don)?\b|\bvänd(a|er|ning)\b|\bindexer\w*|\brotary\b|\bswivel\b|\bturntable\b|\bschwenk\w*|\bdrehantrieb\w*|\bdrehen\b|\bdreht\b|\bdrehtisch\w*|\bgir(?:ar|o)\b|\bgiratori\w*|\brotativ\w*|\brotat(?:e|es|ing)\b/i;
 /** En linjär rörelse. Står den bredvid en vridning är det en fleraxlig rörelse. */
-const LINJAR = /\blyft|hissa|sänk[ae]|flytt|förflytt|skjut[ae]|knuff|\btrycka\b|trycker\b|press[ae]|\bpress\b|klämm|spänn[ae]|elaxel|slaglängd|\bslag\b|pick|plock|placera|portal|släde|linjär|stopp|\blift\w*|\bpush\w*|\bpull(?:s|ed|ing)?\b|\bclamp\w*|\bpress(?:es|ed|ing)?\b|\bmov(?:e|es|ed|ing)\b|\bstroke\b|\bgantry\b|\bslide\b|\bhoist\w*|\banheb\w*|\bheb(?:en|t|e)\b|\bhub\b|\bhubzylinder\w*|\bschieb\w*|\bverschieb\w*|\bklemm\w*|\bspann(?:en|t|zylinder)\b|\bdrück\w*|\bzieh(?:en|t)\b|\belev(?:a|an|ar|ación)\b|\blevant\w*|\bempuj\w*|\bdesplaz\w*|\bsujet\w*|\bapret\w*|\bmover\b|\bcarrera\b|\bposicion\w*|\bpuerta\b|\btür\b|\bdoor\b/i;
+const LINJAR = /\blyft|hissa|sänk[ae]|flytt|förflytt|skjut[ae]|knuff|\btrycka\b|trycker\b|(?<!com)press[ae]|\bpress\b|klämm|spänn[ae]|elaxel|slaglängd|\bslag\b|pick|plock|placera|portal|släde|linjär|stopp|\blift\w*|\bpush\w*|\bpull(?:s|ed|ing)?\b|\bclamp\w*|\bpress(?:es|ed|ing)?\b|\bmov(?:e|es|ed|ing)\b|\bstroke\b|\bgantry\b|\bslide\b|\bhoist\w*|\banheb\w*|\bheb(?:en|t|e)\b|\bhub\b|\bhubzylinder\w*|\bschieb\w*|\bverschieb\w*|\bklemm\w*|\bspann(?:en|t|zylinder)\b|\bdrück\w*|\bzieh(?:en|t)\b|\belev(?:a|an|ar|ación)\b|\blevant\w*|\bempuj\w*|\bdesplaz\w*|\bsujet\w*|\bapret\w*|\bmover\b|\bcarrera\b|\bposicion(?:ar|amiento|a|an)\b|\bpuerta\b|\btür\b|\bdoor\b/i;
 
 /** "Anti-rotation" och "får inte vrida sig" handlar om vridskydd, inte om en vridning. */
 function utanVridskydd(text: string): string {
@@ -105,13 +106,15 @@ function utanVridskydd(text: string): string {
  */
 export function forfragningstyp(text: string): Forfragan {
   const t = utanVridskydd(text);
+  // Delarna (ventil, givare, slang …) heter olika på varje språk.
+  const s = medSvenskaOrd(text);
   if (VRIDNING.test(t) && !LINJAR.test(t)) return "vridning";
   if (RORELSE.test(text)) return "rorelse";
-  if (LUFTBEREDNING.test(text)) return "luftberedning";
-  if (VENTIL.test(text)) return "ventil";
-  if (GIVARE.test(text)) return "givare";
-  if (SLANG.test(text)) return "slang";
-  if (CYLINDER.test(text)) return "rorelse";
+  if (LUFTBEREDNING.test(s)) return "luftberedning";
+  if (VENTIL.test(s)) return "ventil";
+  if (GIVARE.test(s)) return "givare";
+  if (SLANG.test(s)) return "slang";
+  if (CYLINDER.test(s)) return "rorelse";
   return "rorelse";
 }
 
@@ -154,6 +157,8 @@ export type Kanda = {
 
 /** Det kunden redan har angett. Frågas aldrig igen (av modellen eller av oss). */
 export function kandaVarden(text: string, kod?: Kodvarden): Kanda {
+  // Frågor som bara gäller om ett ord finns läser med de svenska orden.
+  const s = medSvenskaOrd(text);
   return {
     // Samma läsning av längder som motorn och tolkningspanelen (kravbild.ts):
     // "lådor 400 mm långa" och "avstånd 150 mm" är inga slag, så frågan ställs.
@@ -167,34 +172,34 @@ export function kandaVarden(text: string, kod?: Kodvarden): Kanda {
     last: new RegExp(String.raw`\d+(?:[.,]\d+)?\s*${MASSENHET}(?![\wåäö])`, "i").test(text),
     // "2 ton kraft" är också en angiven kraft (kravbild.ts kraftIMassaN).
     kraft: /\d+(?:[.,]\d+)?\s*k?N\b/.test(text) || kraftIMassaN(text) > 0,
-    takt: /(\d+|en|ett|två|tre|fyra|fem|sex|sju|åtta|nio|tio|tjugo|trettio|hundra)\s*(gånger|ggr|cykler|slag|takter?|st|lyft|rörelser)\s*(per|i|om|\/)\s*(sekund\w*|sek|s\b|minut\w*|min\b|timme\w*|tim\b|h\b|dag\w*|dygn\w*|vecka\w*|skift\w*)|\d+\s*\/\s*(min|h|s)\b|cykeltid|takttid|per\s+minut|i\s+minuten/i.test(text),
+    takt: /(\d+|en|ett|två|tre|fyra|fem|sex|sju|åtta|nio|tio|tjugo|trettio|hundra)\s*(gånger|ggr|cykler|slag|takter?|st|lyft|rörelser|times|cycles|strokes|lifts|picks|parts|pieces|mal|zyklen|hübe|takte|teile|stück|veces|ciclos|carreras|piezas|elevaciones)\s*(per|i|om|an?|pro|por|al|\/)\s*(sekund\w*|sek|seg\w*|sec\w*|s\b|minut\w*|min\b|timme\w*|tim\b|h\b|hour|stunde|hora|dag\w*|day|tag|día|dygn\w*|vecka\w*|skift\w*|shift|schicht|turno)|\d+\s*\/\s*(min|h|s)\b|cykeltid|takttid|per\s+minut|i\s+minuten|(?:per|pro|por)\s+minut|zykluszeit|taktzeit|tiempo de ciclo|cycle\s?time/i.test(text),
     hastighet: extractSpeedMs(text, {}) > 0,
     precision: extractPrecisionMm(text, {}) > 0,
     borrning: !!kod?.borrningMm || extractExplicitBoreMm(text, {}) > 0,
     tryck: /\d+(?:[.,]\d+)?\s*(bar|mpa|kpa)\b/i.test(text),
     flode: /\d+(?:[.,]\d+)?\s*(n?l\/min|l\/s|m3\/h|m³\/h|nl\/min)/i.test(text),
-    temperatur: /-?\d+\s*°\s*c|\bminusgrader|\bfrysrum|\bkylrum|\bugn\b|\bvärmebehandl/i.test(text),
+    temperatur: /-?\d+\s*°\s*c|\bminusgrader|\bfrysrum|\bkylrum|\bugn\b|\bovens?\b|\bfurnaces?\b|\bofen\b|\bhornos?\b|\bfreezers?\b|cold (?:room|store)|kühlraum|tiefkühl|congelador|cámara frigorífica|\bvärmebehandl/i.test(s),
     // En skjutcylinder som skjuter av något från ett band rör sig i sidled.
     // Engelska, tyska och spanska sedan nattestet 2026-11-19: "lift ...
     // vertically", "anheben" och "levantar" fick frågan om riktning ändå.
-    riktning: /vertikal|horisontell|lodrät|vågrät|\blyft|hissa|sänk|uppåt|nedåt|sidled|liggande|stående|\bupp\b|\bner\b|skjut\w*\s+(av|ut|bort|över|in|fram|tillbaka)\b|knuff|sidobana|\blift(?:s|ed|ing)?\b|\bvertical|\bhorizontal|\bsideways|\bhoist|\bhubzylinder|\banheb\w*|\bhochheb\w*|\bsenkrecht|\bwaagerecht|\bseitlich|\blevant\w*|\belev(?:a|an|ar)\b|\bbajar\b|\blateral/i.test(text),
-    styrning: /\bplc\b|profinet|ethercat|ethernet.?ip|io-?link|modbus|profibus|devicenet|cc-?link|fältbuss|styrsystem|siemens|beckhoff|omron|allen.?bradley|rockwell|schneider|\brelä|tryckknapp|handventil|fotventil|manuellt/i.test(text),
+    riktning: /vertikal|horisontell|lodrät|vågrät|\blyft|hiss|sänk|uppåt|nedåt|sidled|liggande|stående|\bupp\b|\bner\b|skjut\w*\s+(av|ut|bort|över|in|fram|tillbaka)\b|knuff|sidobana|\blift(?:s|ed|ing)?\b|\bvertical|\bhorizontal|\bsideways|\bhoist|\bhubzylinder|\banheb\w*|\bhochheb\w*|\bsenkrecht|\bwaagerecht|\bseitlich|\blevant\w*|\belev(?:a|an|ar)\b|\bbajar\b|\blateral/i.test(s),
+    styrning: /\bplc\b|\bsps\b|\bautómata|profinet|ethercat|ethernet.?ip|io-?link|modbus|profibus|devicenet|cc-?link|fältbuss|styrsystem|siemens|beckhoff|omron|allen.?bradley|rockwell|schneider|\brelä|tryckknapp|handventil|fotventil|manuellt/i.test(s),
     faltbuss: /profinet|ethercat|ethernet.?ip|io-?link|modbus|profibus|devicenet|cc-?link/i.test(text),
     spanning: /\d+\s*v\s*(dc|ac)\b|\b(12|24|110|115|230)\s*v\b/i.test(text),
     anslutning: /\bg\s?\d\/\d\b|\bg\s?1\b|\bm5\b|\bnpt\b|\br\s?\d\/\d\b|\d+\s*mm\s*slang|slang\s*\d+\s*mm/i.test(text),
-    miljo: /livsmedel|spol|tvätt|damm|smuts|utomhus|salt|rostfri|korros|kemikal|atex|explosion|renrum|cleanroom|fukt|vått|vatten/i.test(text),
-    greppsatt: /sugkopp|vakuum|vacuum|gripdon|gripper|klo|fingrar|backar\b|greifer|sauger|saugnapf|pinza|ventosa|suction/i.test(text),
+    miljo: /livsmedel|spol|tvätt|damm|smuts|utomhus|salt|rostfri|korros|kemikal|atex|explosion|renrum|cleanroom|fukt|vått|vatten/i.test(s) || needsFoodGrade(text),
+    greppsatt: /sugkopp|vakuum|vacuum|gripdon|gripper|klo|fingrar|backar\b|greifer|sauger|saugnapf|pinza|ventosa|suction/i.test(s),
     givare: needsEndPositionDetection(text),
     vinkel: extractRotationDeg(text, {}) > 0,
     vridmoment: /\d+(?:[.,]\d+)?\s*Nm\b/i.test(text),
     fabrikat: /\b(festo|smc|parker|aventics|rexroth|norgren|camozzi|metal\s?work|bosch|imi)\b/i.test(text),
-    givaruppgift: /(givare|sensor)\w*\s+(till|för|på)\b.{0,40}(cylind|dsbc|dsnu|adn|advu|dnc|cd85|cp96|cq2|p1d|kolv)|cylindergivare|ändlägesgivare|magnetgivare|reed|t-spår|kolvens magnet/i.test(text),
+    givaruppgift: /(givare|sensor)\w*\s+(till|för|på|for|für|para|an|auf|de)\b.{0,40}(cylind|zylind|cilind|dsbc|dsnu|adn|advu|dnc|cd85|cp96|cq2|p1d|kolv)|cylindergivare|ändlägesgivare|magnetgivare|reed|t-spår|kolvens magnet/i.test(s),
   };
 }
 
 /** Riktiga säkerhetskrav -- inte "PLC" eller ordet "guard" i förbifarten. */
 export function arSakerhetskrav(text: string): boolean {
-  return needsSilSafety(text) || /livsfara|fallskydd|fallrisk|klämrisk|personskada|skyddsdörr|skyddsgrind|safe.?stop|\bpl\s?[de]\b|\bpl\s[bc]\b/i.test(text);
+  return needsSilSafety(text) || /livsfara|fallskydd|fallrisk|klämrisk|personskada|skyddsdörr|skyddsgrind|safe.?stop|\bpl\s?[de]\b|\bpl\s[bc]\b/i.test(medSvenskaOrd(text));
 }
 
 /** Spolning eller tvätt -- inte bara rostfritt eller korrosion. */
@@ -204,7 +209,7 @@ export function arSpolmiljo(text: string): boolean {
 
 /** Korrosiv eller marin miljö utan livsmedel: frågan gäller medium och material. */
 export function arKorrosiv(text: string): boolean {
-  return /rostfri|stainless|korros|salt|saltvatten|marin|båt|offshore|kemikal|syra|lut\b|frätande/i.test(text);
+  return /rostfri|stainless|korros|salt|saltvatten|marin|båt|offshore|kemikal|syra|lut\b|frätande/i.test(medSvenskaOrd(text));
 }
 
 export function arLivsmedel(text: string): boolean {
@@ -213,7 +218,7 @@ export function arLivsmedel(text: string): boolean {
 
 /** ESD gäller elektronik, inte glas -- och inte ett elektronikskåp. */
 export function arElektronikhantering(text: string): boolean {
-  return /kretskort|\bpcb\b|elektronikkomponent|komponenter.*kort|ytmonter|\besd\b|antistat/i.test(text);
+  return /kretskort|\bpcb\b|elektronikkomponent|komponenter.*kort|ytmonter|\besd\b|antistat/i.test(medSvenskaOrd(text));
 }
 
 /**
@@ -243,7 +248,7 @@ export function teknikval(text: string, locale: string): string {
       `±${tal(precision)} mm requires a servo-driven electric axis — a pneumatic cylinder only stops precisely at its end positions.`,
       `±${tal(precision)} mm erfordert eine servogesteuerte elektrische Achse – ein Pneumatikzylinder hält nur in seinen Endlagen genau an.`,
       `±${tal(precision)} mm requiere un eje eléctrico servoaccionado: un cilindro neumático solo se detiene con precisión en sus posiciones finales.`);
-  } else if (/ingen\s+tryckluft|utan\s+tryckluft|saknar\s+tryckluft|bara\s+el\b|endast\s+el\b|no\s+compressed\s+air/i.test(text)) {
+  } else if (INGEN_TRYCKLUFT.test(medSvenskaOrd(text))) {
     grund = g(locale, "Utan tryckluft blir det en elektrisk axel.", "Without compressed air it will be an electric axis.");
   } else {
     grund = g(locale, "Flera stopplägen kräver en servostyrd elaxel — en pneumatisk cylinder har bara två ändlägen.",
@@ -265,7 +270,7 @@ export function arElektrisk(text: string): boolean {
 
 /** Något ska plockas, gripas eller lyftas i: då frågas hur det hålls. */
 function arGrepp(text: string): boolean {
-  return /grip|greppa|plock|pick|lyft(a|er)?\s+(upp\s+)?(kartong|låd|flask|burk|säck|plåt|skiv|detalj|paket|förpackning)|sug/i.test(text);
+  return /grip|greppa|plock|pick|lyft(a|er)?\s+(upp\s+)?(kartong|låd|flask|burk|säck|plåt|skiv|detalj|paket|förpackning)|sug/i.test(medSvenskaOrd(text));
 }
 
 /** Stoppcylinder vid ett transportband: lasten åker mot den, den lyfter ingenting. */
@@ -278,23 +283,26 @@ function arStopp(text: string): boolean {
  * Inte "fixtur" ensamt: "Lyfta upp plåtdetaljer från en fixtur" är ett lyft.
  */
 function arSpann(text: string): boolean {
-  return /spänn(a|er|s|cylinder|don)?\b|klämm/i.test(text);
+  return /spänn(a|er|s|cylinder|don)?\b|klämm|håll(?:a|er)\s+fast|fasthåll/i.test(medSvenskaOrd(text)) ||
+    /\bhold(?:s|ing)?\b[^.]{0,30}\b(?:while|in place|firmly)\b|\bfest(?:zu)?halten\b|\bhalten,?\s+während\b/i.test(text);
 }
 
 /** Pressa, spänna, trycka ut: kraften är kravet, inte vikten. */
 function arPress(text: string): boolean {
-  return /press[ae]|\bpress\b|klämm|spänn[ae]|stansa|nita|trycka\s+ihop|pressa\s+ihop|tryck(a|er)\s+ut|dosera|mata\s+ut|matar\s+ut/i.test(text);
+  return /(?<!com)press[ae]|\bpress\b|klämm|spänn[ae]|stansa|nita|trycka\s+ihop|pressa\s+ihop|tryck(a|er)\s+ut|dosera|mata\s+ut|matar\s+ut/i.test(medSvenskaOrd(text));
 }
 
 /** Utomhus eller kallt: tätningar och slang behöver tåla kylan. */
 function arKallt(text: string): boolean {
-  return /utomhus|outdoor|\bute\b|vinter|frys|kylrum|kyllager|kylhus|kylcontainer/i.test(text);
+  return /utomhus|outdoor|\bute\b|vinter|frys|kylrum|kyllager|kylhus|kylcontainer/i.test(medSvenskaOrd(text));
 }
 
 /** Där brännbart damm kan finnas (mjöl, spannmål, socker, trä). */
 function arDammRisk(text: string): boolean {
-  return /\bsilo|kvarn|spannmål|\bmjöl|\bfoder\b|pellets|sågverk|\bspån|pulver|socker|kolpulver|aluminiumdamm|metalldamm|slipdamm|magnesium/i.test(text) &&
-    !/atex|zon\s*2[012]|explosi/i.test(text);
+  return /\bsilo|kvarn|spannmål|\bmjöl|\bfoder\b|pellets|sågverk|\bspån|pulver|socker|kolpulver|aluminiumdamm|metalldamm|slipdamm|magnesium/i.test(medSvenskaOrd(text)) &&
+    !/atex|zona?\s*2[012]|explosi/i.test(text) &&
+    // Spån i olja eller kylvätska är metallspån, inte ett explosivt damm.
+    !/\bolja\b|kylvätska|skärvätska/i.test(medSvenskaOrd(text));
 }
 
 /**
@@ -628,7 +636,7 @@ export function reservfragor(text: string, locale: string, kod?: Kodvarden): Fra
 
   if (typ === "ventil") {
     // En ventilterminal styr flera cylindrar, ofta av olika slag.
-    const flera = /ventilterminal|ventilö|ventilblock|manifold|\b\d+\s*(st\s+)?(ventiler|cylindrar)\b/i.test(text);
+    const flera = /ventilterminal|ventilö|ventilblock|manifold|valve.(?:terminal|island)|ventilinsel|terminal de v[aá]lvulas|\b\d+\s*(st\s+)?(ventiler|cylindrar|valves|cylinders|ventile|zylinder|válvulas|cilindros)\b/i.test(text);
     q.push({ id: "ventil_uppgift", type: "choice",
       label: flera ? g(locale, "Vad ska ventilerna styra?", "What will the valves control?") : g(locale, "Vad ska ventilen styra?", "What will the valve control?"),
       hint: flera
@@ -648,7 +656,7 @@ export function reservfragor(text: string, locale: string, kod?: Kodvarden): Fra
       label: g(locale, "Vilken slangdimension går till cylindrarna?", "What tube size goes to the cylinders?"),
       hint: g(locale, "Slangens ytterdiameter, ofta tryckt på slangen.", "The tube's outer diameter, often printed on the tube."),
       options: ["4 mm", "6 mm", "8 mm", g(locale, "10 mm eller större", "10 mm or larger")] });
-    if (!/\b\d+\s*(st\s+)?(ventiler|cylindrar|ventilplatser)\b/i.test(text)) q.push({ id: "ventil_antal", type: "number", unit: g(locale, "st", "pcs"),
+    if (!/\b\d+\s*(st\s+)?(ventiler|cylindrar|ventilplatser|valves|cylinders|stations|ventile|zylinder|ventilplätze|válvulas|cilindros|estaciones)\b/i.test(text)) q.push({ id: "ventil_antal", type: "number", unit: g(locale, "st", "pcs"),
       label: g(locale, "Hur många ventiler behövs?", "How many valves are needed?") });
     if (!k.styrning) q.push({ id: "ventil_inkoppling", type: "choice",
       label: g(locale, "Hur kopplas ventilerna till styrsystemet?", "How are the valves connected to the control system?"),
@@ -738,11 +746,11 @@ export function reservfragor(text: string, locale: string, kod?: Kodvarden): Fra
   const press = arPress(text);
   const spann = arSpann(text);
   const stopp = arStopp(text);
-  const vakuum = /vakuum|vacuum|sugkopp/i.test(text);
-  const lucka = /\blucka|luckan|\bdörr|\bgrind|\block\b/i.test(text);
+  const vakuum = /vakuum|vacuum|sugkopp/i.test(medSvenskaOrd(text));
+  const lucka = /\blucka|luckan|\bdörr|\bgrind|\block\b/i.test(medSvenskaOrd(text));
   const elektrisk = arElaxel(text);
-  const flerLagen = /\d+\s*(positioner|lägen|stopp)\b|mellanläg|flera\s+(lägen|positioner)/i.test(text);
-  const positionering = !stopp && (/positioner|mellanläg|flera\s+lägen|stopp\w*\s+(på|i)|exakt|precision|noggrann/i.test(text) || elektrisk);
+  const flerLagen = /(?:\d+|tre|fyra|fem|sex|sju|åtta|nio|tio)\s*(positioner|lägen|stopp)\b|mellanläg|flera\s+(lägen|positioner)/i.test(medSvenskaOrd(text));
+  const positionering = !stopp && (/positioner|mellanläg|flera\s+lägen|stopp\w*\s+(på|i)|exakt|precision|noggrann/i.test(medSvenskaOrd(text)) || elektrisk);
 
   // ── Utsortering från ett band ────────────────────────────────────────────
   // Lådsorteringstestet 2026-10-13: bandets hastighet blev utskjutarens, och
@@ -836,7 +844,7 @@ export function reservfragor(text: string, locale: string, kod?: Kodvarden): Fra
         : g(locale, "Lyfter cylindern lasten krävs mer kraft, och lasten kan behöva hållas kvar om luften försvinner.", "If the cylinder lifts the load, more force is needed, and the load may need to be held if air is lost."),
       options: [g(locale, "Horisontell rörelse", "Horizontal movement"), g(locale, "Vertikal, lyfter lasten", "Vertical, lifting the load"), g(locale, "Vertikal, trycker nedåt", "Vertical, pushing down"), g(locale, "Sned, i vinkel", "At an angle")] });
   }
-  if (needsVerticalLoad(text) && !/får\s+inte\s+falla|hållas?\s+kvar|stångbroms|fallskydd|broms/i.test(text) && !personalUnderLasten(text)) {
+  if (needsVerticalLoad(text) && !/får\s+inte\s+falla|hållas?\s+kvar|stångbroms|fallskydd|broms/i.test(medSvenskaOrd(text)) && !personalUnderLasten(text)) {
     q.push({ id: "lasthallning", type: "choice",
       label: vakuum
         ? g(locale, "Om tryckluften eller strömmen bryts, får lasten falla?", "If the compressed air or power is lost, may the load drop?")
@@ -1050,14 +1058,20 @@ function slutligaFragorInre(fran_modellen: Fraga[], text: string, locale: string
 /** Ingressen när modellen inte svarar. */
 export function reservsammanfattning(text: string, locale: string, kod?: Kodvarden): string {
   if (forfragningstyp(text) === "rorelse" && arElaxel(text)) {
-    return locale === "sv"
-      ? "Några frågor till för att välja rätt axel, motor och drivsteg."
-      : "A few more questions to choose the right axis, motor and drive.";
+    return pick(locale, {
+      sv: "Några frågor till för att välja rätt axel, motor och drivsteg.",
+      en: "A few more questions to choose the right axis, motor and drive.",
+      de: "Noch ein paar Fragen, um Achse, Motor und Regler richtig zu wählen.",
+      es: "Unas preguntas más para elegir bien el eje, el motor y el regulador.",
+    });
   }
   if (forfragningstyp(text) === "rorelse" && arUtbyte(text, kod)) {
-    return locale === "sv"
-      ? "Koden säger storleken. Ett par frågor till om det som hör till."
-      : "The code gives the size. A couple more questions about what goes with it.";
+    return pick(locale, {
+      sv: "Koden säger storleken. Ett par frågor till om det som hör till.",
+      en: "The code gives the size. A couple more questions about what goes with it.",
+      de: "Der Code nennt die Größe. Noch ein paar Fragen zum Zubehör.",
+      es: "El código indica el tamaño. Un par de preguntas más sobre los accesorios.",
+    });
   }
   const typ = forfragningstyp(text);
   const sv: Record<Forfragan, string> = {
@@ -1076,5 +1090,21 @@ export function reservsammanfattning(text: string, locale: string, kod?: Kodvard
     givare: "A few more questions to choose the right sensor.",
     slang: "A few more questions to choose the right tubing and fittings.",
   };
-  return locale === "sv" ? sv[typ] : en[typ];
+  const de: Record<Forfragan, string> = {
+    rorelse: "Noch ein paar Fragen, um den passenden Zylinder oder die passende Achse mit Zubehör zu wählen.",
+    vridning: "Noch ein paar Fragen, um den passenden Schwenkantrieb mit Zubehör zu wählen.",
+    luftberedning: "Noch ein paar Fragen, um die passende Druckluftaufbereitung zu wählen.",
+    ventil: "Noch ein paar Fragen, um das passende Ventil zu wählen.",
+    givare: "Noch ein paar Fragen, um den passenden Sensor zu wählen.",
+    slang: "Noch ein paar Fragen, um Schlauch und Verschraubungen passend zu wählen.",
+  };
+  const es: Record<Forfragan, string> = {
+    rorelse: "Unas preguntas más para elegir el cilindro o eje adecuado y sus accesorios.",
+    vridning: "Unas preguntas más para elegir el actuador giratorio adecuado y sus accesorios.",
+    luftberedning: "Unas preguntas más para elegir la preparación del aire adecuada.",
+    ventil: "Unas preguntas más para elegir la válvula adecuada.",
+    givare: "Unas preguntas más para elegir el sensor adecuado.",
+    slang: "Unas preguntas más para elegir el tubo y los racores adecuados.",
+  };
+  return pick(locale, { sv, en, de, es })[typ];
 }

@@ -48,6 +48,7 @@ const MALLAR: Mall[] = [
   [/^a pneumatic cylinder only stops precisely at its end positions$/, "ein Pneumatikzylinder hält nur in seinen Endlagen genau an", "un cilindro neumático solo se detiene con precisión en sus posiciones finales"],
   [/^the catalogue gives no repeatability for the option$/, "der Katalog nennt keine Wiederholgenauigkeit für die Option", "el catálogo no indica la repetibilidad de la opción"],
   [/^not stated -- the conveyor speed is not the pusher's$/, "nicht angegeben – die Bandgeschwindigkeit ist nicht die des Ausschiebers", "no indicada: la velocidad de la cinta no es la del expulsor"],
+  [/^no automatic check of enclosure rating against the environment$/, "keine automatische Prüfung der Schutzart gegen die Umgebung", "sin comprobación automática del grado de protección frente al entorno"],
   [/^no automatic check$/, "keine automatische Prüfung", "sin comprobación automática"],
   [/^the option is a (.+) with its own mounting, not an (.+) cylinder$/, "die Option ist eine eigene Einheit ($1) mit eigener Befestigung, kein $2-Zylinder", "la opción es una unidad propia ($1) con fijación propia, no un cilindro $2"],
   [/^the option's standard is not stated$/, "die Norm der Option ist nicht angegeben", "no se indica la norma de la opción"],

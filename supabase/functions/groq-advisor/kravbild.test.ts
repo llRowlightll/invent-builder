@@ -444,7 +444,7 @@ Deno.test("drifttid är aldrig en takt", () => {
 
 Deno.test("miljön läses på alla fyra språken", () => {
   const miljo = (t: string) => tolkaKravbild(t).krav.filter((k) => k.egenskap === "miljo").map((k) => k.text);
-  assertEquals(miljo("staubige Umgebung"), ["staubige"]);
+  assertEquals(miljo("staubige Umgebung"), ["staubig"]);
   assertEquals(miljo("ambiente polvoriento"), ["polvoriento"]);
   assertEquals(miljo("dusty environment"), ["dusty"]);
   assertEquals(miljo("Verpackungsmaschine für Lebensmittel"), ["Lebensmittel"]);

@@ -13,7 +13,8 @@
  */
 import type { BomRow } from "./bom-builder.ts";
 import { EGENSKAPSNAMN, kravetsVarde, OBJEKTNAMN, type Krav, type Kravbild } from "./kravbild.ts";
-import type { Griporganskrav, Kraftkrav } from "./signals.ts";
+import { gemen, kravnamn } from "./resultat-sprak.ts";
+import { type Griporganskrav, type Kraftkrav, pick } from "./signals.ts";
 
 export type Berakningsstatus = "ej_utford" | "preliminar" | "underlag_otillrackligt" | "utford" | "inaktuell";
 
@@ -50,6 +51,8 @@ export interface Resultat {
 export const SAKERHETSTEXT = {
   sv: "Förslaget omfattar komponent- och funktionsunderlag. Riskbedömning, säkerhetsfunktioner och validering hanteras separat av ansvariga personer.",
   en: "The proposal covers component and function documentation. Risk assessment, safety functions and validation are handled separately by the responsible persons.",
+  de: "Der Vorschlag umfasst Unterlagen zu Komponenten und Funktion. Risikobeurteilung, Sicherheitsfunktionen und Validierung werden separat von den verantwortlichen Personen behandelt.",
+  es: "La propuesta abarca documentación de componentes y funciones. La evaluación de riesgos, las funciones de seguridad y la validación las gestionan por separado las personas responsables.",
 };
 
 type Dom = {
@@ -73,15 +76,20 @@ const VIKTIGA: Array<[string, string]> = [
   ["aktuator", "riktning"], ["maskin", "sakerhet"],
 ];
 
-function kravrad(k: Krav, sv: boolean): string {
-  const varde = kravetsVarde(k, sv ? "sv" : "en");
+/** [svenska, engelska] ur kravbilden på besökarens språk. */
+const paSprak = (par: readonly [string, string], locale: string) => locale === "sv" ? par[0] : kravnamn(par[1], locale) ?? par[1];
+
+function kravrad(k: Krav, locale: string): string {
+  const varde = kravetsVarde(k, locale === "sv" || locale === "de" || locale === "es" ? locale : "en");
   // "Styrsystemet: befintligt styrsystem" -- egenskapens namn upprepar bara föremålet.
-  if (k.egenskap === "befintlig") return varde.charAt(0).toLowerCase() + varde.slice(1);
-  const namn = EGENSKAPSNAMN[k.egenskap]?.[sv ? 0 : 1] ?? k.egenskap;
-  const text = k.text && !k.enhet ? varde.charAt(0).toLowerCase() + varde.slice(1) : varde;
+  if (k.egenskap === "befintlig") return gemen(varde, locale);
+  const par = EGENSKAPSNAMN[k.egenskap];
+  const namn = par ? paSprak(par, locale) : k.egenskap;
+  // Modellen är ett egennamn: "Siemens S7-1200".
+  const text = k.text && !k.enhet && k.egenskap !== "modell" ? gemen(varde, locale) : varde;
   // "signal signal för utsortering": värdet säger redan vad det är.
   if (text.toLowerCase().includes(namn.toLowerCase())) return text;
-  return `${namn.toLowerCase()} ${text}`;
+  return `${gemen(namn, locale)} ${text}`;
 }
 
 export function byggResultat(o: {
@@ -103,6 +111,9 @@ export function byggResultat(o: {
   griporgan?: Griporganskrav;
 }): Resultat {
   const sv = o.locale === "sv";
+  const p = <T>(svenska: T, engelska: T, tyska: T, spanska: T): T => pick(o.locale, { sv: svenska, en: engelska, de: tyska, es: spanska });
+  /** Decimalkomma på alla språk utom engelska. */
+  const tal = (x: number) => p(String(x).replace(".", ","), String(x), String(x).replace(".", ","), String(x).replace(".", ","));
   const kb = o.kravbild;
   const komponenter = o.rows.filter((r) => r.kind !== "warning");
   const harVentil = komponenter.some((r) => r.kind === "valve" || r.kind === "valve_terminal");
@@ -110,9 +121,12 @@ export function byggResultat(o: {
   const sortering = kb.tillampning === "sortering_utskjutning";
   const greppPrimar = o.primaryCategory === "gripper" ? "gripper" : o.primaryCategory === "vacuum" ? "vacuum" : null;
 
-  const tillbehor = sv
-    ? `${harVentil ? " med styrventil" : ""}${harBeredning ? " och luftberedning" : ""}`
-    : `${harVentil ? " with control valve" : ""}${harBeredning ? " and air preparation" : ""}`;
+  const tillbehor = p(
+    `${harVentil ? " med styrventil" : ""}${harBeredning ? " och luftberedning" : ""}`,
+    `${harVentil ? " with control valve" : ""}${harBeredning ? " and air preparation" : ""}`,
+    `${harVentil ? " mit Steuerventil" : ""}${harBeredning ? " und Druckluftaufbereitung" : ""}`,
+    `${harVentil ? " con válvula de control" : ""}${harBeredning ? " y preparación del aire" : ""}`,
+  );
   // En ejektor i vakuumkategorin är ingen sugkopp, och ett gripdon med
   // spänning är elektriskt (granskningen 2026-10-14).
   const namnOchTyp = `${o.primaryName ?? ""} ${o.primarySpecs?.type ?? ""} ${o.primarySpecs?.gripper_type ?? ""}`.toLowerCase();
@@ -125,35 +139,55 @@ export function byggResultat(o: {
   const dampare = o.primaryCategory === "shock-absorber";
   const stoppcylinder = dampare && komponenter.some((r) => /stoppcylinder|stop cylinder|Stoppzylinder|cilindro de tope/i.test(r.role ?? ""));
   const princip = dampare
-    ? (sv ? `Stötdämpare som bromsar lasten${stoppcylinder ? ", och en cylinder som fäller upp och ned stoppet" : ""}`
-          : `Shock absorber that decelerates the load${stoppcylinder ? ", and a cylinder that raises and lowers the stop" : ""}`)
+    ? p(
+      `Stötdämpare som bromsar lasten${stoppcylinder ? ", och en cylinder som fäller upp och ned stoppet" : ""}`,
+      `Shock absorber that decelerates the load${stoppcylinder ? ", and a cylinder that raises and lowers the stop" : ""}`,
+      `Stoßdämpfer, der die Last abbremst${stoppcylinder ? ", und ein Zylinder, der den Anschlag hebt und senkt" : ""}`,
+      `Amortiguador que frena la carga${stoppcylinder ? " y un cilindro que sube y baja el tope" : ""}`,
+    )
     : greppPrimar === "gripper"
-    ? (elgripdon ? (sv ? "Elektriskt gripdon" : "Electric gripper") : (sv ? `Pneumatiskt gripdon${tillbehor}` : `Pneumatic gripper${tillbehor}`))
+    ? (elgripdon
+      ? p("Elektriskt gripdon", "Electric gripper", "Elektrischer Greifer", "Pinza eléctrica")
+      : p("Pneumatiskt gripdon", "Pneumatic gripper", "Pneumatischer Greifer", "Pinza neumática") + tillbehor)
     : greppPrimar === "vacuum"
-    ? (ejektor ? (sv ? "Vakuumalstring med ejektor" : "Vacuum generation with an ejector") : (sv ? "Vakuumgrepp med sugkoppar" : "Vacuum grip with suction cups"))
+    ? (ejektor
+      ? p("Vakuumalstring med ejektor", "Vacuum generation with an ejector", "Vakuumerzeugung mit Ejektor", "Generación de vacío con eyector")
+      : p("Vakuumgrepp med sugkoppar", "Vacuum grip with suction cups", "Vakuumgriff mit Saugern", "Agarre por vacío con ventosas"))
+    : o.isElectric
+    ? p("Elektrisk axel med drivsteg och motor", "Electric axis with drive and motor", "Elektrische Achse mit Regler und Motor", "Eje eléctrico con regulador y motor")
+    : p("Pneumatisk cylinder", "Pneumatic cylinder", "Pneumatikzylinder", "Cilindro neumático") + tillbehor;
+  const rubrik = dampare
+    ? p("Stopp med stötdämpare", "Stop with shock absorber", "Anschlag mit Stoßdämpfer", "Tope con amortiguador")
+    : greppPrimar === "vacuum"
+    ? p("Vakuumgrepp", "Vacuum grip", "Vakuumgriff", "Agarre por vacío")
+    : greppPrimar === "gripper"
+    ? (elgripdon
+      ? p("Elektriskt grepp", "Electric grip", "Elektrischer Griff", "Agarre eléctrico")
+      : p("Pneumatiskt grepp", "Pneumatic grip", "Pneumatischer Griff", "Agarre neumático"))
+    : sortering
+    ? (o.isElectric
+      ? p("Elektrisk utskjutare för utsortering", "Electric reject pusher", "Elektrischer Ausschieber", "Expulsor eléctrico")
+      : p("Pneumatisk utskjutare för utsortering", "Pneumatic reject pusher", "Pneumatischer Ausschieber", "Expulsor neumático"))
     : (o.isElectric
-      ? (sv ? "Elektrisk axel med drivsteg och motor" : "Electric axis with drive and motor")
-      : (sv ? `Pneumatisk cylinder${tillbehor}` : `Pneumatic cylinder${tillbehor}`));
-  const titel = dampare
-    ? (sv ? `Stopp med stötdämpare — ${o.primarySku}` : `Stop with shock absorber — ${o.primarySku}`)
-    : greppPrimar
-    ? (sv ? `${greppPrimar === "gripper" ? (elgripdon ? "Elektriskt grepp" : "Pneumatiskt grepp") : "Vakuumgrepp"} — ${o.primarySku}` : `${greppPrimar === "gripper" ? (elgripdon ? "Electric grip" : "Pneumatic grip") : "Vacuum grip"} — ${o.primarySku}`)
-    : sv
-    ? `${o.isElectric ? "Elektrisk" : "Pneumatisk"} ${sortering ? "utskjutare för utsortering" : "rörelse"} — ${o.primarySku}`
-    : `${o.isElectric ? "Electric" : "Pneumatic"} ${sortering ? "reject pusher" : "motion"} — ${o.primarySku}`;
+      ? p("Elektrisk rörelse", "Electric motion", "Elektrische Bewegung", "Movimiento eléctrico")
+      : p("Pneumatisk rörelse", "Pneumatic motion", "Pneumatische Bewegung", "Movimiento neumático"));
+  const titel = `${rubrik} — ${o.primarySku}`;
 
   // Kravbilden, per föremål, med bekräftelsen utskriven.
   const perObjekt = new Map<string, string[]>();
   for (const [obj, eg] of VIKTIGA) {
     for (const k of kb.krav.filter((x) => x.objektId === obj && x.egenskap === eg && x.bekraftelse !== "avvisat")) {
       const lista = perObjekt.get(obj) ?? [];
-      lista.push(kravrad(k, sv));
+      lista.push(kravrad(k, o.locale));
       perObjekt.set(obj, lista);
     }
   }
   const allaBekraftade = kb.krav.length > 0 && kb.krav.every((k) => k.bekraftelse === "bekraftat" || k.bekraftelse === "avvisat");
   const kravtext = [...perObjekt.entries()]
-    .map(([obj, lista]) => `${OBJEKTNAMN[obj as keyof typeof OBJEKTNAMN]?.[sv ? 0 : 1] ?? obj}: ${lista.join("; ")}`)
+    .map(([obj, lista]) => {
+      const par = OBJEKTNAMN[obj as keyof typeof OBJEKTNAMN];
+      return `${par ? paSprak(par, o.locale) : obj}: ${lista.join("; ")}`;
+    })
     .join(". ");
 
   // Beräkningar.
@@ -164,23 +198,23 @@ export function byggResultat(o: {
     // Ett griporgan räknas på gripkraften. Lyftkraften stod här förut, och
     // "Kraft: 981 N" visades bredvid en gripdonsrad som krävde ≈ 5000 N
     // (granskningen 2026-10-14). Lyftet ingår inte i griporganets lösning.
-    const namn = greppPrimar === "gripper" ? (sv ? "Gripkraft" : "Grip force") : (sv ? "Håll-kraft" : "Holding force");
+    const namn = greppPrimar === "gripper" ? p("Gripkraft", "Grip force", "Greifkraft", "Fuerza de agarre") : p("Håll-kraft", "Holding force", "Haltekraft", "Fuerza de sujeción");
     berakningar.push(g.n > 0
       ? {
           id: "berakning-gripkraft", namn,
           status: g.angiven ? "utford" : "preliminar",
           resultat: `${g.n} N`,
           metod: g.angiven
-            ? (sv ? "Angiven kraft, används som den är." : "Stated force, used as is.")
+            ? p("Angiven kraft, används som den är.", "Stated force, used as is.", "Angegebene Kraft, unverändert übernommen.", "Fuerza indicada, se usa tal cual.")
             : greppPrimar === "gripper"
-            ? (sv ? "Tumregel: lastens massa × 100 N vid friktionsgrepp med två backar." : "Rule of thumb: load mass × 100 N for a two-jaw friction grip.")
-            : (sv ? "Lastens tyngd × 2 i säkerhet." : "Load weight × 2 for safety."),
+            ? p("Tumregel: lastens massa × 100 N vid friktionsgrepp med två backar.", "Rule of thumb: load mass × 100 N for a two-jaw friction grip.", "Faustregel: Masse der Last × 100 N bei Reibgriff mit zwei Backen.", "Regla práctica: masa de la carga × 100 N con agarre por rozamiento de dos mordazas.")
+            : p("Lastens tyngd × 2 i säkerhet.", "Load weight × 2 for safety.", "Gewichtskraft der Last × 2 als Sicherheit.", "Peso de la carga × 2 por seguridad."),
           saknas: [],
         }
       : {
           id: "berakning-gripkraft", namn, status: "underlag_otillrackligt", resultat: null,
-          metod: sv ? "Varken lastens massa eller kraften är angiven." : "Neither the load's mass nor the force is stated.",
-          saknas: [sv ? "lastens massa eller gripkraften" : "load mass or grip force"],
+          metod: p("Varken lastens massa eller kraften är angiven.", "Neither the load's mass nor the force is stated.", "Weder die Masse der Last noch die Kraft ist angegeben.", "No se indica ni la masa de la carga ni la fuerza."),
+          saknas: [p("lastens massa eller gripkraften", "load mass or grip force", "Masse der Last oder Greifkraft", "masa de la carga o fuerza de agarre")],
         });
   } else if (dampare) {
     // Dämparen väljs efter energin per slag: ½ · m · v².
@@ -189,28 +223,30 @@ export function byggResultat(o: {
     const m = typeof massKrav?.varde === "number" ? massKrav.varde : (massKrav?.intervall?.max ?? 0);
     const vKrav = kb.krav.find((k) => k.egenskap === "hastighet" && k.enhet === "m/s" && typeof k.varde === "number");
     const v = typeof vKrav?.varde === "number" ? vKrav.varde : 0;
-    const namn = sv ? "Rörelseenergi per slag" : "Kinetic energy per stroke";
+    const namn = p("Rörelseenergi per slag", "Kinetic energy per stroke", "Bewegungsenergie pro Hub", "Energía cinética por carrera");
     if (m > 0 && v > 0) {
       const e = Math.round(0.5 * m * v * v * 10) / 10;
-      const tal = (x: number) => (sv ? String(x).replace(".", ",") : String(x));
       berakningar.push({
         id: "berakning-energi", namn, status: "preliminar", resultat: `${tal(e)} J`,
-        metod: sv
-          ? `½ · m · v² = ½ · ${tal(m)} kg · (${tal(v)} m/s)². Driver banan lasten vidare under inbromsningen tillkommer drivkraften × dämparens slag.`
-          : `½ · m · v² = ½ · ${m} kg · (${v} m/s)². If the conveyor keeps driving the load during deceleration, add drive force × damper stroke.`,
+        metod: `½ · m · v² = ½ · ${tal(m)} kg · (${tal(v)} m/s)². ` + p(
+          "Driver banan lasten vidare under inbromsningen tillkommer drivkraften × dämparens slag.",
+          "If the conveyor keeps driving the load during deceleration, add drive force × damper stroke.",
+          "Treibt die Bahn die Last beim Abbremsen weiter an, kommt Antriebskraft × Dämpferhub hinzu.",
+          "Si la cinta sigue empujando la carga durante el frenado, sume la fuerza de accionamiento × la carrera del amortiguador.",
+        ),
         saknas: [],
       });
     } else {
       berakningar.push({
         id: "berakning-energi", namn, status: "underlag_otillrackligt", resultat: null,
-        metod: sv ? "Kräver lastens massa och hastighet vid anslaget." : "Requires the load's mass and its speed at impact.",
-        saknas: [...(m > 0 ? [] : [sv ? "lastens massa" : "load mass"]), ...(v > 0 ? [] : [sv ? "hastighet vid anslaget" : "speed at impact"])],
+        metod: p("Kräver lastens massa och hastighet vid anslaget.", "Requires the load's mass and its speed at impact.", "Benötigt die Masse der Last und ihre Aufprallgeschwindigkeit.", "Requiere la masa de la carga y su velocidad de impacto."),
+        saknas: [...(m > 0 ? [] : [p("lastens massa", "load mass", "Masse der Last", "masa de la carga")]), ...(v > 0 ? [] : [p("hastighet vid anslaget", "speed at impact", "Aufprallgeschwindigkeit", "velocidad de impacto")])],
       });
     }
   } else if (kk && kk.metod !== "ingen" && kk.forceN > 0) {
     berakningar.push({
       id: "berakning-kraft",
-      namn: sv ? "Kraft" : "Force",
+      namn: p("Kraft", "Force", "Kraft", "Fuerza"),
       status: kk.metod === "angiven" ? "utford" : "preliminar",
       resultat: `${kk.forceN} N`,
       metod: kk.forklaring,
@@ -218,16 +254,16 @@ export function byggResultat(o: {
     });
   } else {
     berakningar.push({
-      id: "berakning-kraft", namn: sv ? "Kraft" : "Force", status: "underlag_otillrackligt", resultat: null,
-      metod: sv ? "Ingen last eller kraft angiven." : "No load or force stated.", saknas: [sv ? "lastens massa eller kraften" : "load mass or force"],
+      id: "berakning-kraft", namn: p("Kraft", "Force", "Kraft", "Fuerza"), status: "underlag_otillrackligt", resultat: null,
+      metod: p("Ingen last eller kraft angiven.", "No load or force stated.", "Weder Last noch Kraft angegeben.", "No se indica ni la carga ni la fuerza."), saknas: [p("lastens massa eller kraften", "load mass or force", "Masse der Last oder Kraft", "masa de la carga o fuerza")],
     });
   }
   if (sortering) {
     berakningar.push({
-      id: "berakning-cykeltid", namn: sv ? "Cykeltid för utskjutning och återgång" : "Push and return cycle time",
+      id: "berakning-cykeltid", namn: p("Cykeltid för utskjutning och återgång", "Push and return cycle time", "Zykluszeit für Ausschub und Rückhub", "Tiempo de ciclo de empuje y retorno"),
       status: "underlag_otillrackligt", resultat: null,
-      metod: sv ? "Kräver minsta produktavstånd, bandhastighet och tillgänglig tid." : "Requires minimum gap, conveyor speed and available time.",
-      saknas: kb.saknas.filter((s) => /avstand|cykeltid|utskjutarhastighet|i-foljd/.test(s.id)).map((s) => (sv ? s.sv : s.en)),
+      metod: p("Kräver minsta produktavstånd, bandhastighet och tillgänglig tid.", "Requires minimum gap, conveyor speed and available time.", "Benötigt Mindestabstand, Bandgeschwindigkeit und verfügbare Zeit.", "Requiere la distancia mínima, la velocidad de la cinta y el tiempo disponible."),
+      saknas: kb.saknas.filter((s) => /avstand|cykeltid|utskjutarhastighet|i-foljd/.test(s.id)).map((s) => paSprak([s.sv, s.en], o.locale)),
     });
   }
 
@@ -241,45 +277,51 @@ export function byggResultat(o: {
   // Prövades ingenting alls sägs det, i stället för "0 av N rader höll", som
   // läses som att varje rad föll (tredje granskningen 2026-10-14).
   const ingetProvat = k.verifierade === 0 && k.blockerande === 0 && k.med_luckor === 0 && k.konfiguration === 0;
+  const medDelar = (borjan: string, luckor: string, utanKrav: string, stopp: string) =>
+    `${borjan}${k.med_luckor ? `, ${k.med_luckor} ${luckor}` : ""}${k.ej_tillampligt ? `, ${k.ej_tillampligt} ${utanKrav}` : ""}${k.blockerande ? `, ${k.blockerande} ${stopp}` : ""}.`;
   const kontrolltext = ingetProvat
-    ? (sv ? `Kontroller: inget angivet krav gällde någon av de ${k.rader} raderna, så ingenting har prövats.` : `Checks: no stated requirement applied to any of the ${k.rader} rows, so nothing was checked.`)
-    : sv
-    ? `Kontroller: ${k.verifierade} av ${k.rader} rader höll mot angivna krav` +
-      `${k.med_luckor ? `, ${k.med_luckor} med krav som inte kunde prövas (underlag saknas eller automatisk kontroll stöds inte)` : ""}` +
-      `${k.ej_tillampligt ? `, ${k.ej_tillampligt} där inget angivet krav gäller` : ""}` +
-      `${k.blockerande ? `, ${k.blockerande} som måste åtgärdas före beställning` : ""}.`
-    : `Checks: ${k.verifierade} of ${k.rader} rows passed against stated requirements` +
-      `${k.med_luckor ? `, ${k.med_luckor} with requirements that could not be checked (data missing or no automatic check)` : ""}` +
-      `${k.ej_tillampligt ? `, ${k.ej_tillampligt} where no stated requirement applies` : ""}` +
-      `${k.blockerande ? `, ${k.blockerande} that must be resolved before ordering` : ""}.`;
+    ? p(
+      `Kontroller: inget angivet krav gällde någon av de ${k.rader} raderna, så ingenting har prövats.`,
+      `Checks: no stated requirement applied to any of the ${k.rader} rows, so nothing was checked.`,
+      `Prüfungen: Keine angegebene Anforderung betraf eine der ${k.rader} Zeilen, daher wurde nichts geprüft.`,
+      `Comprobaciones: ningún requisito indicado afectaba a las ${k.rader} líneas, así que no se comprobó nada.`,
+    )
+    : p(
+      medDelar(`Kontroller: ${k.verifierade} av ${k.rader} rader höll mot angivna krav`, "med krav som inte kunde prövas (underlag saknas eller automatisk kontroll stöds inte)", "där inget angivet krav gäller", "som måste åtgärdas före beställning"),
+      medDelar(`Checks: ${k.verifierade} of ${k.rader} rows passed against stated requirements`, "with requirements that could not be checked (data missing or no automatic check)", "where no stated requirement applies", "that must be resolved before ordering"),
+      medDelar(`Prüfungen: ${k.verifierade} von ${k.rader} Zeilen erfüllen die angegebenen Anforderungen`, "mit Anforderungen, die nicht geprüft werden konnten (Daten fehlen oder keine automatische Prüfung)", "ohne zutreffende Anforderung", "vor der Bestellung zu klären"),
+      medDelar(`Comprobaciones: ${k.verifierade} de ${k.rader} líneas cumplen los requisitos indicados`, "con requisitos que no se pudieron comprobar (faltan datos o no hay comprobación automática)", "sin ningún requisito aplicable", "que deben resolverse antes de pedir"),
+    );
 
   const oppnaPunkter = [
-    ...kb.osakra.map((t) => (sv ? t.fraga.sv : t.fraga.en)),
-    ...kb.saknas.map((s) => (sv ? s.sv : s.en)),
+    ...kb.osakra.map((t) => pick(o.locale, t.fraga)),
+    ...kb.saknas.map((s) => paSprak([s.sv, s.en], o.locale)),
   ];
 
   const stycken: string[] = [];
-  stycken.push(`${sv ? "Lösningsprincip" : "Solution principle"}: ${princip}. ${sv ? "Primär komponent" : "Primary component"}: ${o.primarySku}${o.primaryName ? ` (${o.primaryName})` : ""}.`);
+  stycken.push(`${p("Lösningsprincip", "Solution principle", "Lösungsprinzip", "Principio de la solución")}: ${princip}. ${p("Primär komponent", "Primary component", "Hauptkomponente", "Componente principal")}: ${o.primarySku}${o.primaryName ? ` (${o.primaryName})` : ""}.`);
   if (kravtext) {
-    stycken.push(`${sv ? (allaBekraftade ? "Kravbild (bekräftad)" : "Kravbild (tolkad ur beskrivningen, ej bekräftad)") : (allaBekraftade ? "Requirements (confirmed)" : "Requirements (interpreted from the description, not confirmed)")} — ${kravtext}.`);
+    stycken.push(`${allaBekraftade
+      ? p("Kravbild (bekräftad)", "Requirements (confirmed)", "Anforderungen (bestätigt)", "Requisitos (confirmados)")
+      : p("Kravbild (tolkad ur beskrivningen, ej bekräftad)", "Requirements (interpreted from the description, not confirmed)", "Anforderungen (aus der Beschreibung gelesen, nicht bestätigt)", "Requisitos (interpretados a partir de la descripción, sin confirmar)")} — ${kravtext}.`);
   }
   for (const b of berakningar) {
-    const status = b.status === "preliminar" ? (sv ? "preliminär uppskattning" : "preliminary estimate")
-      : b.status === "utford" ? (sv ? "angiven" : "stated")
-      : (sv ? "underlag otillräckligt" : "insufficient data");
-    stycken.push(`${b.namn}: ${b.resultat ?? "—"} (${status}).${b.saknas.length ? ` ${sv ? "Saknas" : "Missing"}: ${b.saknas.join(", ")}.` : ""}`);
+    const status = b.status === "preliminar" ? p("preliminär uppskattning", "preliminary estimate", "vorläufige Schätzung", "estimación preliminar")
+      : b.status === "utford" ? p("angiven", "stated", "angegeben", "indicada")
+      : p("underlag otillräckligt", "insufficient data", "Daten unzureichend", "datos insuficientes");
+    stycken.push(`${b.namn}: ${b.resultat ?? "—"} (${status}).${b.saknas.length ? ` ${p("Saknas", "Missing", "Es fehlt", "Falta")}: ${b.saknas.join(", ")}.` : ""}`);
   }
   if (konfiguration.length) {
-    stycken.push(`${sv ? "Öppen konfiguration" : "Open configuration"}: ${konfiguration.map((x) => `${x.roll} — ${x.text}`).join(" ")}`);
+    stycken.push(`${p("Öppen konfiguration", "Open configuration", "Offene Konfiguration", "Configuración pendiente")}: ${konfiguration.map((x) => `${x.roll} — ${x.text}`).join(" ")}`);
   }
   if (platshallare.length) {
-    stycken.push(`${sv ? "Platshållare utan artikel" : "Placeholders without an item"}: ${platshallare.map((r) => r.role).join("; ")}.`);
+    stycken.push(`${p("Platshållare utan artikel", "Placeholders without an item", "Platzhalter ohne Artikel", "Posiciones sin artículo")}: ${platshallare.map((r) => r.role).join("; ")}.`);
   }
   stycken.push(kontrolltext);
   if (oppnaPunkter.length) {
-    stycken.push(`${sv ? "Öppna frågor" : "Open questions"}: ${oppnaPunkter.join("; ")}.`);
+    stycken.push(`${p("Öppna frågor", "Open questions", "Offene Fragen", "Preguntas abiertas")}: ${oppnaPunkter.join("; ")}.`);
   }
-  stycken.push(sv ? SAKERHETSTEXT.sv : SAKERHETSTEXT.en);
+  stycken.push(pick(o.locale, SAKERHETSTEXT));
 
   const status: Resultatstatus = {
     underlagKomplett: kb.saknas.length === 0 && kb.osakra.length === 0,
