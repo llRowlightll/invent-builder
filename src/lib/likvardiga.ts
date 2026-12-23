@@ -21,6 +21,10 @@
 import { oversatt } from "./oversatt.ts";
 import type { ProductRow } from "./types";
 
+/** Samma text på sajtens fyra språk. */
+type Sprak = Record<"sv" | "en" | "de" | "es", string>;
+const SPRAK = ["sv", "en", "de", "es"] as const;
+
 export type Cylindergrupp =
   | "rund" | "profil" | "kompakt" | "stanglos" | "styrd" | "slid"
   | "kortslag" | "stift" | "dubbel" | "ventil" | "platt" | "patron";
@@ -96,7 +100,8 @@ export interface Borrningar {
 
 /** Läser "8", "8,10,12", "12–200", "8–25 (STD); 16–25 (TP twin-rod)". */
 export function borrningar(v: string | undefined | null): Borrningar {
-  const s = String(v ?? "").replace(/ø|Ø/g, "");
+  // Parentesen förklarar ("round barrel from 160", "Series 3"): inga borrningar.
+  const s = String(v ?? "").replace(/\([^)]*\)/g, "").replace(/ø|Ø/g, "");
   const ut: Borrningar = { enstaka: [], intervall: [] };
   const re = /(\d+(?:\.\d+)?)\s*(?:–|-|—|\.\.\.?|…)\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)/g;
   for (const m of s.matchAll(re)) {
@@ -131,13 +136,16 @@ function overlappar(a: Borrningar, b: Borrningar): boolean {
   return [...b.enstaka, ...b.intervall.flat()].some((d) => rymmer(a, d) !== null);
 }
 
-function borrText(b: Borrningar): string {
+export function borrText(b: Borrningar): string {
   // En lång storlekslista blir ett spann: "Ø12–125", inte elva tal.
   if (b.enstaka.length > 4 && b.intervall.length === 0) {
     return `Ø${Math.min(...b.enstaka)}–${Math.max(...b.enstaka)}`;
   }
   const delar = [
-    ...b.intervall.map(([x, y]) => `${x}–${y}`),
+    // Ett spann som ryms i ett annat säger inget nytt: "32–320, 32–125" är 32–320.
+    ...b.intervall
+      .filter(([x, y], i) => !b.intervall.some(([v, w], j) => j !== i && v <= x && w >= y && (w - v > y - x || j < i)))
+      .map(([x, y]) => `${x}–${y}`),
     ...(b.enstaka.length ? [b.enstaka.join(", ")] : []),
   ];
   return `Ø${delar.join(", ")}`;
@@ -145,7 +153,7 @@ function borrText(b: Borrningar): string {
 
 export interface Likvardig {
   p: ProductRow;
-  etikett: { sv: string; en: string };
+  etikett: Sprak;
 }
 
 /**
@@ -161,7 +169,7 @@ export function likvardigaCylindrar(produkt: ProductRow, katalog: ProductRow[], 
   const egnaBorr = borrningar(produkt.specs?.bore_mm?.value);
   const enBorrning = egnaBorr.enstaka.length === 1 && egnaBorr.intervall.length === 0 ? egnaBorr.enstaka[0] : null;
 
-  const traffar: { p: ProductRow; poang: number; etikett: { sv: string; en: string } }[] = [];
+  const traffar: { p: ProductRow; poang: number; etikett: Sprak }[] = [];
   for (const k of katalog) {
     if (k.id === produkt.id || k.category?.slug !== "cylinder") continue;
     if (k.brand?.slug === produkt.brand?.slug) continue;
@@ -170,34 +178,34 @@ export function likvardigaCylindrar(produkt: ProductRow, katalog: ProductRow[], 
     const kb = borrningar(k.specs?.bore_mm?.value);
 
     let borrPoang = 3;
-    let borrSv = "", borrEn = "";
+    let borr: Sprak | null = null;
     if (antal(egnaBorr) > 0) {
       if (antal(kb) === 0) continue; // kan inte påstå något om storleken
       if (enBorrning !== null) {
         const r = rymmer(kb, enBorrning);
         if (r === null) continue;
         borrPoang = r;
-        borrSv = r === 0 ? `samma borrning Ø${enBorrning}` : `finns i Ø${enBorrning}`;
-        borrEn = r === 0 ? `same bore Ø${enBorrning}` : `available in Ø${enBorrning}`;
+        borr = r === 0
+          ? { sv: `samma borrning Ø${enBorrning}`, en: `same bore Ø${enBorrning}`, de: `gleicher Kolbendurchmesser Ø${enBorrning}`, es: `mismo diámetro Ø${enBorrning}` }
+          : { sv: `finns i Ø${enBorrning}`, en: `available in Ø${enBorrning}`, de: `erhältlich in Ø${enBorrning}`, es: `disponible en Ø${enBorrning}` };
       } else {
         if (!overlappar(egnaBorr, kb)) continue;
         // En familj jämförs helst med en familj, inte med en enstaka storlek.
         borrPoang = antal(kb) > 1 || kb.intervall.length > 0 ? 3 : 4;
-        borrSv = `storlekar ${borrText(kb)}`;
-        borrEn = `sizes ${borrText(kb)}`;
+        const t = borrText(kb);
+        borr = { sv: `storlekar ${t}`, en: `sizes ${t}`, de: `Größen ${t}`, es: `tamaños ${t}` };
       }
     }
 
     const sammaStd = !!egen.standard && egen.standard === g.standard;
-    const typSv = sammaStd ? `Samma standard (${egen.standard})` : gruppnamn(egen.grupp, "sv");
-    const typEn = sammaStd ? `Same standard (${egen.standard})` : gruppnamn(egen.grupp, "en");
+    const std = egen.standard;
+    const typ: Sprak = sammaStd
+      ? { sv: `Samma standard (${std})`, en: `Same standard (${std})`, de: `Gleiche Norm (${std})`, es: `Misma norma (${std})` }
+      : Object.fromEntries(SPRAK.map((l) => [l, gruppnamn(egen.grupp, l)])) as Sprak;
     traffar.push({
       p: k,
       poang: (sammaStd ? 0 : 10) + borrPoang,
-      etikett: {
-        sv: borrSv ? `${typSv}, ${borrSv}` : typSv,
-        en: borrEn ? `${typEn}, ${borrEn}` : typEn,
-      },
+      etikett: Object.fromEntries(SPRAK.map((l) => [l, borr ? `${typ[l]}, ${borr[l]}` : typ[l]])) as Sprak,
     });
   }
 

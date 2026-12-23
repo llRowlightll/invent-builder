@@ -250,7 +250,7 @@ function ProductDetail() {
       const cylindrar = likvardigaCylindrar(product, cat);
       if (cylindrar) {
         setAlternatives(cylindrar.map((x) => x.p));
-        setAltBasis(Object.fromEntries(cylindrar.map((x) => [x.p.sku, oversatt(locale, x.etikett.sv, x.etikett.en)])));
+        setAltBasis(Object.fromEntries(cylindrar.map((x) => [x.p.sku, x.etikett[locale as keyof typeof x.etikett] ?? x.etikett.en])));
       } else {
         setAlternatives(traffar.map((x) => x.p));
         setAltBasis(Object.fromEntries(traffar.map((x) => [x.p.sku,

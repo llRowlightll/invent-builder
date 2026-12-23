@@ -10,6 +10,7 @@
  */
 import { kallnamn } from "./kallnoter.ts";
 import { ETIKETT } from "./spec-etiketter.ts";
+import { HELA } from "./specvarden-hela.ts";
 import { oversattVarde } from "./specvarden.ts";
 
 /** Det som syns först på ett katalogkort: det en konstruktör sorterar på. */
@@ -31,10 +32,18 @@ export function arKalla(key: string): boolean {
 
 export function specEtikett(key: string, locale: string): string {
   const rad = ETIKETT[key];
-  if (rad) return rad[locale === "sv" ? 0 : locale === "de" ? 2 : locale === "es" ? 3 : 1];
+  if (rad) return rad[plats(locale)];
   // Okänd nyckel: läsbar text i stället för snake_case, utan enhetssuffix.
   const ord = key.replace(/_+/g, " ").replace(/\b(n|mm|m|g|kg|mpa|kpa|bar)$/i, "").trim();
   return ord.charAt(0).toUpperCase() + ord.slice(1);
+}
+
+const plats = (locale: string) => (locale === "sv" ? 0 : locale === "de" ? 2 : locale === "es" ? 3 : 1);
+
+/** "SMC RQ, How to Order sida 1039, data sida 1040, …" är vår not; kunden behöver dokumentet och sidan. */
+function kataloghanvisning(txt: string, locale: string): string {
+  const m = /^([^,]+), .*?\bsida (\d+(?:[–-]\d+)?)/.exec(txt);
+  return m ? `${m[1]}, ${["sida", "p.", "S.", "pág."][plats(locale)]} ${m[2]}` : txt;
 }
 
 /**
@@ -44,9 +53,12 @@ export function specEtikett(key: string, locale: string): string {
  */
 export function specVarde(key: string, v: { value: unknown; unit: string | null }, locale?: string): string {
   let txt = String(v.value ?? "").trim();
-  if (locale) txt = oversattVarde(txt, locale) ?? txt;
+  if (locale && key === "catalogue") return kataloghanvisning(txt, locale);
+  if (locale) txt = HELA[txt]?.[plats(locale)] ?? oversattVarde(txt, locale) ?? txt;
   // "19.6" skrivs "19,6" på svenska, tyska och spanska. Bara rena tal och intervall: koder rörs inte.
   if (locale && locale !== "en" && /^[±≤≥]?\d+(\.\d+)?([–…]\d+(\.\d+)?)?$/.test(txt)) txt = txt.replace(/\./g, ",");
+  // "16,25,40" är tre storlekar, inte ett decimaltal.
+  if (/^\d+(,\d+){2,}$/.test(txt)) txt = txt.replace(/,/g, ", ");
   const enhet = v.unit ?? ENHET_UR_NYCKEL.find(([m]) => m.test(key))?.[1] ?? null;
   if (enhet && /\d$/.test(txt) && !txt.toLowerCase().endsWith(enhet.toLowerCase())) txt += " " + enhet;
   return txt;

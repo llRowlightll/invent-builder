@@ -33,6 +33,17 @@ const ORD: [RegExp, en: string, de: string, es: string][] = [
   [/\boch\b/g, "and", "und", "y"],
 ];
 
+/**
+ * Våra engelska katalogord i samma anteckningar. Tillverkarens titel före dem
+ * ("SMC ISO Cylinder CP96 Series") är dokumentets namn och står kvar.
+ */
+const ENGELSKA: [RegExp, sv: string, de: string, es: string][] = [
+  [/\b(SMC [A-Z0-9][\w/-]*) catalogue\b/g, "$1-katalog", "$1-Katalog", "catálogo $1"],
+  [/\bcatalogue pages\b/g, "katalogsidor", "Katalogseiten", "páginas de catálogo"],
+  [/\bcatalogue page\b/g, "katalogsida", "Katalogseite", "página de catálogo"],
+  [/\bpages\b/g, "sidor", "Seiten", "páginas"],
+];
+
 export function kallnamn(anteckning: string, locale: string): string | null {
   const ren = anteckning
     .replace(/\s*knowledge_chunks\s+\S+/gi, "")
@@ -55,6 +66,10 @@ export function kallnamn(anteckning: string, locale: string): string | null {
   if (locale !== "sv") {
     const i = locale === "de" ? 2 : locale === "es" ? 3 : 1;
     for (const rad of ORD) namn = namn.replace(rad[0], rad[i]);
+  }
+  if (locale !== "en") {
+    const i = locale === "de" ? 2 : locale === "es" ? 3 : 1;
+    for (const rad of ENGELSKA) namn = namn.replace(rad[0], rad[i] as string);
   }
   return namn.charAt(0).toUpperCase() + namn.slice(1);
 }

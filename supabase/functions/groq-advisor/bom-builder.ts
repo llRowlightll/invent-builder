@@ -11,6 +11,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { passandeGivare, valjAndlagesgivare } from "./givare.ts";
+import { fabrikatsnamnAv } from "./fabrikat.ts";
 import { basta, gangaAv, gangstorlek, normGanga, slangOdAv, stammer } from "./porter.ts";
 import { provaGripkraft, provaSpanning, provaTryck, SPANNINGSSATTA, TRYCKSATTA, type Kontroll, type Spanning, provaIp } from "./kontroller.ts";
 import { kravtextPaSprak } from "./kravstatus-sprak.ts";
@@ -931,7 +932,7 @@ export function buildMandatoryBomRows(ctx: BomCtx): BomRow[] {
           : pick(locale, stepperMotor
               ? { sv: "Stegmotor", en: "Stepper motor", de: "Schrittmotor", es: "Motor paso a paso" }
               : { sv: "Servomotor", en: "Servo motor", de: "Servomotor", es: "Servomotor" }),
-        reason: `${motorMatch!.name} (${motorMatch!.brand}) — ` + (isVerticalLoad
+        reason: `${motorMatch!.name} (${fabrikatsnamnAv(motorMatch!.brand ?? "")}) — ` + (isVerticalLoad
           ? pick(locale, {
               sv: "OBLIGATORISK för vertikal elektrisk axel — beställ med integrerad hållbroms som håller lasten vid strömavbrott/nödstopp.",
               en: "MANDATORY for a vertical electric axis — order with integrated holding brake to keep the load on power loss/E-stop.",
@@ -993,7 +994,7 @@ export function buildMandatoryBomRows(ctx: BomCtx): BomRow[] {
   if (isElectric) {
     const driveMatch = findCatalogProductByType("servo-drive", brandSorted);
     const sameBrandDrive = !!driveMatch && !!primaryBrand && driveMatch.brand?.toLowerCase() === primaryBrand;
-    const bU = primaryBrand ? primaryBrand.toUpperCase() : "";
+    const bU = primaryBrand ? fabrikatsnamnAv(primaryBrand) : "";
     const stepperDrive = !!driveMatch && /steg|stepper/i.test(`${driveMatch.name} ${driveMatch.sku}`);
     rows.push({
       sku: sameBrandDrive ? driveMatch!.sku : "SPECIFY", quantity: uc * elAxlar,
@@ -1002,7 +1003,7 @@ export function buildMandatoryBomRows(ctx: BomCtx): BomRow[] {
         ? { sv: "Stegmotordrivare (drivsteg)", en: "Stepper drive (driver)", de: "Schrittmotortreiber (Endstufe)", es: "Controlador de motor paso a paso" }
         : { sv: "Servodrivare (drivsteg)", en: "Servo drive (amplifier)", de: "Servoantrieb (Endstufe)", es: "Accionamiento servo (amplificador)" }),
       reason: sameBrandDrive
-        ? `${driveMatch!.name} (${driveMatch!.brand}). ` + pick(locale, {
+        ? `${driveMatch!.name} (${fabrikatsnamnAv(driveMatch!.brand ?? "")}). ` + pick(locale, {
             sv: "Driver och styr motorn — matcha effekt/spänning mot axeln; ange styrgränssnitt (step/dir eller fältbuss).",
             en: "Drives and controls the motor — match power/voltage to the axis; specify control interface (step/dir or fieldbus).",
             de: "Treibt und steuert den Motor — Leistung/Spannung auf die Achse abstimmen; Steuerschnittstelle angeben (Step/Dir oder Feldbus).",
@@ -1780,10 +1781,10 @@ export function buildMandatoryBomRows(ctx: BomCtx): BomRow[] {
         role: pick(locale, { sv: `Aktuator — ${axLabel}-axel`, en: `Actuator — ${axLabel}-axis`, de: `Aktuator — ${axLabel}-Achse`, es: `Actuador — eje ${axLabel}` }),
         reason: axMatch
           ? pick(locale, {
-              sv: `${ax.stroke > 0 ? ax.stroke + " mm slag — " : ""}${axMatch.name} (${axMatch.brand}). Samma drivtyp/spänning som primäraxeln; konfigurera slaglängd och fäste för ${axLabel}-axeln.${borrTxt}`,
-              en: `${ax.stroke > 0 ? ax.stroke + " mm stroke — " : ""}${axMatch.name} (${axMatch.brand}). Same drive type/voltage as the primary axis; configure stroke and mounting for the ${axLabel}-axis.${borrTxtEn}`,
-              de: `${ax.stroke > 0 ? ax.stroke + " mm Hub — " : ""}${axMatch.name} (${axMatch.brand}). Gleicher Antriebstyp/Spannung wie die Primärachse; Hub und Befestigung für die ${axLabel}-Achse konfigurieren.`,
-              es: `${ax.stroke > 0 ? ax.stroke + " mm de carrera — " : ""}${axMatch.name} (${axMatch.brand}). Mismo tipo de accionamiento/tensión que el eje primario; configure la carrera y el montaje para el eje ${axLabel}.`,
+              sv: `${ax.stroke > 0 ? ax.stroke + " mm slag — " : ""}${axMatch.name} (${fabrikatsnamnAv(axMatch.brand ?? "")}). Samma drivtyp/spänning som primäraxeln; konfigurera slaglängd och fäste för ${axLabel}-axeln.${borrTxt}`,
+              en: `${ax.stroke > 0 ? ax.stroke + " mm stroke — " : ""}${axMatch.name} (${fabrikatsnamnAv(axMatch.brand ?? "")}). Same drive type/voltage as the primary axis; configure stroke and mounting for the ${axLabel}-axis.${borrTxtEn}`,
+              de: `${ax.stroke > 0 ? ax.stroke + " mm Hub — " : ""}${axMatch.name} (${fabrikatsnamnAv(axMatch.brand ?? "")}). Gleicher Antriebstyp/Spannung wie die Primärachse; Hub und Befestigung für die ${axLabel}-Achse konfigurieren.`,
+              es: `${ax.stroke > 0 ? ax.stroke + " mm de carrera — " : ""}${axMatch.name} (${fabrikatsnamnAv(axMatch.brand ?? "")}). Mismo tipo de accionamiento/tensión que el eje primario; configure la carrera y el montaje para el eje ${axLabel}.`,
             })
           : pick(locale, {
               sv: `Ingen exakt katalogmatch för ${axLabel}-axeln (${ax.stroke > 0 ? ax.stroke + " mm" : "okänt slag"}) — begär offert så specar vi rätt ${isElectric ? "elektrisk axel" : "cylinder"} (gissa inte ihop en lösning).`,
@@ -2237,12 +2238,13 @@ function satteVerifiering(rows: BomRow[], ctx: BomCtx): void {
     if (r.kind === "sensor" && primaryBrand) {
       const givarFabrikat = fabrikatAv(r.sku);
       if (givarFabrikat && givarFabrikat !== primaryBrand) {
+        const givare = fabrikatsnamnAv(givarFabrikat), cylinder = fabrikatsnamnAv(primaryBrand);
         r.verifiering = "kraver_verifiering";
         r.verifieringsskal = pick(locale, {
-          sv: `Givaren är ${givarFabrikat}, cylindern ${primaryBrand}. Spårtyp, spårdimension, magnettyp och montering är inte verifierade mot varandra — kontrollera mot databladen eller välj en givare från ${primaryBrand}.`,
-          en: `The sensor is ${givarFabrikat}, the cylinder ${primaryBrand}. Groove type, groove dimension, magnet type and mounting are not verified against each other — check the datasheets or choose a ${primaryBrand} sensor.`,
-          de: `Der Sensor ist ${givarFabrikat}, der Zylinder ${primaryBrand}. Nutform, Nutmaß, Magnettyp und Montage sind nicht gegeneinander verifiziert — Datenblätter prüfen oder einen ${primaryBrand}-Sensor wählen.`,
-          es: `El sensor es ${givarFabrikat} y el cilindro ${primaryBrand}. Tipo de ranura, dimensión, tipo de imán y montaje no están verificados entre sí — compruebe las hojas de datos o elija un sensor ${primaryBrand}.`,
+          sv: `Givaren är ${givare}, cylindern ${cylinder}. Spårtyp, spårdimension, magnettyp och montering är inte verifierade mot varandra — kontrollera mot databladen eller välj en givare från ${cylinder}.`,
+          en: `The sensor is ${givare}, the cylinder ${cylinder}. Groove type, groove dimension, magnet type and mounting are not verified against each other — check the datasheets or choose a ${cylinder} sensor.`,
+          de: `Der Sensor ist ${givare}, der Zylinder ${cylinder}. Nutform, Nutmaß, Magnettyp und Montage sind nicht gegeneinander verifiziert — Datenblätter prüfen oder einen ${cylinder}-Sensor wählen.`,
+          es: `El sensor es ${givare} y el cilindro ${cylinder}. Tipo de ranura, dimensión, tipo de imán y montaje no están verificados entre sí — compruebe las hojas de datos o elija un sensor ${cylinder}.`,
         });
         continue;
       }
