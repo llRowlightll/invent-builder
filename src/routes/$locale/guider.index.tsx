@@ -2,7 +2,7 @@ import { oversatt } from "@/lib/oversatt";
 import { sidMeta } from "@/lib/sidmeta";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { makeT, type Locale } from "@/lib/i18n";
-import { GUIDES } from "@/lib/guides";
+import { GUIDES, guidetext } from "@/lib/guides";
 import { SITE, hreflangLinks } from "@/lib/site";
 
 export const Route = createFileRoute("/$locale/guider/")({
@@ -33,8 +33,8 @@ function GuidesIndex() {
             params={{ locale, slug: g.slug } as never}
             className="block rounded-xl border border-border p-5 hover:border-info hover:bg-surface-alt/40 transition"
           >
-            <h2 className="text-lg font-semibold text-foreground">{oversatt(locale, g.title.sv, g.title.en)}</h2>
-            <p className="mt-1 text-sm text-muted-foreground leading-relaxed">{oversatt(locale, g.metaDescription.sv, g.metaDescription.en)}</p>
+            <h2 className="text-lg font-semibold text-foreground">{guidetext(locale, g.title)}</h2>
+            <p className="mt-1 text-sm text-muted-foreground leading-relaxed">{guidetext(locale, g.metaDescription)}</p>
           </Link>
         ))}
       </div>
