@@ -1,10 +1,15 @@
 /**
  * Buying guides — long-tail SEO + lead magnet. Each guide is real engineering
- * guidance that ends in a call to the AI advisor / configurator. Bilingual
- * (sv primary market, en covers en/de/es). Rendered SSR by guider.$slug.tsx.
+ * guidance that ends in a call to the AI advisor / configurator. Swedish and
+ * English here; German and Spanish in oversattningar-guider.ts, keyed on the
+ * English text. Rendered SSR by guider.$slug.tsx.
  */
+import { oversatt } from "./oversatt.ts";
+import { ORDLISTA_GUIDER } from "./oversattningar-guider.ts";
 
 export type Bi = { sv: string; en: string };
+/** Guidetexten på besökarens språk. */
+export const guidetext = (locale: string, t: Bi): string => oversatt(locale, t.sv, t.en, undefined, ORDLISTA_GUIDER);
 export type GuideSection = { h: Bi; p: Bi[] };
 export type FaqItem = { q: Bi; a: Bi };
 export type Guide = {
@@ -437,7 +442,7 @@ export const GUIDES: Guide[] = [
     slug: "valja-ratt-gripdon",
     title: {
       sv: "Välja rätt gripdon: mekanisk gripper eller vakuum?",
-      en: "Choosing the right end effector: mechanical gripper or vacuum?",
+      en: "Choosing a gripper: mechanical or vacuum?",
     },
     metaDescription: {
       sv: "Mekanisk gripklo eller vakuumgrip? Så väljer du teknik, dimensionerar gripkraft eller vakuumkraft med säkerhetsmarginal, och när du behöver högre luftflöde.",

@@ -1,6 +1,6 @@
 import { oversatt } from "@/lib/oversatt";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { getGuide, GUIDES } from "@/lib/guides";
+import { getGuide, GUIDES, guidetext } from "@/lib/guides";
 import { SITE, hreflangLinks } from "@/lib/site";
 
 export const Route = createFileRoute("/$locale/guider/$slug")({
@@ -8,17 +8,18 @@ export const Route = createFileRoute("/$locale/guider/$slug")({
   // Titel och beskrivning går den här vägen, så att guidernas text (46 kB)
   // bara laddas av den som öppnar en guide.
   loader: async ({ params }) => {
-    const g = (await import("@/lib/guides")).getGuide(params.slug);
+    const { getGuide, guidetext } = await import("@/lib/guides");
+    const g = getGuide(params.slug);
     if (!g) throw notFound();
-    return { title: g.title, metaDescription: g.metaDescription };
+    return { title: guidetext(params.locale, g.title), metaDescription: guidetext(params.locale, g.metaDescription) };
   },
   head: ({ params, loaderData: g }) => {
     const p = params as { slug: string; locale: string };
     if (!g) return { meta: [{ title: "Guide — Maskinval" }] };
     return {
       meta: [
-        { title: `${oversatt(p.locale, g.title.sv, g.title.en)} — Maskinval` },
-        { name: "description", content: oversatt(p.locale, g.metaDescription.sv, g.metaDescription.en) },
+        { title: `${g.title} — Maskinval` },
+        { name: "description", content: g.metaDescription },
       ],
       links: [
         { rel: "canonical", href: `${SITE}/${p.locale}/guider/${p.slug}` },
@@ -45,12 +46,12 @@ function GuidePage() {
     );
   }
 
-  const title = oversatt(locale, g.title.sv, g.title.en);
+  const title = guidetext(locale, g.title);
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Article",
     headline: title,
-    description: oversatt(locale, g.metaDescription.sv, g.metaDescription.en),
+    description: guidetext(locale, g.metaDescription),
     inLanguage: locale,
     author: { "@type": "Organization", name: "Maskinval", url: SITE },
     publisher: { "@type": "Organization", name: "Maskinval", url: SITE },
@@ -64,8 +65,8 @@ function GuidePage() {
     "@type": "FAQPage",
     mainEntity: g.faq.map((f) => ({
       "@type": "Question",
-      name: oversatt(locale, f.q.sv, f.q.en),
-      acceptedAnswer: { "@type": "Answer", text: oversatt(locale, f.a.sv, f.a.en) },
+      name: guidetext(locale, f.q),
+      acceptedAnswer: { "@type": "Answer", text: guidetext(locale, f.a) },
     })),
   } : null;
 
@@ -80,7 +81,7 @@ function GuidePage() {
         ← {oversatt(locale, "Alla guider", "All guides")}
       </Link>
       <h1 className="mt-6 text-3xl font-semibold tracking-tight text-foreground">{title}</h1>
-      <p className="mt-3 text-base text-foreground/80 leading-relaxed">{oversatt(locale, g.intro.sv, g.intro.en)}</p>
+      <p className="mt-3 text-base text-foreground/80 leading-relaxed">{guidetext(locale, g.intro)}</p>
       {/* Guiderna med formler får räknaren intill: samma formler, egna tal. */}
       {(g.slug === "dimensionera-pneumatikcylinder" || g.slug === "berakna-luftforbrukning" || g.slug === "cylinder-for-vertikal-last") && (
         <Link
@@ -95,9 +96,9 @@ function GuidePage() {
       <div className="mt-8 space-y-8">
         {g.sections.map((s, i) => (
           <section key={i}>
-            <h2 className="text-xl font-semibold tracking-tight text-foreground">{oversatt(locale, s.h.sv, s.h.en)}</h2>
+            <h2 className="text-xl font-semibold tracking-tight text-foreground">{guidetext(locale, s.h)}</h2>
             {s.p.map((par, j) => (
-              <p key={j} className="mt-2 text-sm text-foreground/80 leading-relaxed">{oversatt(locale, par.sv, par.en)}</p>
+              <p key={j} className="mt-2 text-sm text-foreground/80 leading-relaxed">{guidetext(locale, par)}</p>
             ))}
           </section>
         ))}
@@ -111,8 +112,8 @@ function GuidePage() {
           <div className="mt-4 space-y-4">
             {g.faq.map((f, i) => (
               <div key={i}>
-                <h3 className="text-sm font-semibold text-foreground">{oversatt(locale, f.q.sv, f.q.en)}</h3>
-                <p className="mt-1 text-sm text-foreground/80 leading-relaxed">{oversatt(locale, f.a.sv, f.a.en)}</p>
+                <h3 className="text-sm font-semibold text-foreground">{guidetext(locale, f.q)}</h3>
+                <p className="mt-1 text-sm text-foreground/80 leading-relaxed">{guidetext(locale, f.a)}</p>
               </div>
             ))}
           </div>
@@ -120,7 +121,7 @@ function GuidePage() {
       )}
 
       <div className="mt-10 rounded-xl border border-info/30 bg-info/5 p-5">
-        <p className="text-sm text-foreground/90 leading-relaxed">{oversatt(locale, g.cta.sv, g.cta.en)}</p>
+        <p className="text-sm text-foreground/90 leading-relaxed">{guidetext(locale, g.cta)}</p>
         {g.ctaTo === "advisor" ? (
           <Link to="/$locale/advisor" params={{ locale }} search={{ q: undefined }} className="mt-3 inline-block text-sm px-4 py-2 rounded-md bg-info text-primary-foreground hover:opacity-90 transition">
             {oversatt(locale, "Öppna AI-rådgivaren →", "Open the AI advisor →")}
@@ -137,7 +138,7 @@ function GuidePage() {
         <div className="mt-3 grid gap-2">
           {GUIDES.filter((x) => x.slug !== g.slug).map((x) => (
             <Link key={x.slug} to="/$locale/guider/$slug" params={{ locale, slug: x.slug } as never} className="text-sm text-info hover:underline">
-              {oversatt(locale, x.title.sv, x.title.en)}
+              {guidetext(locale, x.title)}
             </Link>
           ))}
         </div>

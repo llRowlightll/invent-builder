@@ -189,7 +189,7 @@ export const ORDLISTA: Ordlista = {
   "linear module": ["Linearmodul", "módulo lineal"],
   "valve": ["Ventil", "válvula"],
   "rotary actuator": ["Schwenkantrieb", "actuador giratorio"],
-  "valve terminal": ["Ventilinsel", "isla de válvulas"],
+  "valve terminal": ["Ventilinsel", "terminal de válvulas"],
   "vacuum component": ["Vakuumkomponente", "componente de vacío"],
   "shock absorber": ["Stoßdämpfer", "amortiguador"],
   "push-in fitting": ["Steckverschraubung", "racor instantáneo"],
