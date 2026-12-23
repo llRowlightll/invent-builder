@@ -13,6 +13,8 @@
  */
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { skickaMejl } from "../_shared/notify.ts";
+import { valjSprak } from "../_shared/sprak.ts";
+import { visatNamn, type Produktnamn } from "../_shared/visatnamn.ts";
 import { borSkickas, byggMejl, idempotensnyckel, type Handelse, type Resa } from "./mejl.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -36,9 +38,12 @@ Deno.serve(async (req) => {
   const { data: order } = await db.from("orders").select("id, customer_email, rfq_id").eq("id", orderId).maybeSingle();
   if (!order?.customer_email) return svar({ ok: true, hoppade: "ingen order eller ingen e-post" });
 
-  if (handelse === "mottagen" && order.rfq_id) {
-    const { data: rfq } = await db.from("rfqs").select("intent").eq("id", order.rfq_id).maybeSingle();
-    if (rfq && rfq.intent !== "order") return svar({ ok: true, hoppade: "offertaccepten har redan mejlats" });
+  // Språket kunden läste sajten på sparas på förfrågan som blev ordern.
+  const { data: rfq } = order.rfq_id
+    ? await db.from("rfqs").select("intent, locale").eq("id", order.rfq_id).maybeSingle()
+    : { data: null };
+  if (handelse === "mottagen" && rfq && rfq.intent !== "order") {
+    return svar({ ok: true, hoppade: "offertaccepten har redan mejlats" });
   }
 
   const { data: resa, error } = await db.rpc("orderns_resa", { p_order_id: orderId });
@@ -46,7 +51,14 @@ Deno.serve(async (req) => {
   const r = resa as Resa;
   if (!borSkickas(r, handelse, shipmentId)) return svar({ ok: true, hoppade: "händelsen har inte inträffat" });
 
-  const { amne, html } = byggMejl(r, handelse, orderId, shipmentId);
+  const sprak = valjSprak(rfq?.locale);
+  const { data: produkter } = await db.from("products").select("sku, name, name_en").in("sku", r.rader.map((x) => x.sku));
+  const medSku = new Map((produkter ?? []).map((p) => [p.sku as string, p as Produktnamn]));
+  for (const x of [...r.rader, ...r.forsandelser.flatMap((f) => f.rader ?? [])]) {
+    x.name = visatNamn(x.name, medSku.get(x.sku), sprak);
+  }
+
+  const { amne, html } = byggMejl(r, handelse, orderId, shipmentId, sprak);
   const ut = await skickaMejl({
     kind: "order_resa",
     to: order.customer_email,

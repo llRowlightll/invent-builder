@@ -436,6 +436,7 @@ export type Database = {
           created_at: string | null
           description: string
           id: string
+          locale: string | null
           order_ref: string | null
           resolution_note: string | null
           sku: string | null
@@ -452,6 +453,7 @@ export type Database = {
           created_at?: string | null
           description: string
           id?: string
+          locale?: string | null
           order_ref?: string | null
           resolution_note?: string | null
           sku?: string | null
@@ -468,6 +470,7 @@ export type Database = {
           created_at?: string | null
           description?: string
           id?: string
+          locale?: string | null
           order_ref?: string | null
           resolution_note?: string | null
           sku?: string | null
@@ -2241,6 +2244,7 @@ export type Database = {
           intent: string
           internal_notes: string | null
           label_url: string | null
+          locale: string | null
           message: string | null
           org_number: string | null
           po_number: string | null
@@ -2280,6 +2284,7 @@ export type Database = {
           intent?: string
           internal_notes?: string | null
           label_url?: string | null
+          locale?: string | null
           message?: string | null
           org_number?: string | null
           po_number?: string | null
@@ -2319,6 +2324,7 @@ export type Database = {
           intent?: string
           internal_notes?: string | null
           label_url?: string | null
+          locale?: string | null
           message?: string | null
           org_number?: string | null
           po_number?: string | null
