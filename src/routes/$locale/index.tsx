@@ -15,8 +15,8 @@ import type { ProductRow } from "@/lib/types";
 // Bakgrunden visar en märkeslös linjäraktuator. Fram till 2026-10-05 stod en
 // Siemens-drivenhet med två synliga logotyper bredvid den -- ett fabrikat
 // Maskinval inte säljer. Bilden är beskuren så att bara aktuatorn är kvar.
-import heroImg from "@/assets/hero-industrial.jpg";
-import featureImg from "@/assets/feature-component.jpg";
+import heroImg from "@/assets/hero-industrial.webp";
+import featureImg from "@/assets/feature-component.webp";
 import { getProductImage, getCategoryImage } from "@/lib/product-images";
 import { SITE, hreflangLinks } from "@/lib/site";
 import { EditableText } from "@/components/EditableText";
@@ -45,6 +45,9 @@ export const Route = createFileRoute("/$locale/")({
       links: [
         { rel: "canonical", href: canonical },
         ...hreflangLinks(),
+        // Största ytan på startsidan. Som bakgrund i en stil upptäcks bilden
+        // först när stilmallen lästs, och då låg den efter skripten i kön.
+        { rel: "preload", as: "image", type: "image/webp", href: heroImg, fetchPriority: "high" },
       ],
     };
   },

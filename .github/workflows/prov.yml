@@ -1,0 +1,85 @@
+name: Prov
+
+# Varje ändring provas hos GitHub innan den slås ihop. Sajtens prov kördes bara
+# på ägarens dator, och där fastnade byggena när flera chattar byggde samtidigt
+# (2027-01-01). Inga hemligheter behövs: bygget läser de publika nycklarna i .env.
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prov-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  enhetsprov:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: denoland/setup-deno@v2
+      - run: deno test -q --parallel --no-lock --node-modules-dir=none --allow-read --allow-env --allow-net --allow-write tests/
+
+  typer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+
+  sidor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: efter
+      - uses: actions/checkout@v5
+        with:
+          path: fore
+          ref: main
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: efter/package-lock.json
+
+      - name: Bygg före och efter
+        run: |
+          bygg() { (cd "$1" && npm ci --silent && npm run build) > "$1.log" 2>&1; }
+          bygg fore & a=$!
+          bygg efter & b=$!
+          wait $a || { tail -30 fore.log; exit 1; }
+          wait $b || { tail -30 efter.log; exit 1; }
+          grep -hE "index-.*gzip" efter.log || true
+
+      - name: Starta båda
+        run: |
+          (cd fore && nohup npx vite preview --port 5171 --strictPort > ../fore-visning.log 2>&1 &)
+          (cd efter && nohup npx vite preview --port 5172 --strictPort > ../efter-visning.log 2>&1 &)
+          for p in 5171 5172; do
+            for i in $(seq 90); do curl -sf -o /dev/null "http://localhost:$p/sv" && break; sleep 1; done
+            curl -sf -o /dev/null "http://localhost:$p/sv" || { tail -20 ./*-visning.log; exit 1; }
+          done
+
+      - name: Samma innehåll som förut?
+        shell: bash
+        run: python3 efter/scripts/sidjamforelse.py http://localhost:5171 http://localhost:5172 | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Fel i webbläsaren?
+        if: always()
+        shell: bash
+        run: node efter/scripts/webblasarprov.mjs fel http://localhost:5172 | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Laddningstid på mobil
+        if: always()
+        shell: bash
+        run: node efter/scripts/webblasarprov.mjs matt http://localhost:5171 http://localhost:5172 | tee -a "$GITHUB_STEP_SUMMARY"
