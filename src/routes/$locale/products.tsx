@@ -19,7 +19,7 @@ import { beskrivning } from "@/lib/beskrivning";
 import { produktnamn } from "@/lib/produktnamn";
 import { specEtikett, specVarde, synligaSpecar } from "@/lib/spec-format";
 import { arEnskiltVarde, arFamiljepost, SERIE_TEXT, uppTill } from "@/lib/serie";
-import { matcharFraga } from "@/lib/sokord";
+import { matcharArtikel, relevans } from "@/lib/sokord";
 import { cylinderstandard, harBorrning } from "@/lib/likvardiga";
 import { logga } from "@/lib/matning";
 import { FileText } from "lucide-react";
@@ -358,6 +358,9 @@ function ProductsPage() {
     return /^[a-z]{2,}\d*$/i.test(forsta) ? forsta.toLowerCase() : null;
   }
 
+  const traffar = (p: ProductRow, haystack: string, fraga: string) =>
+    matcharArtikel(haystack, fraga, { category: p.category, specs: p.specs, arSerie: arFamiljepost(p) }, harBorrning);
+
   const { rader: filtered, familjefall, borrFacett, stdFacett } = useMemo(() => {
     if (!items) return { rader: [] as ProductRow[], familjefall: null as string | null, borrFacett: [] as [number, number][], stdFacett: [] as [string, number][] };
 
@@ -395,7 +398,7 @@ function ProductsPage() {
         const haystack = [p.sku, p.name, p.name_en ?? "", p.brand.name, p.category.name, categoryName(p.category.slug, "sv", p.category.name), p.description ?? "", p.description_en ?? ""]
           .join(" ");
         // Varje ord ska finnas (med svenska synonymer) -- se sokord.ts.
-        const matches = searchTerms.some((term) => matcharFraga(haystack, term));
+        const matches = searchTerms.some((term) => traffar(p, haystack, term));
         if (!matches) return false;
       }
 
@@ -404,7 +407,7 @@ function ProductsPage() {
       if (!aiResult && ql) {
         const haystack = [p.sku, p.name, p.name_en ?? "", p.brand.name, p.category.name, categoryName(p.category.slug, "sv", p.category.name), p.description ?? "", p.description_en ?? ""]
           .join(" ");
-        if (!matcharFraga(haystack, ql)) return false;
+        if (!traffar(p, haystack, ql)) return false;
       }
 
       return true;
@@ -448,6 +451,13 @@ function ProductsPage() {
         rader: [...base].sort((a, b) => (rankMap.get(a.sku) ?? 9999) - (rankMap.get(b.sku) ?? 9999)),
         familjefall, borrFacett, stdFacett,
       };
+    }
+    if (sokt && !aiResult) {
+      // Bäst träff först; inom samma nivå står ordningen kvar (det som går att köpa nu).
+      const niva = new Map(base.map((p) => [p.sku, relevans(
+        [p.sku, p.name, p.name_en ?? "", p.brand.name, p.category.name, categoryName(p.category.slug, "sv", p.category.name)].join(" "),
+        sokt, { sku: p.sku, category: p.category, specs: p.specs, arSerie: arFamiljepost(p) }, harBorrning)]));
+      base = [...base].sort((a, b) => niva.get(a.sku)! - niva.get(b.sku)!);
     }
     return { rader: base, familjefall, borrFacett, stdFacett };
   }, [items, q, brands, cats, grades, borr, stds, aiResult]);
