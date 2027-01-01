@@ -129,3 +129,18 @@ Deno.test("ett intervall som ryms i ett annat skrivs inte ut", () => {
   assertEquals(borrText(borrningar("8–25 (STD); 16–25 (TP twin-rod)")), "Ø8–25");
   assertEquals(borrText(borrningar("8,10,12")), "Ø8, 10, 12");
 });
+
+Deno.test("bland syskon i samma serie går närmaste slag först, och samma slag skrivs ut", () => {
+  const rad = (sku: string, brand: string, slag: string) => ({
+    id: sku, sku, name: `${sku} ISO 15552-cylinder`, description: null, family: brand === "smc" ? "CP96" : "PRA",
+    brand: { slug: brand, name: brand.toUpperCase() }, category: { slug: "cylinder", name: "Cylinder" },
+    specs: { standard: { value: "ISO 15552", unit: null }, bore_mm: { value: "32", unit: "mm" }, stroke_mm: { value: slag, unit: "mm" } },
+  }) as never;
+  const egen = rad("CP96SDB32-100C", "smc", "100");
+  const lika = likvardigaCylindrar(egen, [egen, rad("0822120001", "aventics", "25"), rad("0822120004", "aventics", "100"), rad("0822120009", "aventics", "320")])!;
+  assertEquals(lika.map((x) => x.p.sku), ["0822120004"]);
+  assertEquals(lika[0].etikett.sv, "Samma standard (ISO 15552), samma borrning Ø32, samma slag 100 mm");
+  const nara = likvardigaCylindrar(egen, [egen, rad("0822120001", "aventics", "25"), rad("0822120005", "aventics", "125")])!;
+  assertEquals(nara[0].p.sku, "0822120005");
+  assertEquals(nara[0].etikett.sv, "Samma standard (ISO 15552), samma borrning Ø32");
+});

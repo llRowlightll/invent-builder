@@ -2,6 +2,17 @@ import type { Ordlista } from "./oversatt.ts";
 
 /** Tyska och spanska för texterna i oversatt(). Nyckeln är den engelska texten. */
 export const ORDLISTA: Ordlista = {
+  "Force and air consumption": ["Kraft und Luftverbrauch", "Fuerza y consumo de aire"],
+  "Force, extend": ["Kraft, Ausfahren", "Fuerza, salida"],
+  "Force, retract": ["Kraft, Einfahren", "Fuerza, entrada"],
+  "To size with, extend": ["Rechenwert, Ausfahren", "Valor de cálculo, salida"],
+  "At 6 bar, Ø{0} lifts about {1} kg vertically with a safety factor of 2.": ["Bei 6 bar hebt Ø{0} senkrecht etwa {1} kg mit Sicherheitsfaktor 2.", "A 6 bar, Ø{0} eleva unos {1} kg en vertical con un factor de seguridad de 2."],
+  "One double stroke of {0} mm uses {1} standard litres of air at 6 bar.": ["Ein Doppelhub von {0} mm verbraucht bei 6 bar {1} Normliter Luft.", "Una carrera doble de {0} mm consume {1} litros normales de aire a 6 bar."],
+  "Calculated by Maskinval from bore and pressure: force = π/4 · d² · p. To size with is 75% of the theoretical force, to allow for seal friction.": ["Von Maskinval aus Kolbendurchmesser und Druck berechnet: Kraft = π/4 · d² · p. Der Rechenwert ist 75 % der theoretischen Kraft und berücksichtigt die Dichtungsreibung.", "Calculado por Maskinval a partir del diámetro y la presión: fuerza = π/4 · d² · p. El valor de cálculo es el 75 % de la fuerza teórica, por el rozamiento de las juntas."],
+  "Piston rod Ø{0} mm according to the standard.": ["Kolbenstange Ø{0} mm gemäß Norm.", "Vástago de Ø{0} mm según la norma."],
+  "Calculate with your own values": ["Mit eigenen Werten rechnen", "Calcular con sus propios valores"],
+  "Equivalents from other brands": ["Alternativen anderer Hersteller", "Equivalentes de otras marcas"],
+  "The whole {0} series: sizes, prices and ordering code": ["Die ganze Baureihe {0}: Größen, Preise und Bestellcode", "Toda la serie {0}: tamaños, precios y código de pedido"],
   "Copied": ["Kopiert", "Copiado"],
   "Copy": ["Kopieren", "Copiar"],
   "replaced by": ["ersetzt durch", "sustituido por"],

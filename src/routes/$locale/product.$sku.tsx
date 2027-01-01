@@ -1,9 +1,8 @@
 import { oversatt, talsprak } from "@/lib/oversatt";
-import { createFileRoute, Link, notFound, useNavigate, useParams } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound, redirect, useNavigate, useParams } from "@tanstack/react-router";
 import { harLogga } from "@/lib/brand-logos";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { makeT, type Locale } from "@/lib/i18n";
-import { loadCatalog } from "@/lib/catalog";
 import { supabase } from "@/integrations/supabase/client";
 import type { ProductRow } from "@/lib/types";
 import { getProductImage } from "@/lib/product-images";
@@ -17,15 +16,23 @@ import { produktnamn } from "@/lib/produktnamn";
 import { kallor, specEtikett, specVarde, synligaSpecar } from "@/lib/spec-format";
 import { ExternalLink, FileText, Settings } from "lucide-react";
 import { tillverkarlank } from "@/lib/tillverkarlank";
-import { borrEtikett, borrningar, cylinderstandard, likvardigaCylindrar } from "@/lib/likvardiga";
+import { borrningar, cylinderstandard } from "@/lib/likvardiga";
 import { forpackningsText, formatBelopp, inklMoms, prisErbjudande, type PubliktPris } from "@/lib/priser";
 import { tolkaFrakt } from "@/lib/korgpris";
 import { hamtaPublikaPriser } from "@/lib/priser-hamta";
 import { serieGrannar } from "@/lib/lankar";
+import { andraSkrivsatt, tillverkarensNummer } from "@/lib/artikelnummer";
+import { Cylinderfakta } from "@/components/Cylinderfakta";
+import { cylinderfakta } from "@/lib/cylinderfakta";
+import { forstaAktiva, hamtaAlternativ, hamtaKonfigurator, hamtaTillbehor, type Artikellank } from "@/lib/produktsida";
 import { BESKRIVNING_MAX, kortaText, produktTitel } from "@/lib/metatext";
 
 /** En länk till en annan artikel i samma serie (server-renderad). */
 type Granne = { sku: string; namn: string };
+type Laddat = {
+  product: ProductRow | null; pris: PubliktPris | null; serie: Granne[]; frakt: number | null;
+  alternativ: Artikellank[]; tillbehor: Artikellank[]; konfigurator: string | null;
+};
 
 
 const META_ORD: Record<string, { suffix: string; erbjudande: string; komponent: string }> = {
@@ -68,7 +75,7 @@ export const Route = createFileRoute("/$locale/product/$sku")({
         : `${product.brand.name} ${namn}`;
       // Högst ~70 tecken (Bing 2026-12-15: 92–106 tecken var "för långt");
       // artikelnumret bara en gång.
-      title = produktTitel(displayName, sku, ord.suffix);
+      title = produktTitel(displayName, sku, ord.suffix, tillverkarensNummer(product));
       ogTitle = `${displayName} | Maskinval`;
       // Artikelns egen beskrivning först (det som skiljer sidan från de andra
       // 799), sedan erbjudandet. Kortas vid ett ord, inte mitt i.
@@ -114,11 +121,11 @@ export const Route = createFileRoute("/$locale/product/$sku")({
   },
   // Fetch the product server-side (same column set as loadCatalog(), scoped to one
   // SKU) so the page SSRs real content AND the JSON-LD below — a crawler that
-  // doesn't execute JS used to see neither. related/alternatives still load
-  // client-side; "Fler i serien" hämtas här, så att sidan länkar vidare i
+  // doesn't execute JS used to see neither. "Fler i serien" hämtas här, så att sidan länkar vidare i
   // sidans HTML (2026-12-15: produktsidorna länkade inte till en enda annan
-  // artikel, och Google hittade dem bara via sitemapen).
-  loader: async ({ params }): Promise<{ product: ProductRow | null; pris: PubliktPris | null; serie: Granne[]; frakt: number | null }> => {
+  // artikel, och Google hittade dem bara via sitemapen). Sedan 2027-01-01 även
+  // motsvarigheter och tillbehör (produktsida.ts).
+  loader: async ({ params }): Promise<Laddat> => {
     // Priset hämtas samtidigt; det är tomt tills ägaren slagit på "Visa priser".
     const prisLofte = hamtaPublikaPriser([params.sku]);
     // Standardfrakten per order (admin → Inställningar). Visas på sidan och i
@@ -137,8 +144,13 @@ export const Route = createFileRoute("/$locale/product/$sku")({
     // En artikel som inte finns (eller inte är aktiv) ska svara 404, inte
     // 200 med en tom sida -- en "mjuk 404" som Google kan indexera
     // (kritikerrundan 2026-11-18). Ett databasfel är inte en saknad artikel.
-    if (!error && !data) throw notFound();
-    if (error || !data) return { product: null, pris: null, serie: [], frakt: null };
+    if (!error && !data) {
+      // Typskyltens nummer ("RB1006", "smc-rb1006") leder till vårt (SMC-RB1006).
+      const ratt = await forstaAktiva(andraSkrivsatt(params.sku));
+      if (ratt) throw redirect({ to: "/$locale/product/$sku", params: { locale: params.locale, sku: ratt }, statusCode: 301 });
+      throw notFound();
+    }
+    if (error || !data) return { product: null, pris: null, serie: [], frakt: null, alternativ: [], tillbehor: [], konfigurator: null };
     const d = data as unknown as {
       brand_id: string | null; category_id: string | null;
       id: string; sku: string; name: string; name_en: string | null; description: string | null; description_en: string | null; description_de: string | null; description_es: string | null; family: string | null;
@@ -160,6 +172,9 @@ export const Route = createFileRoute("/$locale/product/$sku")({
       image_url: d.image_url, length_mm: d.length_mm, width_mm: d.width_mm, height_mm: d.height_mm,
       specs,
     };
+    const ovrigtLofte = Promise.all([
+      hamtaAlternativ(product, params.locale), hamtaTillbehor(product.id, params.locale), hamtaKonfigurator(product.family),
+    ]);
     // Grannarna i samma serie, annars samma fabrikat och kategori. Ett fel
     // här ska inte fälla sidan -- den visas då utan avsnittet.
     let serie: Granne[] = [];
@@ -181,7 +196,8 @@ export const Route = createFileRoute("/$locale/product/$sku")({
     }
     const pris = (await prisLofte)[d.sku] ?? null;
     const frakt = await fraktLofte;
-    return { product, pris, serie, frakt };
+    const [alternativ, tillbehor, konfigurator] = await ovrigtLofte;
+    return { product, pris, serie, frakt, alternativ, tillbehor, konfigurator };
   },
   component: ProductDetail,
   notFoundComponent: ArtikelSaknas,
@@ -191,87 +207,10 @@ function ProductDetail() {
   const { locale, sku } = Route.useParams();
   // Cast: TanStack's deep generic inference returns `undefined` for this route's
   // loaderData type (head + loader + notFoundComponent), but the loader does run.
-  const { product, pris, serie, frakt } = Route.useLoaderData() as unknown as { product: ProductRow | null; pris: PubliktPris | null; serie: Granne[] | undefined; frakt: number | null | undefined };
+  const { product, pris, serie, frakt, alternativ, tillbehor, konfigurator: configSlug } = Route.useLoaderData() as unknown as Laddat;
   const t = makeT(locale as Locale);
-  const [related, setRelated] = useState<ProductRow[]>([]);
-  const [alternatives, setAlternatives] = useState<ProductRow[]>([]);
-  /** Vad varje alternativ-träff vilar på, per SKU, som färdig text. Visas för kunden -- en
-   *  beräknad likhet är inte en verifierad korsreferens, och att presentera
-   *  det ena som det andra är inte hederligt mot en ingenjör. */
-  const [altBasis, setAltBasis] = useState<Record<string, string>>({});
-  const isSv = locale === "sv";
   const navigate = useNavigate();
   const [addedToCart, setAddedToCart] = useState(false);
-  const [configSlug, setConfigSlug] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!product) return;
-    (async () => {
-      const cat = await loadCatalog();
-      const { data: rels } = await supabase
-        .from("product_relations")
-        .select("related_product_id,relation_type")
-        .eq("product_id", product.id);
-      const relIds = new Set((rels ?? []).map((r) => r.related_product_id));
-      setRelated(cat.filter((p) => relIds.has(p.id)));
-      // Alternativ via get_similar_products(): samma kategori, annat fabrikat,
-      // borrning inom ±10 %, rangordnat på borrnings- och slaglängdsavstånd.
-      //
-      // Ersätter 2026-09-09 en filtrering som tog de sex FÖRSTA i katalogordning
-      // utan någon storlekskontroll alls. Med 325 cylindrar i katalogen blev
-      // resultatet slumpmässigt: för en Norgren Ø80 visades Ø12, Ø25, Ø32, Ø40,
-      // Ø50 och Ø63 som "alternativ". En Ø12 har en fyrtiofjärdedel av kraften
-      // -- arean skalar med diametern i kvadrat. Filtret "annat fabrikat" gav
-      // inte heller något i praktiken, eftersom katalogordningen grupperar per
-      // fabrikat och alla sex därför blev samma märke.
-      const { data: sim } = await supabase.rpc("get_similar_products", {
-        p_sku: product.sku,
-        p_limit: 24,
-      });
-      const bySku = new Map(cat.map((p) => [p.sku, p]));
-      // Kopplingar och slangar har ingen borrning; deras storlek är gänga och
-      // slangdimension. Utan den kontrollen visade en G1/4-koppling för Ø10-
-      // slang sex "jämförbara" kopplingar, varav fem i andra storlekar
-      // (granskning 2026-10-02). Där produkten har måtten krävs samma mått;
-      // de som återstår har då en verklig grund och märks efter den.
-      const MATT = ["thread", "tube_od_mm"] as const;
-      const normalt = (v: unknown) => String(v ?? "").toLowerCase().replace(/\s|mm$|^g(?=\d)/g, "");
-      const egnaMatt = MATT.filter((k) => product.specs[k]?.value);
-      const traffar = (sim ?? [])
-        .map((r) => ({ p: bySku.get(r.sku), basis: r.match_basis as string }))
-        .filter((x): x is { p: ProductRow; basis: string } => !!x.p)
-        .filter((x) => x.basis.startsWith("bore") || egnaMatt.length === 0 ||
-          egnaMatt.every((k) => normalt(x.p.specs[k]?.value) === normalt(product.specs[k]?.value)))
-        .map((x) => (!x.basis.startsWith("bore") && egnaMatt.length > 0 ? { ...x, basis: "dimension" } : x))
-        .slice(0, 6);
-      // Cylindrar: samma typ och en borrning som verkligen finns (se
-      // likvardiga.ts). Övriga: serverns ordning, med en etikett som bara
-      // säger "samma borrning" när den är lika.
-      const cylindrar = likvardigaCylindrar(product, cat);
-      if (cylindrar) {
-        setAlternatives(cylindrar.map((x) => x.p));
-        setAltBasis(Object.fromEntries(cylindrar.map((x) => [x.p.sku, x.etikett[locale as keyof typeof x.etikett] ?? x.etikett.en])));
-      } else {
-        setAlternatives(traffar.map((x) => x.p));
-        setAltBasis(Object.fromEntries(traffar.map((x) => [x.p.sku,
-          x.basis === "dimension"
-            ? (oversatt(locale, "Samma gänga och slangdimension", "Same thread and tube size"))
-            : (x.basis.startsWith("bore") && borrEtikett(product, x.p, locale))
-              || (oversatt(locale, "Samma produkttyp — jämför specifikationerna", "Same product type — compare specs")),
-        ])));
-      }
-      // Show a "Configure" button when this product's family has a configurator.
-      const fam = product.family?.toLowerCase().trim();
-      if (fam) {
-        const { data: cf } = await supabase
-          .from("configurator_families")
-          .select("slug")
-          .eq("slug", fam)
-          .maybeSingle();
-        if (cf?.slug) setConfigSlug(cf.slug);
-      }
-    })();
-  }, [sku, product]);
 
   if (!product) throw notFound();
 
@@ -286,6 +225,8 @@ function ProductDetail() {
   const kolumnrader = ([["ip_rating", product.ip_rating], ["fieldbus", product.fieldbus], ["voltage", product.voltage]] as const)
     .filter((r): r is typeof r & [string, string] => !!r[1] && !product.specs[r[0]]);
   const canonicalUrl = `${SITE}/${locale}/product/${encodeURIComponent(sku)}`;
+  const mpn = tillverkarensNummer(product);
+  const fakta = cylinderfakta(product);
 
   const breadcrumbSchema = {
     "@context": "https://schema.org",
@@ -302,6 +243,9 @@ function ProductDetail() {
     "@type": "Product",
     name: produktnamn(product, locale),
     sku: product.sku,
+    // Tillverkarens nummer plus fabrikatet är det Google parar ihop en artikel
+    // med. Saknas för serier och för våra egna beteckningar.
+    ...(mpn && { mpn }),
     description: beskrivning(product, locale) ?? `${produktnamn(product, locale)} — ${product.brand.name} ${categoryName(product.category.slug, locale, product.category.name)}`,
     brand: { "@type": "Brand", name: product.brand.name },
     category: categoryName(product.category.slug, locale, product.category.name),
@@ -515,6 +459,8 @@ function ProductDetail() {
         </section>
       )}
 
+      {fakta && <Cylinderfakta fakta={fakta} locale={locale} />}
+
       {(serie?.length ?? 0) > 0 && (
         <section className="mt-10">
           <h2 className="text-sm font-semibold uppercase tracking-[0.18em] text-muted-foreground mb-3">
@@ -536,25 +482,34 @@ function ProductDetail() {
               </li>
             ))}
           </ul>
+          {configSlug && product.family && (
+            <Link
+              to="/$locale/configurator/$family"
+              params={{ locale, family: configSlug }}
+              className="mt-3 inline-flex text-sm font-medium text-info hover:underline"
+            >
+              {oversatt(locale, "Hela serien {0}: storlekar, priser och beställningskod", "The whole {0} series: sizes, prices and ordering code", [`${product.brand.name} ${product.family.toUpperCase()}`])} →
+            </Link>
+          )}
         </section>
       )}
 
-      {related.length > 0 && (
+      {tillbehor.length > 0 && (
         <section className="mt-10">
           <h2 className="text-sm font-semibold uppercase tracking-[0.18em] text-muted-foreground mb-3">
             {t("productPage.accessoriesRelated")}
           </h2>
           <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {related.map((r) => <ProductMini key={r.id} p={r} locale={locale} />)}
+            {tillbehor.map((r) => <ArtikelKort key={r.sku} r={r} locale={locale} />)}
           </ul>
         </section>
       )}
 
-      {alternatives.length > 0 && (
+      {alternativ.length > 0 && (
         <section className="mt-10">
-          <div className="flex items-center justify-between mb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
             <h2 className="text-sm font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-              {t("nav.compare")} — {categoryName(product.category.slug, locale, product.category.name)}
+              {oversatt(locale, "Motsvarigheter i andra fabrikat", "Equivalents from other brands")}
             </h2>
             <div className="flex flex-wrap justify-end gap-2">
               {product.category.slug === "cylinder" && (
@@ -569,7 +524,8 @@ function ProductDetail() {
               <Link
                 to="/$locale/compare"
                 params={{ locale }}
-                search={{ skus: [product.sku, ...alternatives.slice(0, 3).map((a) => a.sku)].join(",") }}
+                search={{ skus: [product.sku, ...alternativ.slice(0, 3).map((a) => a.sku)].join(",") }}
+                rel="nofollow"
                 className="text-xs px-3 py-1.5 rounded-md border border-border text-muted-foreground hover:border-info hover:text-info transition"
               >
                 {t("productPage.compareAll")}
@@ -577,16 +533,7 @@ function ProductDetail() {
             </div>
           </div>
           <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {alternatives.map((r) => (
-              <li key={r.id} className="contents">
-                <div>
-                  <ProductMini p={r} locale={locale} as="div" />
-                  {altBasis[r.sku] && (
-                    <div className="mt-1 text-xs text-muted-foreground">{altBasis[r.sku]}</div>
-                  )}
-                </div>
-              </li>
-            ))}
+            {alternativ.map((r) => <ArtikelKort key={r.sku} r={r} locale={locale} />)}
           </ul>
         </section>
       )}
@@ -603,26 +550,20 @@ function Rad({ k, v }: { k: string; v: string }) {
     </div>
   );
 }
-/**
- * `as` finns för att kortet används i två lägen. Under "Tillbehör och
- * relaterat" ligger det direkt i sin <ul> och ska då vara ett <li>. Under
- * "Alternativ" ligger det inuti ett <li className="contents"> som bär
- * jämförelsenoten bredvid -- och ett <li> inuti ett <li> är ogiltig HTML som
- * gav hydreringsfel i konsolen på varje produktsida.
- */
 const BRODSMULA: Record<string, string> = { sv: "Sökväg", en: "Breadcrumb", de: "Brotkrümelnavigation", es: "Ruta de navegación" };
 const FLER_I_SERIEN: Record<string, string> = { sv: "Fler i serien", en: "More in the series", de: "Mehr aus der Serie", es: "Más de la serie" };
 const FLER_FRAN: Record<string, string> = { sv: "Fler från", en: "More from", de: "Mehr von", es: "Más de" };
 
-function ProductMini({ p, locale, as: El = "li" }: { p: ProductRow; locale: string; as?: "li" | "div" }) {
+function ArtikelKort({ r, locale }: { r: Artikellank; locale: string }) {
   return (
-    <El className="rounded-md border border-border bg-card p-3 hover:border-info">
-      <Link to="/$locale/product/$sku" params={{ locale, sku: p.sku } as never} className="block">
-        <div className="text-xs text-muted-foreground">{p.brand.name}</div>
-        <div className="font-medium text-foreground text-sm mt-0.5 line-clamp-2">{produktnamn(p, locale)}</div>
-        <div className="mt-1"><ArticleNumber value={p.sku} variant="compact" /></div>
+    <li className="rounded-md border border-border bg-card p-3 hover:border-info">
+      <Link to="/$locale/product/$sku" params={{ locale, sku: r.sku } as never} className="block">
+        <div className="text-xs text-muted-foreground">{r.marke}</div>
+        <div className="font-medium text-foreground text-sm mt-0.5 line-clamp-2">{r.namn}</div>
+        <div className="mt-1"><ArticleNumber value={r.sku} variant="compact" /></div>
       </Link>
-    </El>
+      {r.grund && <div className="mt-1.5 text-xs text-muted-foreground">{r.grund}</div>}
+    </li>
   );
 }
 

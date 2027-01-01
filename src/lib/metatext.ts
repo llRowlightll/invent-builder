@@ -36,17 +36,20 @@ function karna(sku: string): string {
 }
 
 /**
- * Produktsidans titel: namnet först, artikelnumret om namnet inte redan har
- * det. Blir den för lång faller först tillägget ("köp & spec"), sedan
- * sajtnamnet. Namnet och artikelnumret står alltid kvar.
+ * Produktsidans titel: namnet, och artikelnumret om namnet inte redan har det.
+ * Tillverkarens eget nummer (`mpn`) står först: det är det en inköpare söker
+ * på, och i slutet klipptes det bort i sökresultatet (2027-01-01). Vårt eget
+ * nummer står i parentes efter namnet. Blir titeln för lång faller först
+ * tillägget ("köp & spec"), sedan sajtnamnet. Namnet och numret står kvar.
  */
-export function produktTitel(namn: string, sku: string, tillagg: string, max = TITEL_MAX): string {
+export function produktTitel(namn: string, sku: string, tillagg: string, mpn: string | null = null, max = TITEL_MAX): string {
   const norm = (s: string) => s.toUpperCase().replace(/\s+/g, "");
-  const skuDel = norm(namn).includes(norm(karna(sku))) ? "" : ` (${sku})`;
-  for (const t of [`${namn}${skuDel} — ${tillagg} | Maskinval`, `${namn}${skuDel} | Maskinval`]) {
+  const harNumret = norm(namn).includes(norm(mpn ?? karna(sku)));
+  const hel = harNumret ? namn : mpn ? `${mpn} – ${namn}` : `${namn} (${sku})`;
+  for (const t of [`${hel} — ${tillagg} | Maskinval`, `${hel} | Maskinval`]) {
     if (t.length <= max) return t;
   }
   // Namnet kortas aldrig: slutet (slaglängd, storlek) skiljer syskonen åt, och
   // en för lång titel klipps bara i visningen, inte i sökningen.
-  return `${namn}${skuDel}`;
+  return hel;
 }

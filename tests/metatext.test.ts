@@ -47,3 +47,15 @@ Deno.test("produktTitel: för långt namn står helt, med artikelnumret sist", (
   const namn = "SMC CY1H Ø32 kolvstångslös cylinder med linjärstyrning, 800 mm slag";
   assertEquals(produktTitel(namn, "CY1HT32-800", "köp & spec"), `${namn} (CY1HT32-800)`);
 });
+
+Deno.test("tillverkarens artikelnummer står först i titeln", () => {
+  assertEquals(
+    produktTitel("SMC CP96 Ø32 ISO 15552-cylinder, 100 mm slag", "CP96SDB32-100C", "köp & spec", "CP96SDB32-100C"),
+    "CP96SDB32-100C – SMC CP96 Ø32 ISO 15552-cylinder, 100 mm slag",
+  );
+  // Redan i namnet: inte en gång till.
+  assertEquals(
+    produktTitel("SMC RB1006 stötdämpare", "SMC-RB1006", "köp & spec", "RB1006"),
+    "SMC RB1006 stötdämpare — köp & spec | Maskinval",
+  );
+});
