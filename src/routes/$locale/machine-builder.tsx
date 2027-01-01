@@ -1,3 +1,4 @@
+import { Forslagspris } from "@/components/Forslagskop";
 import { delaSchemat, etikettstorlek, MINSTA_BREDD, NODE_META, type NodeType, RUTA, rutplats, TILLBEHOR } from "@/lib/systemschema";
 import { oversatt, talsprak } from "@/lib/oversatt";
 import { sidMeta } from "@/lib/sidmeta";
@@ -1386,6 +1387,7 @@ function OptionsStep({ t, locale, summary, sakerhet, options, requirements, onSe
               </details>
 
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+                <Forslagspris sku={opt.sku} locale={locale} />
                 <span className="text-xs text-muted-foreground">
                   {arRek ? tx("Rekommenderas: inget prövat krav underkänns.", "Recommended: no checked requirement fails.")
                     : h === "uppfyllerInte" ? tx("Kan väljas, men ett krav uppfylls inte.", "Can be chosen, but a requirement is not met.") : ""}

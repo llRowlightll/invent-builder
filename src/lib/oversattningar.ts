@@ -2,6 +2,8 @@ import type { Ordlista } from "./oversatt.ts";
 
 /** Tyska och spanska för texterna i oversatt(). Nyckeln är den engelska texten. */
 export const ORDLISTA: Ordlista = {
+  "View article": ["Artikel ansehen", "Ver artículo"],
+  "✓ Added": ["✓ Hinzugefügt", "✓ Añadido"],
   "{0} articles with price": ["{0} Artikel mit Preis", "{0} artículos con precio"],
   "{0} articles": ["{0} Artikel", "{0} artículos"],
   "On this page": ["Auf dieser Seite", "En esta página"],
