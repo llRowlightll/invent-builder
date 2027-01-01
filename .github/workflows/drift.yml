@@ -1,0 +1,44 @@
+name: Driftkontroll och IndexNow
+
+# Körs hos GitHub, inte på ägarens dator: uppgifterna i Claude-appen står
+# stilla när datorn sover eller väntar på ett godkännande (2026-12-30 till
+# 2027-01-01 stod tre av fyra). Blir något rött skickar GitHub ett mejl.
+on:
+  schedule:
+    - cron: '10 5 * * *'    # 05:10 UTC, morgon i Sverige
+    - cron: '10 14 * * *'   # 14:10 UTC, eftermiddag
+  workflow_run:
+    workflows: ["Deploy to Cloudflare Workers"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: driftkontroll
+  cancel-in-progress: false
+
+jobs:
+  kontroll:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Kontrollera sajten
+        run: python3 scripts/driftkontroll.py | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
+
+  # Bing, Yandex, Seznam och Naver får veta vad som ändrats. En gång per dygn
+  # räcker; Google använder inte IndexNow utan läser sajtkartan.
+  indexnow:
+    needs: kontroll
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '10 5 * * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - name: Anmäl ändrade sidor
+        run: python3 scripts/indexnow.py --sedan 2

@@ -8,8 +8,10 @@ från sajten själv. Nyckeln är ingen hemlighet.
 
     python3 scripts/indexnow.py                 # alla adresser i sitemapen
     python3 scripts/indexnow.py URL [URL ...]   # bara de angivna
+    python3 scripts/indexnow.py --sedan 2       # bara sidor ändrade de senaste 2 dygnen
     python3 scripts/indexnow.py --torr          # visa vad som skulle skickas
 """
+import datetime
 import json
 import re
 import sys
@@ -27,6 +29,19 @@ def hamta(url: str) -> str:
     req = urllib.request.Request(url, headers={"User-Agent": "maskinval-indexnow/1.0"})
     with urllib.request.urlopen(req, timeout=60) as r:
         return r.read().decode("utf-8")
+
+
+def andrade(dygn: int) -> list[str]:
+    """Adresser vars lastmod är högst så många dygn gammal. Sidor utan datum räknas inte."""
+    grans = (datetime.date.today() - datetime.timedelta(days=dygn)).isoformat()
+    ut: list[str] = []
+    for delkarta in re.findall(r"<loc>\s*([^<\s]+)\s*</loc>", hamta(f"https://{HOST}/sitemap.xml")):
+        for post in re.findall(r"<url>(.*?)</url>", hamta(delkarta), re.S):
+            loc = re.search(r"<loc>\s*([^<\s]+)\s*</loc>", post)
+            datum = re.search(r"<lastmod>([\d-]{10})", post)
+            if loc and datum and datum.group(1) >= grans:
+                ut.append(loc.group(1).replace("&amp;", "&"))
+    return ut
 
 
 def sitemapadresser() -> list[str]:
@@ -57,11 +72,20 @@ def anmal(adresser: list[str]) -> None:
 
 
 def main() -> None:
-    args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    torr = "--torr" in sys.argv
+    argv = sys.argv[1:]
+    sedan = None
+    if "--sedan" in argv:
+        i = argv.index("--sedan")
+        sedan = int(argv[i + 1])
+        del argv[i:i + 2]
+    args = [a for a in argv if not a.startswith("--")]
+    torr = "--torr" in argv
     if hamta(NYCKELADRESS).strip() != NYCKEL:
         sys.exit(f"Nyckelfilen {NYCKELADRESS} svarar inte med nyckeln -- är sajten driftsatt?")
-    adresser = args or sitemapadresser()
+    adresser = args or (andrade(sedan) if sedan is not None else sitemapadresser())
+    if not adresser:
+        print("inget har ändrats")
+        return
     print(f"{len(adresser)} adresser, t.ex. {adresser[:3]}")
     if not torr:
         anmal(adresser)
