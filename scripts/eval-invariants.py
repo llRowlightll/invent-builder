@@ -48,13 +48,39 @@ ATEX_BANNED_CATS = {"electric-actuator", "linear-module", "servo-motor", "servo-
 
 
 # ── Catalog snapshot (anon) — for no-hallucination + electric-availability ─────
+SIDSTORLEK = 1000  # Supabase lämnar högst 1 000 rader per svar, utan att säga till
+
+
+def hamta_sida(offset):
+    """En sida ur katalogen och hela antalet enligt servern, t.ex. (rader, 1139)."""
+    cmd = ["curl", "-s", "-m", "30", "-D", "-",
+           f"{REST}/products?select=sku,category:categories(slug),specs:product_specs(key,value)"
+           f"&status=eq.active&order=sku&limit={SIDSTORLEK}&offset={offset}",
+           "-H", f"apikey: {KEY}", "-H", f"Authorization: Bearer {KEY}", "-H", "Prefer: count=exact"]
+    svar = subprocess.run(cmd, capture_output=True, text=True, timeout=40).stdout
+    huvud, _, kropp = svar.replace("\r\n", "\n").rpartition("\n\n")
+    antal = re.search(r"(?im)^content-range:\s*\S*/(\d+)", huvud)
+    return json.loads(kropp), int(antal.group(1))
+
+
 def load_catalog():
-    cmd = ["curl", "-s", f"{REST}/products?select=sku,category:categories(slug),specs:product_specs(key,value)&status=eq.active",
-           "-H", f"apikey: {KEY}", "-H", f"Authorization: Bearer {KEY}"]
-    try:
-        out = subprocess.run(cmd, capture_output=True, text=True, timeout=30).stdout
-        rows = json.loads(out)
-    except Exception:
+    """Hela katalogen, eller None. Aldrig en del av den: med 1 139 artiklar och
+    en enda sida larmade nattestet om "okända" artiklar som fanns (2027-01-01)."""
+    rows, antal = [], None
+    for forsok in range(3):
+        try:
+            rows, antal = hamta_sida(0)
+            while len(rows) < antal:
+                sida, _ = hamta_sida(len(rows))
+                if not sida:
+                    break
+                rows += sida
+            if len(rows) >= antal:
+                break
+        except Exception:
+            antal = None
+        time.sleep(2 * (forsok + 1))
+    if antal is None or len(rows) < antal:
         return None
     skus, electric_strokes, sku_cat = set(), [], {}
     for r in rows:
