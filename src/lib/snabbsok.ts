@@ -10,7 +10,9 @@
  * ska finnas, svenska fackord hittar engelska benämningar), så förslagen och
  * katalogsidan aldrig säger emot varandra.
  */
-import { matcharFraga } from "./sokord";
+import { matcharArtikel } from "./sokord";
+import { harBorrning } from "./likvardiga";
+import { arFamiljepost } from "./serie";
 import { categoryName } from "./categories";
 import type { ProductRow } from "./types";
 
@@ -57,12 +59,14 @@ export function snabbforslag(katalog: ProductRow[], fraga: string, locale: strin
   const q = fraga.trim();
   if (q.length < 2) return tom;
 
-  let traffar = katalog.filter((p) => matcharFraga(hostack(p), q));
+  const traff = (p: ProductRow, f: string) =>
+    matcharArtikel(hostack(p), f, { category: p.category, specs: p.specs, arSerie: arFamiljepost(p) }, harBorrning);
+  let traffar = katalog.filter((p) => traff(p, q));
   let familjefall: string | null = null;
   if (traffar.length === 0) {
     const fam = familjeprefix(q);
     if (fam) {
-      traffar = katalog.filter((p) => matcharFraga(hostack(p), fam));
+      traffar = katalog.filter((p) => traff(p, fam));
       if (traffar.length) familjefall = fam;
     }
   }

@@ -26,6 +26,10 @@ Deno.test("typskyltens kod hittar vårt nummer", () => {
   assert(andraSkrivsatt("FESTO-TU0604BU-20").includes("TU0604BU-20"));
 });
 
+Deno.test("en utgången dubblett leder till den som är kvar", () => {
+  assertEquals(andraSkrivsatt("FE-GRLA-14-QS-8-D")[0], "GRLA-1/4-QS-8-D");
+});
+
 Deno.test("skräp ger ingen fråga till databasen", () => {
   for (const s of ["", "ab", "FINNSINTE", "1 or 1=1;--", "%_%1", "a".repeat(80) + "1", "x(1)"]) assertEquals(andraSkrivsatt(s), [], s);
 });

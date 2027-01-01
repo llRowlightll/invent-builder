@@ -1,6 +1,6 @@
-import { oversatt } from "@/lib/oversatt";
+import { oversatt, talsprak } from "@/lib/oversatt";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { getGuide, GUIDES, guidetext } from "@/lib/guides";
+import { getGuide, GUIDES, guidetext, type GuideCell, type GuideTabell } from "@/lib/guides";
 import { SITE, hreflangLinks } from "@/lib/site";
 
 export const Route = createFileRoute("/$locale/guider/$slug")({
@@ -100,6 +100,14 @@ function GuidePage() {
             {s.p.map((par, j) => (
               <p key={j} className="mt-2 text-sm text-foreground/80 leading-relaxed">{guidetext(locale, par)}</p>
             ))}
+            {s.tabell && <Guidetabell tabell={s.tabell} locale={locale} />}
+            {s.lankar && (
+              <ul className="mt-3 space-y-1.5">
+                {s.lankar.map((l) => (
+                  <li key={l.till}><a href={`/${locale}${l.till}`} className="text-sm font-medium text-info hover:underline">{typeof l.text === "string" ? l.text : guidetext(locale, l.text)} →</a></li>
+                ))}
+              </ul>
+            )}
           </section>
         ))}
       </div>
@@ -143,6 +151,39 @@ function GuidePage() {
           ))}
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Tal på sidans språk, länkar till serier, allt i sidans HTML. */
+function Guidetabell({ tabell, locale }: { tabell: GuideTabell; locale: string }) {
+  const cell = (c: GuideCell) =>
+    typeof c === "number" ? c.toLocaleString(talsprak(locale))
+      : typeof c === "string" ? (locale === "en" ? c.replace(/(\d),(\d)/g, "$1.$2") : c)
+        : "till" in c ? <a href={`/${locale}${c.till}`} className="font-medium text-info hover:underline">{typeof c.text === "string" ? c.text : guidetext(locale, c.text)}</a>
+          : guidetext(locale, c);
+  const talkolumn = (i: number) => tabell.rader.every((r) => typeof r[i] === "number");
+  return (
+    <div className="mt-4 overflow-x-auto rounded-md border border-border bg-card">
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="border-b border-border bg-surface-alt/50 text-xs text-muted-foreground">
+            {tabell.rubriker.map((r, i) => (
+              <th key={i} scope="col" className={`p-3 font-medium ${talkolumn(i) ? "text-right" : "text-left"}`}>{typeof r === "string" ? r : guidetext(locale, r)}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {tabell.rader.map((r, i) => (
+            <tr key={i} className="border-b border-border last:border-0 odd:bg-surface-alt/50">
+              {r.map((c, j) => j === 0
+                ? <th key={j} scope="row" className="p-3 text-left font-medium whitespace-nowrap">{cell(c)}</th>
+                : <td key={j} className={`p-3 ${talkolumn(j) ? "text-right tabular-nums whitespace-nowrap" : ""}`}>{cell(c)}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {tabell.not && <p className="border-t border-border p-3 text-xs text-muted-foreground">{guidetext(locale, tabell.not)}</p>}
     </div>
   );
 }
