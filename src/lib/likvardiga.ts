@@ -16,9 +16,13 @@
  *     i kvadrat.
  *  3. Etiketten säger bara det som stämmer: samma standard bara när båda
  *     har den, "samma borrning" bara när den är lika, annars "finns i".
- *     Slaglängd nämns inte -- familjerader anger största slag, inte ett slag.
+ *     Slaglängd nämns bara när båda är enskilda artiklar med samma slag --
+ *     familjerader anger största slag, inte ett slag. Bland lika bra träffar i
+ *     samma serie går närmaste slag först: den som byter en Ø32 × 100 vill se
+ *     en Ø32 × 100, inte seriens första (2027-01-01).
  */
 import { oversatt } from "./oversatt.ts";
+import { arFamiljepost } from "./serie.ts";
 import type { ProductRow } from "./types";
 
 /** Samma text på sajtens fyra språk. */
@@ -156,6 +160,12 @@ export interface Likvardig {
   etikett: Sprak;
 }
 
+/** Artikelns eget slag i mm, eller null för en serie eller ett oklart värde. */
+function egetSlag(p: ProductRow): number | null {
+  const v = String(p.specs?.stroke_mm?.value ?? "").trim().replace(",", ".");
+  return /^\d+(\.\d+)?$/.test(v) && !arFamiljepost(p) ? Number(v) : null;
+}
+
 /**
  * Likvärdiga cylindrar i andra fabrikat, bäst först, högst två per fabrikat
  * och en per familj.
@@ -169,7 +179,8 @@ export function likvardigaCylindrar(produkt: ProductRow, katalog: ProductRow[], 
   const egnaBorr = borrningar(produkt.specs?.bore_mm?.value);
   const enBorrning = egnaBorr.enstaka.length === 1 && egnaBorr.intervall.length === 0 ? egnaBorr.enstaka[0] : null;
 
-  const traffar: { p: ProductRow; poang: number; etikett: Sprak }[] = [];
+  const slag = egetSlag(produkt);
+  const traffar: { p: ProductRow; poang: number; slagavstand: number; etikett: Sprak }[] = [];
   for (const k of katalog) {
     if (k.id === produkt.id || k.category?.slug !== "cylinder") continue;
     if (k.brand?.slug === produkt.brand?.slug) continue;
@@ -202,14 +213,19 @@ export function likvardigaCylindrar(produkt: ProductRow, katalog: ProductRow[], 
     const typ: Sprak = sammaStd
       ? { sv: `Samma standard (${std})`, en: `Same standard (${std})`, de: `Gleiche Norm (${std})`, es: `Misma norma (${std})` }
       : Object.fromEntries(SPRAK.map((l) => [l, gruppnamn(egen.grupp, l)])) as Sprak;
+    const ks = slag === null ? null : egetSlag(k);
+    const sammaSlag: Sprak | null = slag !== null && ks === slag && borr
+      ? { sv: `samma slag ${slag} mm`, en: `same stroke ${slag} mm`, de: `gleicher Hub ${slag} mm`, es: `misma carrera ${slag} mm` }
+      : null;
     traffar.push({
       p: k,
       poang: (sammaStd ? 0 : 10) + borrPoang,
-      etikett: Object.fromEntries(SPRAK.map((l) => [l, borr ? `${typ[l]}, ${borr[l]}` : typ[l]])) as Sprak,
+      slagavstand: slag === null || ks === null ? 0 : Math.abs(ks - slag),
+      etikett: Object.fromEntries(SPRAK.map((l) => [l, [typ[l], borr?.[l], sammaSlag?.[l]].filter(Boolean).join(", ")])) as Sprak,
     });
   }
 
-  traffar.sort((a, b) => a.poang - b.poang || a.p.sku.localeCompare(b.p.sku));
+  traffar.sort((a, b) => a.poang - b.poang || a.slagavstand - b.slagavstand || a.p.sku.localeCompare(b.p.sku));
   const perFabrikat = new Map<string, number>();
   const sedda = new Set<string>();
   const ut: Likvardig[] = [];

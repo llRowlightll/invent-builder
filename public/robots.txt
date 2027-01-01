@@ -1,4 +1,16 @@
+# Maskinval, https://maskinval.se
+#
+# Jämförelser och fritextsökningar är oändliga kombinationer av sidor som redan
+# finns. De är noindex, men Google hämtade dem ändå (35 av de 495 senast
+# bortvalda sidorna var jämförelser, Search Console 2027-01-01).
 User-agent: *
 Allow: /
+Disallow: /*/compare?
+Disallow: /*/products?q=
+Disallow: /*/products?*&q=
+Disallow: /*/products?ai=
+Disallow: /*/products?*&ai=
+Disallow: /*/login?
+Disallow: /*/replace?
 
 Sitemap: https://maskinval.se/sitemap.xml

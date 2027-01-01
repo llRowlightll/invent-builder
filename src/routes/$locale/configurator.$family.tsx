@@ -1,9 +1,8 @@
 import { oversatt } from "@/lib/oversatt";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { useState, useEffect, useMemo } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { useState, useMemo } from "react";
 import { makeT, type Locale } from "@/lib/i18n";
-import { validate, type ConfigRule } from "@/lib/configurator-engine";
+import { validate } from "@/lib/configurator-engine";
 import { fillOrderCodeTemplate, isNoCode, stripLeadingCode } from "@/lib/catalog/order-code-template";
 import { clearValue, hasValue, isSelected, toggleValue } from "@/lib/catalog/selection-state";
 import { variantOf } from "@/lib/catalog/dsbc";
@@ -12,34 +11,16 @@ import { variantOf } from "@/lib/catalog/dsbc";
 // "Without sensing" mitt på den svenska sidan.
 import { konfigRubrik, konfigVal, tillbehorNamn } from "@/lib/konfiguratortexter";
 import { addToShoppingList } from "@/lib/cart";
-import { valjSerieprodukt } from "@/lib/catalog/series-product";
 import { dokumenttitel } from "@/lib/dokumenttitel";
 import { familjetitel } from "@/lib/familjenamn";
 import { SITE, hreflangLinks } from "@/lib/site";
+import { noteraDatafel } from "@/lib/datafel";
+import { hamtaKonfiguration, type Konfiguration } from "@/lib/konfiguration";
+import { hamtaSeriesida, type Seriesida } from "@/lib/seriesida";
+import { serieMeta, type Seriefakta } from "@/lib/seriemeta";
+import { Seriegenvagar, Serieoversikt } from "@/components/Serieoversikt";
 import { FileText } from "lucide-react";
 
-// Types
-interface Family {
-  id: string;
-  slug: string;
-  name: string;
-  title: string;
-  category_slug: string;
-  order_code_template: string;
-  description: string;
-  standard: string;
-  stroke_min_mm: number;
-  stroke_max_mm: number;
-  /** Pekar ut vilket regelset i config_rules som gäller för familjen. */
-  rules_schema_id: string | null;
-}
-interface ParamValue {
-  id: string;
-  code: string;
-  label: string;
-  description: string;
-  sort_order: number;
-}
 /**
  * Enheten för en numerisk parameter, ur nyckelns namn.
  *
@@ -54,51 +35,7 @@ function enhetFor(nyckel: string): string {
   return "mm";
 }
 
-interface Param {
-  id: string;
-  param_key: string;
-  label: string;
-  param_type: string;
-  sort_order: number;
-  required: boolean;
-  /** Eget spann för numeriska positioner; faller tillbaka på familjens slag. */
-  min_value: number | null;
-  max_value: number | null;
-  /**
-   * Ska kodens tecken visas ovanför etiketten?
-   *
-   * För DSBC och P1D är koden det kunden ska ANGE vid beställning -- "PPV",
-   * "D3", "S" -- och etiketten ensam räcker inte ("mm" betyder ingenting utan
-   * sin siffra). För KPZ är koden ett INDEX i AVENTICS beställtabell: kunden
-   * skulle se "009" ovanför "80 mm", vilket inte säger någonting.
-   *
-   * En flagga, inte en gissningsregel. Varje innehållsbaserad heuristik jag
-   * prövade föll på någon av de tre familjerna.
-   */
-  show_code: boolean | null;
-  values: ParamValue[];
-}
-interface FamilyDoc {
-  source_file: string;
-  doc_title: string | null;
-  chunks: number;
-}
-interface Accessory {
-  id: string;
-  accessory_code: string;
-  name: string;
-  description: string;
-  accessory_category: string;
-  sort_order: number;
-}
-
-type FamSeo = {
-  name: string;
-  category_slug: string;
-  standard: string | null;
-  stroke_min_mm: number | null;
-  stroke_max_mm: number | null;
-};
+type FamSeo = Pick<Konfiguration["family"], "name" | "category_slug" | "standard" | "stroke_min_mm" | "stroke_max_mm">;
 
 // "ett" för neutrum (gripdon, vriddon), annars "en".
 // Tyska och spanska sedan kritikerrundan 2026-11-18 (de fick förut engelska).
@@ -142,16 +79,17 @@ const OFFERT: Record<string, string> = {
   es: "Elija dimensiones y opciones y obtenga la referencia al instante. El precio y el plazo de entrega llegan en la oferta en 1–2 días laborables.",
 };
 
-function configuratorIntro(fam: FamSeo | null, locale: string): string {
+/** När serien har prissatta artiklar: löftet om offert gäller bara det som saknar pris. */
+const MED_PRIS: Record<string, string> = {
+  sv: "Vanliga storlekar har pris längre ner på sidan. Andra utföranden bygger du här; pris och leveranstid får du i offerten inom 1–2 arbetsdagar.",
+  en: "Common sizes have a price further down the page. Build other versions here; price and lead time come in the quote within 1–2 working days.",
+  de: "Gängige Größen haben weiter unten auf der Seite einen Preis. Andere Ausführungen stellen Sie hier zusammen; Preis und Lieferzeit erhalten Sie im Angebot innerhalb von 1–2 Arbeitstagen.",
+  es: "Los tamaños habituales tienen precio más abajo en esta página. Otras versiones se crean aquí; el precio y el plazo de entrega llegan en la oferta en 1–2 días laborables.",
+};
+
+function configuratorIntro(fam: FamSeo, locale: string, harPris: boolean): string {
   const sv = locale === "sv";
-  const offert = OFFERT[locale] ?? OFFERT.en;
-  if (!fam) {
-    const inled: Record<string, string> = {
-      sv: "Konfigurera din komponent efter dina mått.", en: "Configure your component to your dimensions.",
-      de: "Konfigurieren Sie Ihre Komponente nach Ihren Maßen.", es: "Configure su componente según sus dimensiones.",
-    };
-    return `${inled[locale] ?? inled.en} ${offert}`;
-  }
+  const offert = harPris ? MED_PRIS[locale] ?? MED_PRIS.en : OFFERT[locale] ?? OFFERT.en;
   if (locale === "de" || locale === "es") {
     const noun = catNoun(fam.category_slug, locale);
     const de = locale === "de";
@@ -193,39 +131,65 @@ const UI: Record<string, Record<"sv" | "en" | "de" | "es", string>> = {
 };
 const ui = (key: keyof typeof UI, locale: string) => UI[key][(["sv", "en", "de", "es"].includes(locale) ? locale : "en") as "sv" | "en" | "de" | "es"];
 
+type Laddat = { konfig: Konfiguration | null; serie: Seriesida | null };
+
+/** Underlaget för rubrik, titel och beskrivning (seriemeta.ts). */
+function seriefakta({ konfig, serie }: Laddat, locale: string): Seriefakta | null {
+  if (!konfig) return null;
+  const f = konfig.family;
+  const borr = (serie?.storlekar ?? []).map((s) => s.borr);
+  const slag = (serie?.storlekar ?? []).flatMap((s) => s.slag);
+  const harSlag = (f.stroke_max_mm ?? 0) > (f.stroke_min_mm ?? 0);
+  return {
+    marke: serie?.marke?.namn ?? null,
+    serie: f.name,
+    substantiv: catNoun(f.category_slug, locale),
+    standard: f.standard || serie?.standard || null,
+    borrMin: borr.length ? Math.min(...borr) : null,
+    borrMax: borr.length ? Math.max(...borr) : null,
+    slagMin: harSlag ? f.stroke_min_mm : slag.length ? Math.min(...slag) : null,
+    slagMax: harSlag ? f.stroke_max_mm : slag.length ? Math.max(...slag) : null,
+    antalPris: serie?.antalPris ?? 0,
+    fran: serie?.fran ?? null,
+    arCylinder: f.category_slug === "cylinder",
+  };
+}
+
 export const Route = createFileRoute("/$locale/configurator/$family")({
-  loader: async ({ params }) => {
-    const { data, error } = await supabase
-      .from("configurator_families")
-      .select("name, category_slug, standard, stroke_min_mm, stroke_max_mm")
-      .eq("slug", params.family)
-      .maybeSingle();
+  // Hela konfiguratorn och seriens artiklar hämtas på servern, så att sidan är
+  // färdig när den kommer fram -- för besökaren och för sökmotorn.
+  loader: async ({ params }): Promise<Laddat> => {
+    const serieLofte = hamtaSeriesida(params.family, params.locale);
+    let konfig: Konfiguration | null = null;
+    try {
+      konfig = await hamtaKonfiguration(params.family);
+    } catch (e) {
+      console.error("konfigurator", e);
+      noteraDatafel();
+      return { konfig: null, serie: await serieLofte };
+    }
     // En familj som inte finns svarar 404 (se product.$sku.tsx).
-    if (!error && !data) throw notFound();
-    return { fam: (data as FamSeo | null) ?? null };
+    if (!konfig) throw notFound();
+    return { konfig, serie: await serieLofte };
   },
   head: ({ params, loaderData }) => {
-    const sv = params.locale === "sv";
-    const fam = (loaderData as { fam: FamSeo | null } | undefined)?.fam ?? null;
-    const name = fam?.name ?? params.family.toUpperCase();
-    const noun = catNoun(fam?.category_slug, params.locale);
-    const kundanpassad = fam?.category_slug && CAT_NOUN[fam.category_slug]?.ett ? "kundanpassat" : "kundanpassad";
+    const { locale } = params;
+    const fakta = loaderData ? seriefakta(loaderData as Laddat, locale) : null;
+    const meta = fakta
+      ? serieMeta(fakta, locale)
+      : { titel: `${params.family.toUpperCase()} | Maskinval`, beskrivning: OFFERT[locale] ?? OFFERT.en };
+    const canonical = `${SITE}/${locale}/configurator/${encodeURIComponent(params.family)}`;
     return {
       meta: [
-        {
-          title: sv
-            ? `Konfigurera ${name} – ${kundanpassad} ${noun} | Maskinval`
-            : params.locale === "de"
-              ? `${name} konfigurieren – ${noun} | Maskinval`
-              : params.locale === "es"
-                ? `Configurar ${name} – ${noun} | Maskinval`
-                : `Configure ${name} – custom ${noun} | Maskinval`,
-        },
-        { name: "description", content: configuratorIntro(fam, params.locale) },
+        { title: meta.titel },
+        { name: "description", content: meta.beskrivning },
+        { property: "og:title", content: meta.titel },
+        { property: "og:description", content: meta.beskrivning },
+        { property: "og:url", content: canonical },
       ],
       links: [
-        { rel: "canonical", href: `${SITE}/${params.locale}/configurator/${params.family}` },
-        ...hreflangLinks(`configurator/${params.family}`),
+        { rel: "canonical", href: canonical },
+        ...hreflangLinks(`configurator/${encodeURIComponent(params.family)}`),
       ],
     };
   },
@@ -234,128 +198,38 @@ export const Route = createFileRoute("/$locale/configurator/$family")({
 
 function ConfiguratorPage() {
   const { locale, family: familySlug } = Route.useParams();
-  const t = makeT(locale as Locale);
-  const { fam: seo } = Route.useLoaderData();
-  const [family, setFamily] = useState<Family | null>(null);
-  const [params, setParams] = useState<Param[]>([]);
-  const [accessories, setAccessories] = useState<Accessory[]>([]);
+  const laddat = Route.useLoaderData() as unknown as Laddat;
+  const { konfig, serie } = laddat;
+  if (!konfig) {
+    return (
+      <div className="p-8 text-center text-muted-foreground">
+        <p className="text-lg font-medium mb-2">{ui("ejHittad", locale)}</p>
+        <Link to={"/$locale/configure" as never} params={{ locale } as never} className="text-info hover:underline text-sm">
+          {ui("tillbaka", locale)}
+        </Link>
+      </div>
+    );
+  }
+  const fakta = seriefakta(laddat, locale)!;
+  // Nyckeln nollställer valen när besökaren går till en annan serie.
+  return <Konfigurator key={familySlug} locale={locale as Locale} konfig={konfig} serie={serie} fakta={fakta} />;
+}
+
+function Konfigurator({ locale, konfig, serie, fakta }: { locale: Locale; konfig: Konfiguration; serie: Seriesida | null; fakta: Seriefakta }) {
+  const t = makeT(locale);
+  // seriesProduct: seriens katalogpost, när den finns. Den konfigurerade
+  // artikeln ÄR inte en katalogpost -- katalogen har serien ("FESTO-DSNU"),
+  // konfiguratorn bygger varianten ("DSNU-32-100-PPS-A"). Id:t följer ändå med
+  // på raden så offerten kan visa märke och leveranstid. 15 av 169 familjer
+  // saknar katalogpost helt; då är det null och raden bär bara koden.
+  const { family, params, rules, docs, accessories, seriesProduct } = konfig;
   const [selections, setSelections] = useState<
     Record<string, string | string[]>
   >({});
-  const [loading, setLoading] = useState(true);
   const [tillagdILista, setTillagdILista] = useState(false);
   const [qty, setQty] = useState(1);
-  /**
-   * Seriens katalogpost, när den finns.
-   *
-   * Den konfigurerade artikeln ÄR inte en katalogpost -- katalogen har serien
-   * ("FESTO-DSNU"), konfiguratorn bygger varianten ("DSNU-32-100-PPS-A"). Id:t
-   * följer ändå med på raden så offerten kan visa märke och leveranstid, och
-   * så administratören ser vilken serie det gäller. 15 av 169 familjer saknar
-   * katalogpost helt; då blir det null och raden bär bara koden.
-   */
-  const [seriesProduct, setSeriesProduct] = useState<{ id: string; sku: string; name: string } | null>(null);
-  // Katalogens villkor för familjen. Utan dem kunde konfiguratorn bygga
-  // orderkoder tillverkaren inte kan leverera -- den byggde koden med ren
-  // strängersättning och kontrollerade ingenting.
-  const [rules, setRules] = useState<ConfigRule[]>([]);
-  // Tillverkarens underlag för familjen. Dokumenten har legat inlästa i
-  // knowledge_chunks hela tiden men gick inte att nå per familj: chunkarna
-  // taggades med kategori ("cylinder"), inte familj ("dsbc").
-  const [docs, setDocs] = useState<FamilyDoc[]>([]);
-
-  useEffect(() => {
-    async function load() {
-      setLoading(true);
-      setSelections({});
-      setTillagdILista(false);
-      setQty(1);
-      setSeriesProduct(null);
-
-      const { data: fam } = await supabase
-        .from("configurator_families")
-        .select("*")
-        .eq("slug", familySlug)
-        .single();
-
-      if (!fam) {
-        setLoading(false);
-        return;
-      }
-      setFamily(fam as unknown as Family);
-
-      // Seriens katalogpost. products.family bär familjens slug för 154 av 169
-      // familjer; resten har ingen och raden bär då bara orderkoden.
-      //
-      // ALLA rader i familjen hämtas, inte `limit 1`: DSNU har tolv, och en
-      // godtycklig av dem satte namnet "Festo DSNU-40 Round Cylinder" på en
-      // 32-konfiguration. valjSerieprodukt() väljer bestämt, och namnet tas
-      // inte härifrån alls.
-      supabase
-        .from("products")
-        .select("id, sku, name")
-        .eq("status", "active")
-        .ilike("family", fam.slug)
-        .then(({ data }) => setSeriesProduct(valjSerieprodukt(fam.slug, data ?? [])));
-
-      const { data: paramRows } = await supabase
-        .from("configurator_params")
-        .select("*")
-        .eq("family_id", fam.id)
-        .order("sort_order");
-
-      const paramIds = (paramRows || []).map((p: Record<string, unknown>) => p.id as string);
-
-      const { data: valueRows } = paramIds.length
-        ? await supabase
-            .from("configurator_param_values")
-            .select("*")
-            .in("param_id", paramIds)
-            .order("sort_order")
-        : { data: [] };
-
-      const enriched = (paramRows || []).map(
-        (p: Record<string, unknown>) => ({
-          ...p,
-          values: (valueRows || []).filter(
-            (v: Record<string, unknown>) => v.param_id === p.id
-          ),
-        })
-      );
-      setParams(enriched as unknown as Param[]);
-
-      // Reglerna ligger i config_rules, som configurator-engine redan kan köra.
-      // Familjespåret läste dem bara aldrig.
-      const schemaId = (fam as Record<string, unknown>).rules_schema_id as string | null;
-      if (schemaId) {
-        const { data: ruleRows } = await supabase
-          .from("config_rules")
-          .select("severity, if_json, message_sv, message_en, goto_step")
-          .eq("schema_id", schemaId);
-        setRules((ruleRows || []) as unknown as ConfigRule[]);
-      } else {
-        setRules([]);
-      }
-
-      const { data: docRows } = await supabase.rpc("get_family_documents", {
-        p_family_slug: familySlug,
-      });
-      setDocs((docRows ?? []) as FamilyDoc[]);
-
-      const { data: acc } = await supabase
-        .from("product_accessories")
-        .select("*")
-        .eq("family_id", fam.id)
-        .order("sort_order");
-      setAccessories((acc || []) as unknown as Accessory[]);
-
-      setLoading(false);
-    }
-    load();
-  }, [familySlug]);
 
   const orderCode = useMemo(() => {
-    if (!family) return "";
     return fillOrderCodeTemplate(
       family.order_code_template || family.name,
       selections,
@@ -411,48 +285,6 @@ function ConfiguratorPage() {
     setSelections((prev) => toggleValue(prev, key, value, type));
   }
 
-  // SSR-visible content from the loader (the family loads client-side, but the
-  // loader gives us name/category/standard/stroke so Googlebot sees a real,
-  // unique page instead of a bare spinner — avoids soft 404).
-  if (loading)
-    return (
-      <div className="max-w-5xl mx-auto px-4 py-8">
-        {seo && (
-          <header className="mb-8">
-            <h1 className="text-3xl font-bold text-foreground">{locale === "de" ? `${seo.name} konfigurieren` : `${KONFIGURERA[locale] ?? KONFIGURERA.en} ${seo.name}`}<span className="font-normal text-muted-foreground"> – {catNoun(seo.category_slug, locale)}</span></h1>
-            <p className="text-sm text-muted-foreground mt-3 leading-relaxed max-w-2xl">{configuratorIntro(seo, locale)}</p>
-            <div className="flex items-center gap-3 mt-3">
-              {seo.standard && (
-                <span className="inline-block px-2 py-1 text-xs bg-info/10 text-info rounded font-medium">{seo.standard}</span>
-              )}
-              {seo.stroke_min_mm != null && seo.stroke_max_mm != null && seo.stroke_max_mm > 0 && (
-                <span className="inline-block px-2 py-1 text-xs bg-muted text-muted-foreground rounded">
-                  {ui("slag", locale)}: {seo.stroke_min_mm}–{seo.stroke_max_mm} mm
-                </span>
-              )}
-            </div>
-          </header>
-        )}
-        <div className="flex items-center justify-center h-40">
-          <div className="animate-spin h-8 w-8 border-4 border-info border-t-transparent rounded-full" />
-        </div>
-      </div>
-    );
-
-  if (!family)
-    return (
-      <div className="p-8 text-center text-muted-foreground">
-        <p className="text-lg font-medium mb-2">{ui("ejHittad", locale)}</p>
-        <Link
-          to={"/$locale/configure" as never}
-          params={{ locale } as never}
-          className="text-info hover:underline text-sm"
-        >
-          {ui("tillbaka", locale)}
-        </Link>
-      </div>
-    );
-
   const etiketter: Record<string, [string, string, string, string]> = {
     cylinder: ["Cylindrar", "Cylinders", "Zylinder", "Cilindros"],
     "electric-actuator": ["Elektriska ställdon", "Electric actuators", "Elektrische Antriebe", "Actuadores eléctricos"],
@@ -487,23 +319,10 @@ function ConfiguratorPage() {
       </div>
 
       {/* Header */}
-      <div className="mb-8">
-        {/* Rubriken säger vad sidan gör, inte bara seriens kod (SEO-granskningen
-            2026-11-17: rubriken var "ADN"). */}
-        <h1 className="text-3xl font-bold text-foreground">{locale === "de" ? `${family.name} konfigurieren` : `${KONFIGURERA[locale] ?? KONFIGURERA.en} ${family.name}`}<span className="font-normal text-muted-foreground"> – {catNoun(family.category_slug, locale)}</span></h1>
+      <div>
+        <h1 className="text-3xl font-bold text-foreground">{serieMeta(fakta, locale).rubrik}</h1>
         <p className="text-muted-foreground mt-1 text-lg">{familjetitel(family, locale)}</p>
-        <p className="text-sm text-muted-foreground mt-3 leading-relaxed max-w-2xl">
-          {configuratorIntro(
-            {
-              name: family.name,
-              category_slug: family.category_slug,
-              standard: family.standard,
-              stroke_min_mm: family.stroke_min_mm,
-              stroke_max_mm: family.stroke_max_mm,
-            },
-            locale
-          )}
-        </p>
+        <p className="text-sm text-muted-foreground mt-3 leading-relaxed max-w-2xl">{configuratorIntro(family, locale, (serie?.antalPris ?? 0) > 0)}</p>
         <div className="flex items-center gap-3 mt-3">
           {family.standard && (
             <span className="inline-block px-2 py-1 text-xs bg-info/10 text-info rounded font-medium">
@@ -518,7 +337,9 @@ function ConfiguratorPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      {serie && <Seriegenvagar serie={serie} locale={locale} />}
+
+      <div className="mt-8 grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Left: configuration steps */}
         <div className="lg:col-span-2 space-y-4">
           {params.map((param, idx) => (
@@ -813,6 +634,8 @@ function ConfiguratorPage() {
           )}
         </div>
       </div>
+
+      {serie && <Serieoversikt serie={serie} namn={serie.marke ? `${serie.marke.namn} ${family.name}` : family.name} locale={locale} />}
     </div>
   );
 }

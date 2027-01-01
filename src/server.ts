@@ -4,6 +4,7 @@ import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
 import { cacheLage, cacheNyckel, SPARAS_S } from "./lib/kantcache";
 import { datafelSedan } from "./lib/datafel";
+import { kanoniskSokvag } from "./lib/kanon";
 
 declare const __BYGGE__: string;
 
@@ -73,8 +74,8 @@ async function normalizeCatastrophicSsrResponse(response: Response): Promise<Res
 /**
  * En adress per sida (SEO-granskningen 2026-11-17): http och www skickas med
  * en permanent omdirigering till https://maskinval.se, och "/" till "/sv"
- * (förut en tillfällig 307). Bara för produktionsdomänen; lokalt och på
- * workers.dev händer ingenting.
+ * (förut en tillfällig 307). Sökvägens regler står i lib/kanon.ts. Bara för
+ * produktionsdomänen; lokalt och på workers.dev händer ingenting.
  */
 function kanoniskOmdirigering(request: Request): Response | null {
   const url = new URL(request.url);
@@ -87,18 +88,8 @@ function kanoniskOmdirigering(request: Request): Response | null {
   // protokolluppgift aldrig kan ge en omdirigeringsslinga.
   const tls = (request as Request & { cf?: { tlsVersion?: string } }).cf?.tlsVersion;
   if (url.protocol === "http:" && tls !== undefined && tls === "") { url.protocol = "https:"; andrad = true; }
-  if (url.pathname === "/") { url.pathname = "/sv"; andrad = true; }
-  // Artikelnummer med snedstreck (43 st, t.ex. RA/8032/M/100) gav 404 när de
-  // länkades okodade: /sv/product/MC-FRL-1/4 i stället för MC-FRL-1%2F4.
-  const okodad = url.pathname.match(/^\/(sv|en|de|es)\/(product|motsvarighet)\/(.+\/.+)$/);
-  if (okodad) {
-    try {
-      url.pathname = `/${okodad[1]}/${okodad[2]}/${encodeURIComponent(decodeURIComponent(okodad[3]))}`;
-      andrad = true;
-    } catch {
-      // Trasig %-kodning: låt sidan svara som vanligt (404).
-    }
-  }
+  const ratt = kanoniskSokvag(url.pathname);
+  if (ratt) { url.pathname = ratt; andrad = true; }
   if (!andrad) return null;
   if (request.method !== "GET" && request.method !== "HEAD") return null;
   return new Response(null, { status: 301, headers: { Location: url.toString(), "Cache-Control": "public, max-age=3600" } });

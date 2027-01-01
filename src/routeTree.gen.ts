@@ -15,6 +15,7 @@ import { Route as GoogleProdukterDotxmlRouteImport } from './routes/google-produ
 import { Route as LocaleRouteImport } from './routes/$locale'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as LocaleIndexRouteImport } from './routes/$locale/index'
+import { Route as SitemapsDelRouteImport } from './routes/sitemaps.$del'
 import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as LocaleWizardRouteImport } from './routes/$locale/wizard'
 import { Route as LocaleTermsRouteImport } from './routes/$locale/terms'
@@ -114,6 +115,11 @@ const LocaleIndexRoute = LocaleIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => LocaleRoute,
+} as any)
+const SitemapsDelRoute = SitemapsDelRouteImport.update({
+  id: '/sitemaps/$del',
+  path: '/sitemaps/$del',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const AuthCallbackRoute = AuthCallbackRouteImport.update({
   id: '/auth/callback',
@@ -503,6 +509,7 @@ export interface FileRoutesByFullPath {
   '/$locale/terms': typeof LocaleTermsRoute
   '/$locale/wizard': typeof LocaleWizardRoute
   '/auth/callback': typeof AuthCallbackRoute
+  '/sitemaps/$del': typeof SitemapsDelRoute
   '/$locale/': typeof LocaleIndexRoute
   '/$locale/admin/assemblies': typeof LocaleAdminAssembliesRoute
   '/$locale/admin/audit': typeof LocaleAdminAuditRoute
@@ -576,6 +583,7 @@ export interface FileRoutesByTo {
   '/$locale/terms': typeof LocaleTermsRoute
   '/$locale/wizard': typeof LocaleWizardRoute
   '/auth/callback': typeof AuthCallbackRoute
+  '/sitemaps/$del': typeof SitemapsDelRoute
   '/$locale': typeof LocaleIndexRoute
   '/$locale/admin/assemblies': typeof LocaleAdminAssembliesRoute
   '/$locale/admin/audit': typeof LocaleAdminAuditRoute
@@ -654,6 +662,7 @@ export interface FileRoutesById {
   '/$locale/terms': typeof LocaleTermsRoute
   '/$locale/wizard': typeof LocaleWizardRoute
   '/auth/callback': typeof AuthCallbackRoute
+  '/sitemaps/$del': typeof SitemapsDelRoute
   '/$locale/': typeof LocaleIndexRoute
   '/$locale/admin/assemblies': typeof LocaleAdminAssembliesRoute
   '/$locale/admin/audit': typeof LocaleAdminAuditRoute
@@ -733,6 +742,7 @@ export interface FileRouteTypes {
     | '/$locale/terms'
     | '/$locale/wizard'
     | '/auth/callback'
+    | '/sitemaps/$del'
     | '/$locale/'
     | '/$locale/admin/assemblies'
     | '/$locale/admin/audit'
@@ -806,6 +816,7 @@ export interface FileRouteTypes {
     | '/$locale/terms'
     | '/$locale/wizard'
     | '/auth/callback'
+    | '/sitemaps/$del'
     | '/$locale'
     | '/$locale/admin/assemblies'
     | '/$locale/admin/audit'
@@ -883,6 +894,7 @@ export interface FileRouteTypes {
     | '/$locale/terms'
     | '/$locale/wizard'
     | '/auth/callback'
+    | '/sitemaps/$del'
     | '/$locale/'
     | '/$locale/admin/assemblies'
     | '/$locale/admin/audit'
@@ -930,6 +942,7 @@ export interface RootRouteChildren {
   KatalogDotjsonRoute: typeof KatalogDotjsonRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
+  SitemapsDelRoute: typeof SitemapsDelRoute
   ApiPublicNotifyRfqRoute: typeof ApiPublicNotifyRfqRoute
 }
 
@@ -976,6 +989,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/$locale/'
       preLoaderRoute: typeof LocaleIndexRouteImport
       parentRoute: typeof LocaleRoute
+    }
+    '/sitemaps/$del': {
+      id: '/sitemaps/$del'
+      path: '/sitemaps/$del'
+      fullPath: '/sitemaps/$del'
+      preLoaderRoute: typeof SitemapsDelRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/auth/callback': {
       id: '/auth/callback'
@@ -1655,6 +1675,7 @@ const rootRouteChildren: RootRouteChildren = {
   KatalogDotjsonRoute: KatalogDotjsonRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   AuthCallbackRoute: AuthCallbackRoute,
+  SitemapsDelRoute: SitemapsDelRoute,
   ApiPublicNotifyRfqRoute: ApiPublicNotifyRfqRoute,
 }
 export const routeTree = rootRouteImport
