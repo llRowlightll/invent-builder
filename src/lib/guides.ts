@@ -5,12 +5,18 @@
  * English text. Rendered SSR by guider.$slug.tsx.
  */
 import { oversatt } from "./oversatt.ts";
+import { TABELLGUIDER } from "./guider-tabeller.ts";
 import { ORDLISTA_GUIDER } from "./oversattningar-guider.ts";
 
 export type Bi = { sv: string; en: string };
 /** Guidetexten på besökarens språk. */
 export const guidetext = (locale: string, t: Bi): string => oversatt(locale, t.sv, t.en, undefined, ORDLISTA_GUIDER);
-export type GuideSection = { h: Bi; p: Bi[] };
+/** Adressen utan språk: "/configurator/cp96". */
+export type GuideLank = { text: Bi | string; till: string };
+/** Ett tal skrivs på sidans språk; en fast text är lika på alla språk. */
+export type GuideCell = string | number | Bi | GuideLank;
+export type GuideTabell = { rubriker: (string | Bi)[]; rader: GuideCell[][]; not?: Bi };
+export type GuideSection = { h: Bi; p: Bi[]; tabell?: GuideTabell; lankar?: GuideLank[] };
 export type FaqItem = { q: Bi; a: Bi };
 export type Guide = {
   slug: string;
@@ -23,7 +29,7 @@ export type Guide = {
   ctaTo: "advisor" | "configure";
 };
 
-export const GUIDES: Guide[] = [
+const TEXTGUIDER: Guide[] = [
   {
     slug: "dimensionera-pneumatikcylinder",
     title: {
@@ -687,6 +693,8 @@ export const GUIDES: Guide[] = [
     ctaTo: "advisor",
   },
 ];
+
+export const GUIDES: Guide[] = [...TABELLGUIDER, ...TEXTGUIDER];
 
 export function getGuide(slug: string): Guide | undefined {
   return GUIDES.find((g) => g.slug === slug);
