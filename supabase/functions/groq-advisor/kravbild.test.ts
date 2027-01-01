@@ -478,3 +478,41 @@ Deno.test("öppna tolkningar ställs på alla fyra språken", () => {
     assert(/Hub/.test(o.fraga.de) && /carrera/.test(o.fraga.es));
   }
 });
+
+// Nattestet 2026-12-17 -- 2027-01-01: "Cylinder pressar 45kg detaljer i form"
+// lästes som en presskraft på 441 N. Lasten tappade då säkerhetsfaktorn och
+// gav Ø40, fast samma last med "skjuter" ger Ø50. En massa som följs av det
+// den väger är en last; i tvekan är den en last, för då blir cylindern
+// större, aldrig för klen.
+Deno.test("pressar 45 kg detaljer: vikten är detaljernas, inte presskraften", () => {
+  for (const [text, kg] of [
+    ["Cylinder pressar 45kg detaljer i form", 45],
+    ["pressar 90 kg tunga detaljer i form", 90],
+    ["press 45 kg parts into a mould", 45],
+    ["en cylinder som pressar 1,5 ton gods framåt", 1500],
+  ] as const) {
+    assertEquals(kraftIMassaN(text), 0, text);
+    assertEquals(extractStatedForceN(text, {}), 0, text);
+    assertEquals(extractLoadKg(text, {}), kg, text);
+    const krav = tolkaKravbild(text).krav;
+    assert(!krav.some((k) => k.egenskap === "kraft"), `${text}: panelen ska inte visa en kraft`);
+    assert(krav.some((k) => k.egenskap === "massa" && k.varde === kg), `${text}: panelen ska visa vikten`);
+  }
+});
+
+Deno.test("pressa med 2 ton, pressar 500 kg mot ett anslag: fortfarande en kraft", () => {
+  for (const [text, n] of [
+    ["pressa med 2 ton, slag 30 mm", 19620],
+    ["pressar 500 kg", 4905],
+    ["pressar 500 kg mot ett anslag", 4905],
+    ["pressar 500 kg i 3 sekunder", 4905],
+    ["pressa 2 ton vertikalt", 19620],
+    ["press 500 kg against a stop", 4905],
+    ["pressa med 500 kg detaljen på plats", 4905],
+    ["pressar 500 kg presskraft", 4905],
+    ["presskraft 3 ton verktyg Ø50", 29430],
+  ] as const) {
+    assertEquals(kraftIMassaN(text), n, text);
+    assertEquals(extractLoadKg(text, {}), 0, text);
+  }
+});

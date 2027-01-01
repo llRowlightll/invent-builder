@@ -298,15 +298,41 @@ const KRAFTORD = String.raw`(?:press|kläm|spänn|tryck|stans)?kraft`;
 export const KRAFT_EFTER_MASSA = new RegExp(String.raw`^\s+${KRAFTORD}(?![\wåäö])`, "i");
 /** Texten före en massa slutar med ett kraftord eller pressverb: "pressa med 2 ton". */
 export const KRAFT_FORE_MASSA = new RegExp(String.raw`(?:\b${KRAFTORD}|\bpressa?\w*)\s+(?:på|om|med|av)?\s*$`, "i");
+/** Pressverbet står direkt före massan, utan "med": "pressar 45 kg ...". */
+const PRESSVERB_DIREKT = /\bpress(?!\w*kraft)\w*\s+$/i;
+/** Ord efter massan som inte är det som väger: "pressar 500 kg mot ett anslag". */
+const INTE_GODSET = new Set((
+  "mot på i in ihop ner ned upp ut fast åt för vid med från till och när under över per så som genom tills eller samt utan mellan efter varje " +
+  "vertikalt horisontellt nedåt neråt uppåt framåt rakt konstant kontinuerligt statiskt totalt max min minst ca cirka slag slaglängd tryck " +
+  "against into onto on with for down up together at of and when to from through or without between after every vertically horizontally constantly continuously stroke force " +
+  "gegen auf ein mit für bei und zusammen an nach oder ohne senkrecht waagerecht vertikal horizontal hub kraft"
+).split(" "));
+/**
+ * Följs massan av det den väger? "pressar 45 kg detaljer i form" är en last på
+ * 45 kg, "pressar 500 kg mot ett anslag" är en kraft. Ett okänt ord räknas som
+ * godset: en last får säkerhetsfaktor 2 och en större cylinder, medan en last
+ * som läses som kraft ger en för klen (nattestet 2026-12-17 -- 2027-01-01, alla
+ * 21 larmen om borrning: 45 kg gav Ø40 i stället för Ø50).
+ */
+function foljsAvGodset(efter: string): boolean {
+  const ord = efter.match(/^\s+([a-zåäöüßáéíóúñ]+)/i)?.[1];
+  return !!ord && !INTE_GODSET.has(ord.toLowerCase());
+}
 /** Är massan vid [start, slut) i texten en kraft och inte en last? */
 export function massanArEnKraft(text: string, start: number, slut: number): boolean {
-  return KRAFT_EFTER_MASSA.test(text.slice(slut)) || KRAFT_FORE_MASSA.test(text.slice(0, start));
+  const fore = text.slice(0, start), efter = text.slice(slut);
+  if (KRAFT_EFTER_MASSA.test(efter)) return true;
+  return KRAFT_FORE_MASSA.test(fore) && !(PRESSVERB_DIREKT.test(fore) && foljsAvGodset(efter));
 }
 export function kraftIMassaN(text: string): number {
-  const fore = text.match(new RegExp(String.raw`(\d+(?:[.,]\d+)?)\s*(${MASSENHET}|t)\s+${KRAFTORD}(?![\wåäö])`, "i"));
-  const m = fore ?? text.match(new RegExp(String.raw`(?:\b${KRAFTORD}|\bpressa?\w*)\s+(?:på|om|med|av)?\s*(\d+(?:[.,]\d+)?)\s*(${MASSENHET}|t)(?![\wåäö])`, "i"));
-  if (!m) return 0;
-  const massa = tal(m[1]) * (m[2].toLowerCase() === "t" ? 1000 : massfaktor(m[2]));
+  const krafter = [...text.matchAll(new RegExp(String.raw`(\d+(?:[.,]\d+)?)\s*(${MASSENHET}|t)(?![\wåäö])`, "gi"))]
+    .map((m) => ({ m, slut: (m.index ?? 0) + m[0].length }))
+    .filter(({ m, slut }) => massanArEnKraft(text, m.index ?? 0, slut));
+  // "2 ton kraft" är tydligast och går före "pressa 500 kg" i samma text.
+  const vald = krafter.find(({ slut }) => KRAFT_EFTER_MASSA.test(text.slice(slut))) ?? krafter[0];
+  if (!vald) return 0;
+  const [, varde, enhet] = vald.m;
+  const massa = tal(varde) * (enhet.toLowerCase() === "t" ? 1000 : massfaktor(enhet));
   return massa > 0 ? Math.round(massa * 9.81) : 0;
 }
 
