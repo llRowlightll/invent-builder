@@ -1,3 +1,4 @@
+import { Forslagskop, useForslagsartikel } from "@/components/Forslagskop";
 import { oversatt } from "@/lib/oversatt";
 import { sidMeta } from "@/lib/sidmeta";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -770,6 +771,7 @@ function AdvisorOptionCard({ opt, requirements, locale, fraga }: {
   // Det som måste läggas till för att alternativet ska hålla, t.ex. bromsen
   // när personal står under lasten. Det får inte bara stå i rutan överst.
   const tillkommer = (opt.kravstatus ?? []).filter((k) => k.utfall === "tillkommer");
+  const artikel = useForslagsartikel(opt.sku);
   const showForce = requirements?.required_force_n != null && opt.force_n != null;
   const showStroke = requirements?.required_stroke_mm != null && opt.stroke_mm != null;
   return (
@@ -779,8 +781,8 @@ function AdvisorOptionCard({ opt, requirements, locale, fraga }: {
           <span className={`text-xs px-2 py-0.5 rounded-full font-semibold ${ADVISOR_BADGE_COLORS[opt.badge] ?? "bg-muted text-muted-foreground"}`}>
             {opt.badge}
           </span>
-          <span className="font-semibold text-sm text-foreground">{opt.name}</span>
-          <span className="font-mono text-xs text-muted-foreground">{opt.sku}</span>
+          <span className="font-semibold text-sm text-foreground">{artikel ? produktnamn(artikel.produkt, locale) : opt.name}</span>
+          {opt.sku !== "CUSTOM-SOLUTION" && <span className="font-mono text-xs text-muted-foreground">{opt.sku}</span>}
         </div>
         {/* Frågan följer med (granskningen 2026-12-04: maskinbyggaren
             öppnades tom). Samma nyckel som startsidan använder. */}
@@ -839,6 +841,7 @@ function AdvisorOptionCard({ opt, requirements, locale, fraga }: {
           )}
         </div>
       )}
+      <Forslagskop artikel={artikel} locale={locale} />
     </div>
   );
 }

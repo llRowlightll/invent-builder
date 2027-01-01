@@ -233,7 +233,8 @@ export function Kassa({ avsikt, items, summa, frakt, indikativa, locale, onStang
               <legend className="mb-2 text-sm font-semibold text-foreground">{o.kontakt}</legend>
               <Falt namn={o.namn}><input className={FALT} required autoComplete="name" value={namn} onChange={(e) => setNamn(e.target.value)} /></Falt>
               <Falt namn={o.epost}><input className={FALT} required type="email" autoComplete="email" value={epost} onChange={(e) => setEpost(e.target.value)} /></Falt>
-              <Falt namn={o.foretag} valfritt={o.valfritt}><input className={FALT} autoComplete="organization" value={foretag} onChange={(e) => setForetag(e.target.value)} /></Falt>
+              {/* Villkoren: vi säljer bara till företag. En offertfråga kan komma från vem som helst. */}
+              <Falt namn={o.foretag} valfritt={order ? undefined : o.valfritt}><input className={FALT} required={order} autoComplete="organization" value={foretag} onChange={(e) => setForetag(e.target.value)} /></Falt>
               <Falt namn={o.telefon} valfritt={o.valfritt}><input className={FALT} type="tel" autoComplete="tel" value={telefon} onChange={(e) => setTelefon(e.target.value)} /></Falt>
               <Falt namn={o.orgnr} valfritt={o.valfritt}><input className={FALT} value={orgnr} onChange={(e) => setOrgnr(e.target.value)} /></Falt>
               <Falt namn={o.poNr} valfritt={o.valfritt}><input className={FALT} value={poNr} onChange={(e) => setPoNr(e.target.value)} /></Falt>
