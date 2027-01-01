@@ -1,8 +1,8 @@
 # Maskinval
 
-> Maskinval (maskinval.se) is a Swedish, brand-neutral site for choosing pneumatic and industrial automation components. One catalogue covers about 800 articles from eight manufacturers — Festo, SMC, AVENTICS, Metal Work, Camozzi, Parker, Norgren and Bosch Rexroth — with technical data, cross-brand equivalents and quote requests. The site is in Swedish (sv), English (en), German (de) and Spanish (es).
+> Maskinval (maskinval.se) is a Swedish, brand-neutral site for choosing pneumatic and industrial automation components. One catalogue covers more than 1,100 articles from eight manufacturers — Festo, SMC, AVENTICS, Metal Work, Camozzi, Parker, Norgren and Bosch Rexroth — with technical data, cross-brand equivalents, prices and quote requests. The site is in Swedish (sv), English (en), German (de) and Spanish (es).
 
-Prices are given on quote. Lead times shown on the site are estimates and are confirmed in the quote. Technical values come from the manufacturers' catalogues; where a value is missing the site says so instead of guessing.
+Several hundred SMC articles (CP96, C85, CQ2, CJ2, MXS and others) show a price including Swedish VAT. A day price is checked against the supplier within 72 hours and is the price the customer pays; older prices are marked as indicative. Other articles are priced on quote within 1–2 working days. Lead times are estimates and are confirmed in the order confirmation. Orders are for businesses; direct ordering covers delivery in Sweden. Technical values come from the manufacturers' catalogues; where a value is missing the site says so instead of guessing.
 
 ## Main tools
 
@@ -11,7 +11,7 @@ Prices are given on quote. Lead times shown on the site are estimates and are co
 - [Compare](https://maskinval.se/en/compare): side-by-side technical data across brands.
 - [Machine builder](https://maskinval.se/en/machine-builder): describe a machine task in your own words; the site shows how it read the requirements, asks follow-up questions, proposes components with a requirement status per alternative, and builds a bill of materials.
 - [Control & PLC](https://maskinval.se/en/plc): turns a machine description into signal lists, sequences and open questions for the programmer. Addresses are never invented.
-- [Configurator](https://maskinval.se/en/configurator): build a full order code for a cylinder or valve series.
+- [Series and configurator](https://maskinval.se/en/configure): 169 product series with sizes, articles, prices and ordering code, and a configurator that builds a full order code.
 - [Buying guides](https://maskinval.se/en/guider): how to size a cylinder, choose a valve, and more, with the formulas used.
 - [Cylinder calculator](https://maskinval.se/en/verktyg/cylinderkraft): theoretical and usable force on extend and retract, the smallest bore for a load, and air consumption in Nl/min — the same model the machine builder uses.
 
