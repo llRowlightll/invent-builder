@@ -63,40 +63,47 @@ jobs:
           wait $b || { tail -30 efter.log; exit 1; }
           grep -hE "index-.*gzip" efter.log || true
 
+      # En i taget: startade de samtidigt blev den ena ibland aldrig klar.
       - name: Starta båda
+        id: starta
         run: |
-          (cd fore && nohup npx vite preview --port 5171 --strictPort > ../fore-visning.log 2>&1 &)
-          (cd efter && nohup npx vite preview --port 5172 --strictPort > ../efter-visning.log 2>&1 &)
-          for p in 5171 5172; do
-            for i in $(seq 90); do curl -sf -o /dev/null "http://localhost:$p/sv" && break; sleep 1; done
-            curl -sf -o /dev/null "http://localhost:$p/sv" || { tail -20 ./*-visning.log; exit 1; }
-          done
+          starta() {
+            for forsok in 1 2; do
+              (cd "$1" && nohup npx vite preview --port "$2" --strictPort > "../$1-visning.log" 2>&1 &)
+              for i in $(seq 45); do curl -sf -o /dev/null "http://localhost:$2/sv" && return 0; sleep 1; done
+              echo "$1 svarar inte på port $2 (försök $forsok)"; tail -n 25 "$1-visning.log"
+              pkill -f "port $2" || true; sleep 2
+            done
+            return 1
+          }
+          starta fore 5171
+          starta efter 5172
 
       - name: Samma innehåll som förut?
         shell: bash
         run: python3 efter/scripts/sidjamforelse.py http://localhost:5171 http://localhost:5172 | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Klarar den driftkontrollen?
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.starta.outcome == 'success' }}
         shell: bash
         run: python3 efter/scripts/driftkontroll.py http://localhost:5172 | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Fel i webbläsaren?
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.starta.outcome == 'success' }}
         shell: bash
         run: node efter/scripts/webblasarprov.mjs fel http://localhost:5172 | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Skärmbilder
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.starta.outcome == 'success' }}
         run: node efter/scripts/webblasarprov.mjs bilder http://localhost:5172 skarmbilder
       - uses: actions/upload-artifact@v5
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.starta.outcome == 'success' }}
         with:
           name: skarmbilder
           path: skarmbilder
           retention-days: 7
 
       - name: Laddningstid på mobil
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.starta.outcome == 'success' }}
         shell: bash
         run: node efter/scripts/webblasarprov.mjs matt http://localhost:5171 http://localhost:5172 | tee -a "$GITHUB_STEP_SUMMARY"
