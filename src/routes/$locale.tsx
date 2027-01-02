@@ -58,7 +58,9 @@ export const Route = createFileRoute("/$locale")({
         ...delningsbildMeta(params.locale as string),
       ],
       links: [
-        { rel: "preload", as: "fetch", type: "application/json", crossOrigin: "anonymous", href: sprakfil(params.locale as Locale) },
+        // Låg prioritet: den behövs först när skripten är klara. Annars tog den
+        // plats från stilmallen, och sidan syntes 0,1–0,2 s senare (2027-01-02).
+        { rel: "preload", as: "fetch", type: "application/json", crossOrigin: "anonymous", href: sprakfil(params.locale as Locale), fetchPriority: "low" },
       ],
     };
   },
