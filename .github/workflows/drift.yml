@@ -4,9 +4,12 @@ name: Driftkontroll och IndexNow
 # stilla när datorn sover eller väntar på ett godkännande (2026-12-30 till
 # 2027-01-01 stod tre av fyra). Blir något rött skickar GitHub ett mejl.
 on:
+  # GitHub startar repots schemalagda flöden 6–7 timmar sent, varje dygn
+  # (nattestet 02:00 UTC går cirka 08:50; mätt 30/12–2/1). Kontrollen går
+  # därför var tredje timme: då spelar förseningen ingen roll.
   schedule:
-    - cron: '10 5 * * *'    # 05:10 UTC, morgon i Sverige
-    - cron: '10 14 * * *'   # 14:10 UTC, eftermiddag
+    - cron: '25 */3 * * *'
+    - cron: '10 5 * * *'    # en gång per dygn: kontroll och IndexNow
   workflow_run:
     workflows: ["Deploy to Cloudflare Workers"]
     types: [completed]

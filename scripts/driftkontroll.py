@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """Kontrollerar att maskinval.se fungerar för en besökare, utan att skriva något.
 
-Körs två gånger per dygn och efter varje driftsättning (.github/workflows/drift.yml).
+Körs var tredje timme och efter varje driftsättning (.github/workflows/drift.yml).
 Slutkod 1 när något är fel, så att GitHub mejlar. Varje kontroll motsvarar
 något som har gått sönder eller som skulle kosta en order om det gjorde det.
 
-    python3 scripts/driftkontroll.py
+Körs också mot varje ändring innan den släpps (prov.yml): en ny rubrik på
+cylindersidan gav falskt larm 2027-01-02, för att kontrollen sökte den gamla.
+
+    python3 scripts/driftkontroll.py [http://localhost:5172]
 """
 import json
 import re
@@ -14,7 +17,7 @@ import time
 import urllib.error
 import urllib.request
 
-BAS = "https://maskinval.se"
+BAS = (sys.argv[1] if len(sys.argv) > 1 else "https://maskinval.se").rstrip("/")
 fel: list[str] = []
 varningar: list[str] = []
 
@@ -64,7 +67,7 @@ def main() -> None:
     sida("/sv", "Beskriv vad den ska göra", "application/ld+json")
     for l in ("en", "de", "es"):
         sida(f"/{l}", f'lang="{l}"')
-    sida("/sv/products?category=cylinder", "Cylindrar", "CP96SDB32")
+    sida("/sv/products?category=cylinder", "Pneumatikcylindrar", "CP96SDB32")
     sida("/sv/guider", "guider/")
     sida("/sv/machine-builder")
     sida("/sv/shopping-list")

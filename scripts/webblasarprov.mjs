@@ -123,6 +123,20 @@ async function provaFel(bas) {
     console.log("språkbyte sv → de → es → en → sv provat");
   });
 
+  // Tar man bort ett filter ska rubrik och inledning följa med.
+  await flik({}, async ({ js, tills, ga }) => {
+    await ga(`${bas}/sv/products?category=valve&brand=festo`);
+    await tills("window.__m&&__m.hyd>0", 15000);
+    const lage = () => js("document.querySelector('h1').textContent+' | '+document.querySelector('main').innerText.slice(0,700)");
+    const ta = (namn) => js(`[...document.querySelectorAll('main button')].find((b)=>b.textContent.startsWith('${namn}')&&b.textContent.includes('×'))?.click()`);
+    if (!/^Ventiler från Festo \|/.test(await lage()) || /Märken:/.test(await lage())) brister.push(`filter: fel text på Festos ventiler (${(await lage()).slice(0, 300)})`);
+    await ta("Festo");
+    if (!(await tills("!/Festo/.test(document.querySelector('h1').textContent)", 3000)) || /ventiler från Festo/i.test(await lage())) brister.push("filter: Festo står kvar när filtret tagits bort");
+    await ta("Ventil");
+    if (!(await tills("document.querySelector('h1').textContent==='Produkter'", 3000))) brister.push(`filter: rubriken blev "${await js("document.querySelector('h1').textContent")}" utan filter`);
+    console.log("filter på kategorisidan provat");
+  });
+
   // Kommer språkfilen aldrig fram ska sidan stå kvar med innehåll och länkar.
   await flik({ blockera: ["*/assets/sv-*.json"] }, async ({ js, ga }) => {
     await ga(`${bas}/sv${PRODUKT}`);

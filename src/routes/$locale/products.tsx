@@ -112,6 +112,8 @@ export const Route = createFileRoute("/$locale/products")({
         if (!deps.category || (rubrik && kategoritext)) {
           const kategori = rubrik ? { rubrik, sok: texter.kategoriSok(deps.category!, l) ?? rubrik, text: kategoritext! } : null;
           meta = lm.listmeta(l, kategori, deps.brand ? traff[0].brand.name : null, lm.listfakta(traff, allaPriser), (k) => texter.kategoriRubrik(k, l));
+          // "Ventiler från Festo" ska inte räkna upp Metal Work och SMC.
+          if (kategori && deps.brand) kategoritext = `${meta.ingress} ${texter.kategoriText(deps.category!, l)}`;
         }
       }
       const items = traff.slice(0, PER_OMGANG).map((p) => sidrad(p, params.locale));
@@ -412,13 +414,15 @@ function ProductsPage() {
     n.has(val) ? n.delete(val) : n.add(val);
     setter(n);
   }
-  const activeCatSlug = cats.size === 1 ? [...cats][0] : search.category ?? null;
+  // Filtren avgör, inte adressen: den som tar bort "SMC ×" ser alla fabrikat,
+  // och då ska rubriken inte stå kvar på "Produkter från SMC".
+  const activeCatSlug = cats.size === 1 ? [...cats][0] : null;
+  const aktivtFabrikat = brands.size === 1 ? [...brands][0] : null;
   // Servern har räknat fabrikaten på hela katalogen; listan här kan vara de första artiklarna.
-  const aktivtFabrikat = brands.size === 1 ? [...brands][0] : brands.size === 0 ? search.brand ?? null : null;
   const catSeoText = !activeCatSlug
     // Ett fabrikats sida: vad som finns och vad som har pris, räknat på servern.
     ? (aktivtFabrikat && ld.brand === aktivtFabrikat && !ld.category ? ld.meta?.ingress ?? null : null)
-    : ld.category === activeCatSlug && ld.kategoritext ? ld.kategoritext
+    : ld.category === activeCatSlug && ld.brand === aktivtFabrikat && ld.kategoritext ? ld.kategoritext
     : kategoriText(activeCatSlug, locale, fabrikatI(items ?? [], activeCatSlug));
   const katRubrik = activeCatSlug ? kategoriRubrik(activeCatSlug, locale) ?? categoryName(activeCatSlug, locale) : null;
   const rubrik = listrubrik(
