@@ -30,7 +30,7 @@ export function kortaText(text: string, max: number): string {
   let del = t.slice(0, max - 1);
   // Bryt vid ett helt ord: nästa tecken är ett mellanslag, annars bort med det halva ordet.
   if (!/\s/.test(t[max - 1])) del = del.replace(/\s+\S*$/, "");
-  return del.replace(/[\s,;:—–-]+$/, "") + "…";
+  return del.replace(FORKORTNING, "").replace(/[\s,;:—–-]+$/, "") + "…";
 }
 
 /** Artikelnumret utan fabrikatsprefix ("SMC-RB1006" → "RB1006"). */

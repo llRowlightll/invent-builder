@@ -63,5 +63,7 @@ Deno.test("tillverkarens artikelnummer står först i titeln", () => {
 Deno.test("kortaText: en förkortning är inte slutet på en mening", () => {
   const t = "442 artiklar från SMC: cylindrar och kopplingar. 376 har pris från 98 kr exkl. moms och går att beställa direkt från oss.";
   assertEquals(kortaText(t, 80), "442 artiklar från SMC: cylindrar och kopplingar.");
+  // Blir förkortningen sist faller den bort, i stället för "m/s, max.…".
+  assertEquals(kortaText("SMC RB1006 stroke 6 mm, collision speed 0.05–5 m/s, max. drive force 245 N and more.", 58), "SMC RB1006 stroke 6 mm, collision speed 0.05–5 m/s…");
   assertEquals(kortaText("Zylinder und Ventile mit Preis ab 98 SEK zzgl. MwSt. Maße vergleichen und anfragen.", 60), "Zylinder und Ventile mit Preis ab 98 SEK zzgl. MwSt.");
 });
