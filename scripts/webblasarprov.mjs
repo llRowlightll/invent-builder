@@ -1,5 +1,5 @@
 // Provar sajten i en riktig Chrome, utan paket att installera (Node 22+).
-//   node scripts/webblasarprov.mjs fel  <bas>            fel, språkbyte, blockerad språkfil
+//   node scripts/webblasarprov.mjs fel  <bas>            fel, språkbyte, filter, köpflöde, blockerad språkfil
 //   node scripts/webblasarprov.mjs matt <bas> [<bas2>]   laddningstid som mobil på långsamt 4G
 //   node scripts/webblasarprov.mjs bilder <bas> <mapp>   skärmbilder på mobil och dator
 import { spawn } from "node:child_process";
@@ -135,6 +135,24 @@ async function provaFel(bas) {
     await ta("Ventil");
     if (!(await tills("document.querySelector('h1').textContent==='Produkter'", 3000))) brister.push(`filter: rubriken blev "${await js("document.querySelector('h1').textContent")}" utan filter`);
     console.log("filter på kategorisidan provat");
+  });
+
+  // Från produktsidan till beställningsformuläret. Inget skickas.
+  await flik({}, async ({ f, js, tills, ga }) => {
+    const klick = (namn) => js(`[...document.querySelectorAll('main button,main a')].find((b)=>b.textContent.trim().startsWith('${namn}'))?.click()`);
+    const kr = async (namn) => Number(((await js("document.querySelector('main').innerText")).match(new RegExp(`${namn}\\D*([\\d\\s]+)kr`))?.[1] ?? "").replace(/\s/g, ""));
+    await ga(`${bas}/sv${PRODUKT}`);
+    await tills("window.__m&&__m.hyd>0", 15000);
+    await klick("Lägg i korg");
+    if (!(await tills("/korg/i.test(document.querySelector('[data-sonner-toaster]')?.innerText??'')", 5000))) brister.push("köpflödet: ingen bekräftelse när artikeln lades i korgen");
+    await ga(`${bas}/sv/shopping-list`);
+    const iKorgen = await tills(`((t)=>t.includes('${PRODUKT.split("/").pop()}')&&t.includes('Att betala'))(document.querySelector('main')?.innerText??'')`, 15000);
+    const [summa, moms, betala] = [await kr("Summa exkl\\. moms"), await kr("Moms 25\\s%"), await kr("Att betala inkl\\. moms")];
+    if (!iKorgen || !summa || summa + moms !== betala) brister.push(`köpflödet: korgen stämmer inte (${summa} + ${moms} ≠ ${betala})`);
+    await klick("Beställ");
+    if (!(await tills("document.querySelector('input[autocomplete=organization]')?.required===true", 5000))) brister.push("köpflödet: beställningsformuläret öppnades inte eller kräver inte företag");
+    for (const e of new Set(f.fel)) brister.push(`köpflödet: ${e}`);
+    console.log(`köpflödet provat till formuläret: ${summa} + ${moms} moms = ${betala} kr`);
   });
 
   // Kommer språkfilen aldrig fram ska sidan stå kvar med innehåll och länkar.

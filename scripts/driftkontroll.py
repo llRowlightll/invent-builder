@@ -83,7 +83,8 @@ def main() -> None:
     h = sida("/sv/configurator/cp96", "Artiklar och priser", "CP96SDB100-125C")
     krav(h.count("/product/CP96") > 60, "seriesidan listar artiklarna")
 
-    for fran, till in (("/", "/sv"), ("/sv/", "/sv"), ("/sv/product/RB1006", "/sv/product/SMC-RB1006"), ("/sv/product/RA/8032/M/100", "/sv/product/RA%2F8032%2FM%2F100")):
+    # Gäller bara den riktiga domänen (src/server.ts). Reglerna provas i tests/kanon.test.ts.
+    for fran, till in () if BAS != "https://maskinval.se" else (("/", "/sv"), ("/sv/", "/sv"), ("/sv/product/RB1006", "/sv/product/SMC-RB1006"), ("/sv/product/RA/8032/M/100", "/sv/product/RA%2F8032%2FM%2F100")):
         kod, _, mal, _ = hamta(fran)
         krav(kod == 301 and mal.endswith(till), f"{fran} leder till {till} ({kod} {mal})")
     sida("/sv/product/FINNS-INTE-1", status=404)
