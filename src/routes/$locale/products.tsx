@@ -112,6 +112,8 @@ export const Route = createFileRoute("/$locale/products")({
         if (!deps.category || (rubrik && kategoritext)) {
           const kategori = rubrik ? { rubrik, sok: texter.kategoriSok(deps.category!, l) ?? rubrik, text: kategoritext! } : null;
           meta = lm.listmeta(l, kategori, deps.brand ? traff[0].brand.name : null, lm.listfakta(traff, allaPriser), (k) => texter.kategoriRubrik(k, l));
+          // "Ventiler från Festo" ska inte räkna upp Metal Work och SMC.
+          if (kategori && deps.brand) kategoritext = `${meta.ingress} ${texter.kategoriText(deps.category!, l)}`;
         }
       }
       const items = traff.slice(0, PER_OMGANG).map((p) => sidrad(p, params.locale));
