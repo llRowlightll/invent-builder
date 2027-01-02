@@ -74,6 +74,11 @@ jobs:
         shell: bash
         run: python3 efter/scripts/sidjamforelse.py http://localhost:5171 http://localhost:5172 | tee -a "$GITHUB_STEP_SUMMARY"
 
+      - name: Klarar den driftkontrollen?
+        if: always()
+        shell: bash
+        run: python3 efter/scripts/driftkontroll.py http://localhost:5172 | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Fel i webbläsaren?
         if: always()
         shell: bash
