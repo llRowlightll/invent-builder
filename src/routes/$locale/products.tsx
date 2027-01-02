@@ -6,7 +6,8 @@ import { makeT, type Locale } from "@/lib/i18n";
 import { loadCatalog, loadPriser } from "@/lib/catalog";
 import { sorteraKatalog } from "@/lib/katalogfil";
 import { noteraDatafel } from "@/lib/datafel";
-import { fabrikatI, kategoriRubrik, kategoriText } from "@/lib/kategoritexter";
+import { fabrikatI, kategoriRubrik, kategoriSok, kategoriText } from "@/lib/kategoritexter";
+import { listrubrik, type Listmeta } from "@/lib/listmeta";
 import { Prisrad } from "@/components/Prisrad";
 import type { PubliktPris } from "@/lib/priser";
 import { aiSearchProducts, type AiSearchResult } from "@/lib/ai.functions";
@@ -24,7 +25,6 @@ import { cylinderstandard, harBorrning } from "@/lib/likvardiga";
 import { logga } from "@/lib/matning";
 import { FileText } from "lucide-react";
 import { textparametrar } from "@/lib/sokparam";
-import { BESKRIVNING_MAX, kortaText } from "@/lib/metatext";
 
 type FilterKey = "brands" | "cats" | "grades";
 
@@ -63,8 +63,10 @@ type KatalogData = {
   priser: Record<string, PubliktPris>;
   category: string | null;
   brand: string | null;
-  /** Kategorins rubrik och text på sidans språk, för titel och beskrivning. */
-  kategori?: { rubrik: string | null; text: string | null } | null;
+  /** Kategorins inledande text på sidans språk. */
+  kategoritext?: string | null;
+  /** Titel, beskrivning och ingress när en kategori eller ett fabrikat är valt (listmeta.ts). */
+  meta?: Listmeta | null;
 };
 
 // Utanför rutten: skriven på plats tappar TypeScript parametrarnas namn.
@@ -91,25 +93,33 @@ export const Route = createFileRoute("/$locale/products")({
   // på sidans språk. Webbläsaren hämtar alltid hela katalogen efteråt.
   loader: async ({ deps, params }): Promise<KatalogData> => {
     try {
-      // Kategoritexterna hämtas här och inte i head(): då följer de inte med i
-      // filen som varje besökare laddar.
-      const [katalog, allaPriser, texter] = await Promise.all([
-        loadCatalog(), loadPriser(), deps.category ? import("@/lib/kategoritexter") : null,
+      // Texterna hämtas här och inte i head(): då följer de inte med i filen
+      // som varje besökare laddar.
+      const urval = deps.category || deps.brand;
+      const [katalog, allaPriser, texter, lm] = await Promise.all([
+        loadCatalog(), loadPriser(), urval ? import("@/lib/kategoritexter") : null, urval ? import("@/lib/listmeta") : null,
       ]);
-      const kategori = deps.category && texter
-        ? { rubrik: texter.kategoriRubrik(deps.category, params.locale), text: texter.kategoriText(deps.category, params.locale, texter.fabrikatI(katalog, deps.category)) }
-        : null;
       // Det som går att köpa nu först (sorteraKatalog).
       const alla = sorteraKatalog(katalog, allaPriser);
       let traff = alla;
       if (deps.category) traff = traff.filter((p) => p.category.slug === deps.category);
       if (deps.brand) traff = traff.filter((p) => p.brand.slug === deps.brand);
+      let kategoritext: string | null = null, meta: Listmeta | null = null;
+      if (texter && lm && traff.length > 0) {
+        const l = params.locale, rubrik = deps.category ? texter.kategoriRubrik(deps.category, l) : null;
+        kategoritext = deps.category ? texter.kategoriText(deps.category, l, texter.fabrikatI(katalog, deps.category)) : null;
+        // En okänd kategori får katalogens titel, som förut.
+        if (!deps.category || (rubrik && kategoritext)) {
+          const kategori = rubrik ? { rubrik, sok: texter.kategoriSok(deps.category!, l) ?? rubrik, text: kategoritext! } : null;
+          meta = lm.listmeta(l, kategori, deps.brand ? traff[0].brand.name : null, lm.listfakta(traff, allaPriser), (k) => texter.kategoriRubrik(k, l));
+        }
+      }
       const items = traff.slice(0, PER_OMGANG).map((p) => sidrad(p, params.locale));
       const ovriga = deps.category || deps.brand
         ? traff.slice(PER_OMGANG).map((p): [string, string] => [p.sku, produktnamn(p, params.locale)])
         : [];
       const priser = Object.fromEntries(items.filter((p) => allaPriser[p.sku]).map((p) => [p.sku, allaPriser[p.sku]]));
-      return { items, priser, totalt: alla.length, komplett: false, traffar: traff.length, category: deps.category, brand: deps.brand, ovriga, kategori };
+      return { items, priser, totalt: alla.length, komplett: false, traffar: traff.length, category: deps.category, brand: deps.brand, ovriga, kategoritext, meta };
     } catch {
       noteraDatafel();
       return { items: null, priser: {}, totalt: 0, komplett: false, traffar: 0, category: deps.category, brand: deps.brand };
@@ -122,85 +132,18 @@ export const Route = createFileRoute("/$locale/products")({
     // förut den engelska texten ("Zylinder — buy, compare & order").
     const L = (o: { sv: string; en: string; de: string; es: string }) => o[locale as "sv" | "en" | "de" | "es"] ?? o.en;
     const ld = loaderData as KatalogData | undefined;
-    const cat = ld?.category ?? null;
-    const brandSlug = ld?.brand ?? null;
-    const catText = ld?.kategori?.text ?? null;
-    const catName = ld?.kategori?.rubrik ?? null;
-    // Brand names are proper nouns (Festo, SMC, ...) -- no translation data
-    // structure needed; resolve from the already-fetched items, free of cost.
-    const brandName = brandSlug ? ld?.items?.find((p) => p.brand.slug === brandSlug)?.brand.name ?? null : null;
-
-    if (catName && brandName) {
-      const canonical = `${SITE}/${locale}/products?category=${cat}&brand=${brandSlug}`;
-      const title = L({
-        sv: `${brandName} ${catName} — köp, jämför & beställ`,
-        en: `${brandName} ${catName} — buy, compare & order`,
-        de: `${brandName} ${catName} — kaufen, vergleichen & bestellen`,
-        es: `${brandName} ${catName} — comprar, comparar y pedir`,
-      }) + ` | ${t("common.appName")}`;
-      const desc = L({
-        sv: `${brandName} ${catName.toLowerCase()} hos Maskinval — jämför specifikationer, kontrollera leveranstid och beställ direkt online.`,
-        en: `${brandName} ${catName.toLowerCase()} at Maskinval — compare specifications, check lead time and order directly online.`,
-        de: `${brandName} ${catName} bei Maskinval — Spezifikationen vergleichen, Lieferzeit prüfen und direkt online bestellen.`,
-        es: `${brandName} ${catName.toLowerCase()} en Maskinval — compare especificaciones, consulte el plazo de entrega y haga su pedido en línea.`,
-      });
+    if (ld?.meta) {
+      const fraga = [ld.category && `category=${ld.category}`, ld.brand && `brand=${ld.brand}`].filter(Boolean).join("&");
+      const canonical = `${SITE}/${locale}/products?${fraga}`;
       return {
         meta: [
-          { title },
-          { name: "description", content: kortaText(desc, BESKRIVNING_MAX) },
-          { property: "og:title", content: `${brandName} ${catName} | ${t("common.appName")}` },
+          { title: ld.meta.titel },
+          { name: "description", content: ld.meta.beskrivning },
+          { property: "og:title", content: ld.meta.titel },
           { property: "og:url", content: canonical },
-          { property: "og:description", content: kortaText(desc, BESKRIVNING_MAX) },
+          { property: "og:description", content: ld.meta.beskrivning },
         ],
-        links: [{ rel: "canonical", href: canonical }, ...hreflangLinks(`products?category=${cat}&brand=${brandSlug}`)],
-      };
-    }
-
-    if (brandName) {
-      const canonical = `${SITE}/${locale}/products?brand=${brandSlug}`;
-      const title = L({
-        sv: `${brandName} — komponenter för industriell automation`,
-        en: `${brandName} — industrial automation components`,
-        de: `${brandName} — Komponenten für die industrielle Automation`,
-        es: `${brandName} — componentes para automatización industrial`,
-      }) + ` | ${t("common.appName")}`;
-      const desc = L({
-        sv: `Bläddra i Maskinvals sortiment av ${brandName}-komponenter för industriell automation och pneumatik. Jämför specifikationer, leveranstid och beställ direkt.`,
-        en: `Browse Maskinval's range of ${brandName} components for industrial automation and pneumatics. Compare specs, lead time and order directly.`,
-        de: `${brandName}-Komponenten für industrielle Automation und Pneumatik bei Maskinval. Spezifikationen und Lieferzeit vergleichen und direkt bestellen.`,
-        es: `Componentes ${brandName} para automatización industrial y neumática en Maskinval. Compare especificaciones y plazo de entrega y haga su pedido directamente.`,
-      });
-      return {
-        meta: [
-          { title },
-          { name: "description", content: kortaText(desc, BESKRIVNING_MAX) },
-          { property: "og:title", content: `${brandName} | ${t("common.appName")}` },
-          { property: "og:url", content: canonical },
-          { property: "og:description", content: kortaText(desc, BESKRIVNING_MAX) },
-        ],
-        links: [{ rel: "canonical", href: canonical }, ...hreflangLinks(`products?brand=${brandSlug}`)],
-      };
-    }
-
-    if (catName && catText) {
-      const desc = catText;
-      const canonical = `${SITE}/${locale}/products?category=${cat}`;
-      return {
-        meta: [
-          {
-            title: L({
-              sv: `${catName} — köp, jämför & beställ`,
-              en: `${catName} — buy, compare & order`,
-              de: `${catName} — kaufen, vergleichen & bestellen`,
-              es: `${catName} — comprar, comparar y pedir`,
-            }) + ` | ${t("common.appName")}`,
-          },
-          { name: "description", content: kortaText(desc, BESKRIVNING_MAX) },
-          { property: "og:title", content: `${catName} | ${t("common.appName")}` },
-          { property: "og:url", content: canonical },
-          { property: "og:description", content: kortaText(desc, BESKRIVNING_MAX) },
-        ],
-        links: [{ rel: "canonical", href: canonical }, ...hreflangLinks(`products?category=${cat}`)],
+        links: [{ rel: "canonical", href: canonical }, ...hreflangLinks(`products?${fraga}`)],
       };
     }
 
@@ -471,10 +414,18 @@ function ProductsPage() {
   }
   const activeCatSlug = cats.size === 1 ? [...cats][0] : search.category ?? null;
   // Servern har räknat fabrikaten på hela katalogen; listan här kan vara de första artiklarna.
-  const catSeoText = !activeCatSlug ? null
-    : ld.category === activeCatSlug && ld.kategori?.text ? ld.kategori.text
+  const aktivtFabrikat = brands.size === 1 ? [...brands][0] : brands.size === 0 ? search.brand ?? null : null;
+  const catSeoText = !activeCatSlug
+    // Ett fabrikats sida: vad som finns och vad som har pris, räknat på servern.
+    ? (aktivtFabrikat && ld.brand === aktivtFabrikat && !ld.category ? ld.meta?.ingress ?? null : null)
+    : ld.category === activeCatSlug && ld.kategoritext ? ld.kategoritext
     : kategoriText(activeCatSlug, locale, fabrikatI(items ?? [], activeCatSlug));
-  const rubrik = activeCatSlug ? kategoriRubrik(activeCatSlug, locale) ?? categoryName(activeCatSlug, locale) : t("nav.products");
+  const katRubrik = activeCatSlug ? kategoriRubrik(activeCatSlug, locale) ?? categoryName(activeCatSlug, locale) : null;
+  const rubrik = listrubrik(
+    locale,
+    katRubrik ? { rubrik: katRubrik, sok: kategoriSok(activeCatSlug!, locale) ?? katRubrik } : null,
+    aktivtFabrikat ? items?.find((p) => p.brand.slug === aktivtFabrikat)?.brand.name ?? null : null,
+  ) ?? t("nav.products");
 
   // While the catalog loads client-side, still SSR the category heading + intro so
   // Googlebot sees real, unique content (avoids soft 404) instead of a bare spinner.

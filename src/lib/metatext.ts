@@ -11,6 +11,9 @@
 export const TITEL_MAX = 70;
 export const BESKRIVNING_MAX = 160;
 
+/** "exkl. moms", "zzgl. MwSt.", "ca. 7": punkten hör till ordet, inte till meningen. */
+const FORKORTNING = /(?:^|[\s(])(?:exkl|inkl|excl|incl|zzgl|ca|aprox|approx|max|min)\.$/i;
+
 /**
  * Kortar en text till högst `max` tecken. Hellre vid slutet av en mening (om
  * den meningen är minst halva längden), annars vid ett helt ord, med "…".
@@ -19,14 +22,15 @@ export function kortaText(text: string, max: number): string {
   const t = text.replace(/\s+/g, " ").trim();
   if (t.length <= max) return t;
   let mening = -1;
-  for (const m of t.matchAll(/[.!?](?=\s)/g)) {
-    if (m.index! + 1 <= max) mening = m.index! + 1;
+  for (const m of t.matchAll(/[.!?](?=\s+[^a-zåäöüßñáéíóú])/g)) {
+    const slut = m.index! + 1;
+    if (slut <= max && !FORKORTNING.test(t.slice(0, slut))) mening = slut;
   }
   if (mening >= max * 0.5) return t.slice(0, mening);
   let del = t.slice(0, max - 1);
   // Bryt vid ett helt ord: nästa tecken är ett mellanslag, annars bort med det halva ordet.
   if (!/\s/.test(t[max - 1])) del = del.replace(/\s+\S*$/, "");
-  return del.replace(/[\s,;:—–-]+$/, "") + "…";
+  return del.replace(FORKORTNING, "").replace(/[\s,;:—–-]+$/, "") + "…";
 }
 
 /** Artikelnumret utan fabrikatsprefix ("SMC-RB1006" → "RB1006"). */

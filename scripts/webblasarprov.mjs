@@ -1,8 +1,9 @@
 // Provar sajten i en riktig Chrome, utan paket att installera (Node 22+).
 //   node scripts/webblasarprov.mjs fel  <bas>            fel, språkbyte, blockerad språkfil
 //   node scripts/webblasarprov.mjs matt <bas> [<bas2>]   laddningstid som mobil på långsamt 4G
+//   node scripts/webblasarprov.mjs bilder <bas> <mapp>   skärmbilder på mobil och dator
 import { spawn } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -76,7 +77,7 @@ async function flik({ mobil = false, blockera = [] }, arbete) {
     await cdp("Page.addScriptToEvaluateOnNewDocument", { source: START });
     const js = async (uttryck) => (await cdp("Runtime.evaluate", { expression: uttryck, returnByValue: true, awaitPromise: true })).result.value;
     const tills = async (uttryck, ms) => { for (const t = Date.now(); Date.now() - t < ms; await vanta(50)) if (await js(uttryck)) return true; return false; };
-    return await arbete({ ...f, f, js, tills, ga: (url) => cdp("Page.navigate", { url }) });
+    return await arbete({ ...f, f, cdp, js, tills, ga: (url) => cdp("Page.navigate", { url }) });
   } finally {
     lyssnare.delete(lyssna);
     await kor("Target.disposeBrowserContext", { browserContextId });
@@ -136,6 +137,24 @@ async function provaFel(bas) {
   return brister.length ? 1 : 0;
 }
 
+async function bilder(bas, mapp) {
+  mkdirSync(mapp, { recursive: true });
+  const sidor = ["", "/products?category=cylinder", "/products?category=valve&brand=festo", "/products?brand=smc", PRODUKT, "/configurator/cp96"];
+  for (const [namn, width, height] of [["mobil", 390, 844], ["dator", 1280, 900]]) {
+    await Promise.all(sidor.map((sida) => flik({}, async ({ cdp, tills, ga }) => {
+      await cdp("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: namn === "mobil" });
+      await cdp("Network.setCookie", { name: "mv_cookie_consent", value: "necessary", url: bas });
+      await ga(`${bas}/sv${sida}`);
+      await tills("window.__m&&__m.hyd>0", 20000);
+      await vanta(1500);
+      const { data } = await cdp("Page.captureScreenshot", { format: "jpeg", quality: 70 });
+      writeFileSync(join(mapp, `${namn}${sida.replace(/\W+/g, "-") || "-start"}.jpg`), Buffer.from(data, "base64"));
+    })));
+  }
+  console.log(`${sidor.length * 2} skärmbilder`);
+  return 0;
+}
+
 async function matt() {
   for (const sida of ["/sv", "/sv/products?category=cylinder", `/sv${PRODUKT}`]) for (const bas of baser) {
     const varv = [];
@@ -155,7 +174,7 @@ async function matt() {
 let kod = 1;
 try {
   await anslut();
-  kod = lage === "matt" ? await matt() : await provaFel(baser[0]);
+  kod = lage === "matt" ? await matt() : lage === "bilder" ? await bilder(...baser) : await provaFel(baser[0]);
 } finally {
   chrome.kill();
   await vanta(500);

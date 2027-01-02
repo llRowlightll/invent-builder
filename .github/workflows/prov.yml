@@ -79,6 +79,16 @@ jobs:
         shell: bash
         run: node efter/scripts/webblasarprov.mjs fel http://localhost:5172 | tee -a "$GITHUB_STEP_SUMMARY"
 
+      - name: Skärmbilder
+        if: always()
+        run: node efter/scripts/webblasarprov.mjs bilder http://localhost:5172 skarmbilder
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: skarmbilder
+          path: skarmbilder
+          retention-days: 7
+
       - name: Laddningstid på mobil
         if: always()
         shell: bash

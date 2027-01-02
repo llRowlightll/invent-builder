@@ -9,6 +9,7 @@ const minne = () => {
 };
 const FEL = [
   "Failed to fetch dynamically imported module: https://maskinval.se/assets/guides-abc.js", // Chrome
+  "Språkfilen saknas: de (404)", // i18n.ts
   "error loading dynamically imported module: https://maskinval.se/assets/guides-abc.js", // Firefox
   "Importing a module script failed.", // Safari
   "Unable to preload CSS for /assets/x.css", // Vite
