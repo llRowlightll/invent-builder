@@ -7,7 +7,7 @@ import {
   redirect,
 } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { isLocale, makeT, setLocaleCookie, getCookie, type Locale } from "@/lib/i18n";
+import { isLocale, laddaSprak, makeT, setLocaleCookie, getCookie, sprakfil, type Locale } from "@/lib/i18n";
 import { useAuth, useIsAdmin } from "@/lib/auth-context";
 import { useEditMode } from "@/lib/edit-mode-context";
 import { Toaster } from "@/components/ui/sonner";
@@ -27,6 +27,8 @@ export const Route = createFileRoute("/$locale")({
     }
     return { locale: params.locale };
   },
+  // Byter besökaren språk hämtas det nya innan sidan ritas.
+  beforeLoad: ({ params }) => laddaSprak(params.locale),
   // Rotens meta kan inte se vilket språk sidan är på, så og:locale sattes
   // hårdkodat till en_US -- även på svenska sidor. Här finns parametern.
   head: ({ params, matches }) => {
@@ -54,6 +56,9 @@ export const Route = createFileRoute("/$locale")({
           .filter((l) => l !== denna)
           .map((l) => ({ property: "og:locale:alternate", content: l })),
         ...delningsbildMeta(params.locale as string),
+      ],
+      links: [
+        { rel: "preload", as: "fetch", type: "application/json", crossOrigin: "anonymous", href: sprakfil(params.locale as Locale) },
       ],
     };
   },

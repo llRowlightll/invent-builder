@@ -1,7 +1,16 @@
-import { ORDLISTA } from "./oversattningar.ts";
+import { ORDLISTA as ALLA } from "./oversattningar.ts";
 
 /** Engelsk text → [tyska, spanska]. */
 export type Ordlista = Record<string, readonly [de: string, es: string]>;
+
+/**
+ * Hela listan på servern och i proven. I webbläsaren är den tom tills
+ * laddaSprak (i18n.ts) fyllt den åt en tysk eller spansk besökare; svenska och
+ * engelska behöver den aldrig. Bygget byter import.meta.env.SSR mot falskt i
+ * webbläsarens skript och lämnar då listan utanför (24 kB, 2027-01-01).
+ */
+const ORDLISTA: Ordlista = (import.meta as { env?: { SSR?: boolean } }).env?.SSR === false ? {} : ALLA;
+export const fyllOrdlista = (lista: Ordlista): void => { Object.assign(ORDLISTA, lista); };
 
 /**
  * Text på besökarens språk för det som skrivs ut direkt i koden.
