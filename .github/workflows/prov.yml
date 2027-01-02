@@ -10,6 +10,8 @@ on:
 permissions:
   contents: read
 
+# Stegen nedan har !cancelled() i stället för always(): ett avbrutet prov ska
+# sluta direkt, annars köar nästa bakom det.
 concurrency:
   group: prov-${{ github.ref }}
   cancel-in-progress: true
@@ -75,26 +77,26 @@ jobs:
         run: python3 efter/scripts/sidjamforelse.py http://localhost:5171 http://localhost:5172 | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Klarar den driftkontrollen?
-        if: always()
+        if: ${{ !cancelled() }}
         shell: bash
         run: python3 efter/scripts/driftkontroll.py http://localhost:5172 | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Fel i webbläsaren?
-        if: always()
+        if: ${{ !cancelled() }}
         shell: bash
         run: node efter/scripts/webblasarprov.mjs fel http://localhost:5172 | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Skärmbilder
-        if: always()
+        if: ${{ !cancelled() }}
         run: node efter/scripts/webblasarprov.mjs bilder http://localhost:5172 skarmbilder
       - uses: actions/upload-artifact@v5
-        if: always()
+        if: ${{ !cancelled() }}
         with:
           name: skarmbilder
           path: skarmbilder
           retention-days: 7
 
       - name: Laddningstid på mobil
-        if: always()
+        if: ${{ !cancelled() }}
         shell: bash
         run: node efter/scripts/webblasarprov.mjs matt http://localhost:5171 http://localhost:5172 | tee -a "$GITHUB_STEP_SUMMARY"
